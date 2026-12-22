@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS COMMAND OS | إيجيس كوماند — V8 Living Motion Edition</title>
+  <title>AEGIS COMMAND OS | إيجيس كوماند — V9 Last Beacon Living Ocean</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,24 +27,44 @@
 
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body data-game="beacon" data-blur="cinematic" class="antialiased selection:bg-orange-500/30 selection:text-white">
+<body data-game="beacon" data-world="living-ocean" class="antialiased selection:bg-sky-500/30 selection:text-white">
 
-  <div class="studio-wall"></div>
-  <canvas id="ember-canvas"></canvas>
-  <div class="film-grain"></div>
+  <!-- Full-Viewport Living Ocean Canvas + Depth Vignette -->
+  <div class="ocean-backdrop" aria-hidden="true"></div>
+  <canvas id="ocean-canvas" aria-hidden="true"></canvas>
+  <div id="ocean-spotlight-mask" aria-hidden="true"></div>
+
+  <!-- Water Dive & Rising Bubbles Transition Overlay (GPU transform/opacity only) -->
+  <div id="ocean-dive-transition" aria-hidden="true">
+    <div class="dive-water-veil"></div>
+    <div class="dive-bubbles-layer">
+      <span class="dive-bubble" style="--bx:8%;--bs:16px;--bd:0ms;"></span>
+      <span class="dive-bubble" style="--bx:16%;--bs:26px;--bd:45ms;"></span>
+      <span class="dive-bubble" style="--bx:24%;--bs:12px;--bd:90ms;"></span>
+      <span class="dive-bubble" style="--bx:33%;--bs:22px;--bd:30ms;"></span>
+      <span class="dive-bubble" style="--bx:41%;--bs:30px;--bd:70ms;"></span>
+      <span class="dive-bubble" style="--bx:50%;--bs:18px;--bd:15ms;"></span>
+      <span class="dive-bubble" style="--bx:58%;--bs:28px;--bd:60ms;"></span>
+      <span class="dive-bubble" style="--bx:67%;--bs:14px;--bd:105ms;"></span>
+      <span class="dive-bubble" style="--bx:75%;--bs:24px;--bd:40ms;"></span>
+      <span class="dive-bubble" style="--bx:84%;--bs:18px;--bd:85ms;"></span>
+      <span class="dive-bubble" style="--bx:91%;--bs:26px;--bd:25ms;"></span>
+      <span class="dive-bubble" style="--bx:46%;--bs:10px;--bd:115ms;"></span>
+    </div>
+  </div>
 
   <!-- Toast Stack -->
-  <div id="toast-stack" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+  <div id="toast-stack" class="fixed top-20 left-4 z-[120] flex flex-col gap-2 max-w-xs w-[calc(100vw-2rem)] pointer-events-none"></div>
 
   <!-- =====================================================================
-       MINIMAL STUDIO TOP BAR
+       MINIMAL MARITIME TOP BAR (SILENT — NO AUDIO ENGINE)
        ===================================================================== -->
-  <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
-    <div class="max-w-[1400px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
+  <header class="fixed top-0 inset-x-0 z-50 h-14 sm:h-16 glass-header">
+    <div class="max-w-[1380px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
       <!-- Brand -->
-      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="closeFocusStage()">
-        <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/45 flex items-center justify-center">
-          <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button type="button" onclick="closeBottomSheet()" class="flex items-center gap-2.5 shrink-0 text-right group">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center shadow-[0_0_18px_-4px_rgba(56,189,248,0.55)]">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
             <circle cx="12" cy="11.5" r="2.2" fill="currentColor" />
           </svg>
@@ -52,259 +72,169 @@
         <div class="leading-none">
           <div class="flex items-center gap-1.5">
             <span class="brand-aegis font-bold text-sm sm:text-base">AEGIS</span>
-            <span class="hidden sm:inline-block mono-num text-[9px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-accent/35 font-bold">V8 LIVING</span>
+            <span class="hidden sm:inline-block mono-num text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/35 font-bold">V9 OCEAN</span>
           </div>
-          <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5">إيجيس كوماند</p>
+          <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5">إيجيس كوماند • المحيط الحي</p>
         </div>
-      </div>
+      </button>
 
-      <!-- 4-Game Cartridge Switcher (with GSAP Sliding Indicator) -->
-      <div id="game-switcher-bar" class="relative hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
+      <!-- World-per-Game Switcher -->
+      <div id="game-switcher-bar" class="relative hidden lg:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.09]">
         <div id="game-switcher-indicator" class="sliding-tab-indicator rounded-full"></div>
-        <button onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <button type="button" onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-300"></span>
           <span>منارة النجاة</span>
         </button>
-        <button onclick="setGame('whiteout')" data-game-pill="whiteout" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">النجاة في الصقيع</button>
-        <button onclick="setGame('lastwar')" data-game-pill="lastwar" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">Last War</button>
-        <button onclick="setGame('rok')" data-game-pill="rok" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">Rise of Kingdoms</button>
+        <button type="button" onclick="setGame('whiteout')" data-game-pill="whiteout" class="game-pill relative z-10 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">النجاة في الصقيع</button>
+        <button type="button" onclick="setGame('lastwar')" data-game-pill="lastwar" class="game-pill relative z-10 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">Last War</button>
+        <button type="button" onclick="setGame('rok')" data-game-pill="rok" class="game-pill relative z-10 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">Rise of Kingdoms</button>
       </div>
 
-      <select id="mobile-game-select" onchange="setGame(this.value)" aria-label="اختر خرطوشة اللعبة" class="xl:hidden bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-1.5 text-[11px] text-white outline-none max-w-[116px] shrink truncate whitespace-nowrap">
-        <option value="beacon" class="bg-[#050608]">منارة النجاة</option>
-        <option value="whiteout" class="bg-[#050608]">النجاة في الصقيع</option>
-        <option value="lastwar" class="bg-[#050608]">Last War</option>
-        <option value="rok" class="bg-[#050608]">Rise of Kingdoms</option>
+      <select id="mobile-game-select" onchange="setGame(this.value)" aria-label="اختر عالم اللعبة" class="lg:hidden bg-[#061326]/90 border border-white/10 rounded-full px-2.5 py-1.5 text-[11px] text-white outline-none max-w-[132px] shrink truncate">
+        <option value="beacon" class="bg-[#040B16]">منارة النجاة</option>
+        <option value="whiteout" class="bg-[#040B16]">النجاة في الصقيع (قريباً)</option>
+        <option value="lastwar" class="bg-[#040B16]">Last War (قريباً)</option>
+        <option value="rok" class="bg-[#040B16]">Rise of Kingdoms (قريباً)</option>
       </select>
 
-      <!-- Quiet Right/Left Utility Controls -->
+      <!-- Quiet Status & Reset Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-bold text-emerald-300">
-          <span id="autosave-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 transition-transform"></span>
+        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[10px] font-bold text-emerald-300">
+          <span id="autosave-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span>محفوظ تلقائياً</span>
         </div>
 
-        <button onclick="resetAllSavedSession()" class="px-2 sm:px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-rose-500/20 border border-white/10 text-[10px] font-semibold text-slate-300 hover:text-rose-200 transition-all" title="إعادة ضبط الجلسة">
+        <button type="button" onclick="resetAllSavedSession()" class="px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-rose-500/20 border border-white/[0.09] text-[10px] font-semibold text-slate-300 hover:text-rose-200 transition-all" title="إعادة ضبط الجلسة">
           <span class="hidden sm:inline">إعادة ضبط</span>
           <span class="sm:hidden text-xs">↺</span>
-        </button>
-
-        <button onclick="cycleBlurMode()" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] text-slate-300 transition-all">
-          <span class="w-2 h-2 rounded-full bg-accent blur-[1px]"></span>
-          <span id="blur-mode-label">بلور: سينمائي</span>
-        </button>
-
-        <button onclick="toggleSound()" id="sound-btn" aria-pressed="false" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-400 hover:text-white transition-all" title="المؤثرات الصوتية (مكتوم افتراضياً)">
-          <svg id="sound-svg-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
-          </svg>
-          <svg id="sound-svg-on" class="w-4 h-4 text-accent hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
-          </svg>
-        </button>
-
-        <button onclick="openModal('pricing-modal')" class="px-3 py-1.5 rounded-full bg-accent-soft hover:bg-accent/25 border border-accent/40 text-accent text-xs font-bold transition-all">
-          الباقات
         </button>
       </div>
     </div>
   </header>
 
   <!-- =====================================================================
-       STAGE 1: SERENE STUDIO COMMAND DASHBOARD + 4 LIVE STUDIO MODULES
+       LIVING OCEAN WORLD — LAST BEACON EXCLUSIVE
        ===================================================================== -->
-  <main id="gallery-stage" class="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-8 pt-24 pb-12 min-h-screen flex flex-col justify-between gap-8">
-    <div id="live-cartridge-view" class="space-y-8">
+  <main id="ocean-stage" class="relative z-10 min-h-screen pt-16 sm:pt-20 pb-8 flex flex-col justify-between">
+    <div id="live-world-view" class="max-w-[1360px] w-full mx-auto px-3 sm:px-6 flex-1 flex flex-col justify-between gap-4 sm:gap-6">
 
-      <!-- Instant Command Bar (UID + District + Auto-Inferred Generation) & Daily Directive -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <!-- Left/Right Primary Card: UID + District + Daily Directive -->
-        <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span class="text-[11px] text-accent font-bold">إعدادك السريع — يُحفظ تلقائياً</span>
-              <h1 class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">توجيهك اليوم في مقاطعتك</h1>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] text-slate-400">الجيل:</span>
-              <div id="gen-override-pills" class="flex items-center gap-1"></div>
-            </div>
+      <!-- SINGLE TOP ENTRY BAR (District -> Auto-Inferred G1-G4 + Auto-Save) -->
+      <section id="top-entry-bar" class="glass-panel rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 flex-1 min-w-0">
+          <div class="flex items-center gap-1.5">
+            <label for="quick-district" class="text-[11px] text-sky-200/90 font-semibold whitespace-nowrap">المقاطعة</label>
+            <input id="quick-district" type="text" inputmode="numeric" placeholder="402" oninput="onDistrictInput(this.value)" class="aegis-input w-16 sm:w-20 rounded-lg px-2 py-1 text-xs mono-num text-center" />
           </div>
-
-          <!-- Instant UID & District Inputs -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div>
-              <label class="text-[10px] text-slate-400 block mb-1">معرّف الحساب (UID)</label>
-              <input id="quick-uid" type="text" placeholder="84920144" oninput="onQuickProfileChange('uid', this.value)" class="aegis-input w-full rounded-xl px-3 py-2 text-xs mono-num" />
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 block mb-1">رقم المقاطعة / السيرفر</label>
-              <input id="quick-district" type="text" placeholder="402" oninput="onQuickProfileChange('stateNum', this.value)" class="aegis-input w-full rounded-xl px-3 py-2 text-xs mono-num" />
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 block mb-1">وسم التحالف</label>
-              <input id="quick-alliance" type="text" placeholder="KSA" oninput="onQuickProfileChange('allianceTag', this.value)" class="aegis-input w-full rounded-xl px-3 py-2 text-xs" />
-            </div>
+          <div class="flex items-center gap-1.5">
+            <label for="quick-age-days" class="text-[11px] text-slate-300 whitespace-nowrap">العمر (يوم)</label>
+            <input id="quick-age-days" type="number" min="1" max="999" placeholder="85" oninput="onDistrictAgeInput(this.value)" class="aegis-input w-16 rounded-lg px-2 py-1 text-xs mono-num text-center" />
           </div>
-
-          <!-- 3 Calm, High-Clarity Daily Signals -->
-          <div id="daily-directive-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          <div class="flex items-center gap-1.5">
+            <label for="quick-alliance" class="text-[11px] text-slate-300 whitespace-nowrap hidden sm:inline">التحالف</label>
+            <input id="quick-alliance" type="text" placeholder="TAG" oninput="onQuickFieldChange('allianceTag', this.value)" class="aegis-input w-16 sm:w-20 rounded-lg px-2 py-1 text-xs text-center hidden sm:block" />
+          </div>
         </div>
 
-        <!-- Secondary Card: 1–3 Image Gear & Heroes Technical Scanner (GSAP Radar Sweep) -->
-        <div class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="text-[11px] text-sky-300 font-bold">فحص تقني ذكي بالصور</span>
-              <h2 class="font-display text-lg font-extrabold text-white mt-0.5">فحص العتاد والأبطال بالصور</h2>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="gen-age-hint" class="hidden md:inline-block text-[10px] text-sky-200/80 bg-sky-500/10 border border-sky-400/20 px-2.5 py-1 rounded-full">G2 • 45–134 يوم</span>
+          <div id="gen-override-pills" class="flex items-center gap-1"></div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE LIVING OCEAN CENTERPIECE (PAN & ZOOM CAMERA RIG) -->
+      <section id="ocean-camera-viewport" class="relative flex-1 min-h-[340px] sm:min-h-[400px] flex items-center justify-center rounded-3xl overflow-hidden" onclick="handleOceanBackdropClick(event)">
+        <div id="ocean-camera-rig" class="relative w-full h-full min-h-[340px] sm:min-h-[400px] flex items-center justify-center">
+
+          <!-- Pulsing Building Centerpiece + Radar Canvas -->
+          <div id="building-center-stage" class="relative w-full max-w-[780px] aspect-[16/10] sm:aspect-[16/9] rounded-3xl overflow-hidden building-ocean-frame shadow-[0_24px_70px_-20px_rgba(2,12,27,0.9)]">
+            <div class="media-loop-shell absolute inset-0" data-loop-key="building">
+              <img src="assets/building-stage.jpg" alt="مجسم المبنى البحري" class="building-bg-blurred" />
+              <img src="assets/building-stage.jpg" alt="المبنى" class="building-bg-clear building-pulse-img" />
             </div>
-            <span id="gear-scan-badge" class="mono-num text-[10px] px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-slate-300">1–3 صور</span>
-          </div>
+            <div class="building-sea-mist" aria-hidden="true"></div>
+            <canvas id="hero-building-canvas" width="780" height="438" class="relative z-10 w-full h-full block cursor-pointer" onclick="handleHeroBuildingClick(event)"></canvas>
 
-          <!-- Dropzone (Laser Line + Concentric Scan Waves + HUD Reticles) -->
-          <div id="gear-dropzone" onclick="document.getElementById('gear-file-input').click()" ondragover="handleGearDragOver(event)" ondragleave="handleGearDragLeave(event)" ondrop="handleGearDrop(event)" class="relative rounded-2xl border border-dashed border-white/20 hover:border-accent/60 bg-black/35 p-4 text-center cursor-pointer transition-all overflow-hidden">
-            <div id="gear-scan-line" class="radar-scan-line"></div>
-            <div id="gear-scan-waves" class="scanner-wave-layer" aria-hidden="true">
-              <span class="scanner-wave"></span>
-              <span class="scanner-wave"></span>
-              <span class="scanner-wave"></span>
-            </div>
-            <input id="gear-file-input" type="file" accept="image/*" multiple class="hidden" onchange="handleGearFiles(this.files)" />
-            <p class="relative z-10 text-xs font-bold text-slate-200">اسحب وأفلت 1 إلى 3 صور للعتاد أو الأبطال هنا</p>
-            <p class="relative z-10 text-[10px] text-slate-400 mt-1">أو اضغط للاختيار من جهازك — مسح ليزري وموجات فحص فورية</p>
-            <div id="gear-scan-telemetry" class="relative z-10 hidden mt-2 mono-num text-[10px] text-sky-300/90 tracking-wide"></div>
-            <div id="gear-thumbs" class="relative z-10 hidden grid-cols-3 gap-2 mt-3"></div>
-          </div>
-
-          <div id="gear-scan-result" class="hidden p-3 rounded-2xl bg-sky-500/[0.08] border border-sky-400/30 text-[11px] text-slate-200 space-y-1 leading-relaxed"></div>
-
-          <div class="flex items-center gap-2">
-            <button onclick="runGearRadarScan()" id="gear-scan-btn" class="btn-molten flex-1 py-2.5 rounded-xl text-xs">
-              تشغيل المسح التقني الذكي
+            <!-- Interactive Floating Ocean Hotspots (Click to Pan & Zoom + Bottom Sheet) -->
+            <button type="button" onclick="event.stopPropagation(); focusCameraOnTarget('building', 'المبنى', 50, 48)" class="ocean-hotspot hotspot-center" aria-label="التركيز على المبنى">
+              <span class="hotspot-ping"></span>
+              <span class="hotspot-pill">🏛️ المبنى</span>
             </button>
-            <button onclick="clearGearUploads()" class="px-3.5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-300">
-              مسح
+
+            <button type="button" onclick="event.stopPropagation(); focusCameraOnTarget('tower', 'برج الدفاع', 24, 38)" class="ocean-hotspot hotspot-left" aria-label="التركيز على برج الدفاع">
+              <span class="hotspot-dot"></span>
+              <span class="hotspot-pill">🗼 برج الدفاع</span>
             </button>
+
+            <button type="button" onclick="event.stopPropagation(); focusCameraOnTarget('fortress', 'الحصن', 76, 38)" class="ocean-hotspot hotspot-right" aria-label="التركيز على الحصن">
+              <span class="hotspot-dot"></span>
+              <span class="hotspot-pill">⚓ الحصن</span>
+            </button>
+
+            <!-- Subtle Bottom Hint Overlay inside Stage -->
+            <div class="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+              <span class="glass-chip text-[10px] sm:text-[11px] text-sky-100 px-3 py-1 rounded-full">اضغط على المبنى أو الأبراج أو أي قائد للزوم التكتيكي</span>
+              <span id="stage-directive-pill" class="hidden sm:inline-block glass-chip text-[10px] text-amber-200 px-3 py-1 rounded-full truncate max-w-[320px]"></span>
+            </div>
           </div>
+
         </div>
       </section>
 
-      <!-- 4 Live Studio Tools -->
-      <section>
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <h2 class="font-display text-base font-extrabold text-white">الأدوات الميدانية — <span id="active-game-title" class="text-accent">منارة النجاة</span></h2>
-          </div>
-          <span class="mono-num text-[10px] text-slate-400">4 LIVE STUDIO MODULES</span>
-        </div>
-        <div id="gallery-grid-live" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
-      </section>
-
-      <!-- 4 Heavy Backend Coming-Soon Systems (Voting) -->
-      <section class="pt-4 border-t border-white/[0.06]">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <!-- 5 CLEAN FLOATING STATIONS OVER THE OCEAN HORIZON -->
+      <section id="floating-stations-section" class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-accent/80"></span>
-            <h2 class="font-display text-sm font-bold text-slate-300">المنظومات الخلفية الثقيلة — قريباً (صوّت لتفعيلها أولاً)</h2>
+            <span class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]"></span>
+            <h1 class="font-display text-sm sm:text-base font-extrabold text-white">محطات القيادة — <span class="text-sky-300">منارة النجاة</span></h1>
           </div>
-          <button onclick="copyVotesSummary()" class="text-[11px] px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-accent font-semibold transition-all">
-            نسخ ملخص تصويتي (<span id="votes-pill-text">0</span>) ←
-          </button>
+          <span class="mono-num text-[10px] text-slate-400 whitespace-nowrap shrink-0">5 STATIONS</span>
         </div>
-        <div id="gallery-grid-soon" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        <div id="floating-stations-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5"></div>
       </section>
+
+      <footer class="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-slate-400">
+        <p>AEGIS COMMAND OS V9 — عالم المحيط الحي الحصري لـ «منارة النجاة» (أداة استراتيجية صامتة ونظيفة)</p>
+        <div class="flex items-center gap-2.5 mono-num text-[10px] text-slate-500">
+          <span id="footer-game-tag" class="text-sky-300">LAST_BEACON_LIVING_OCEAN</span>
+          <span>•</span>
+          <span>RTL • ZERO AUDIO</span>
+        </div>
+      </footer>
     </div>
 
-    <!-- Coming-Soon Game Cartridge Stage -->
-    <div id="cartridge-coming-soon-view" class="hidden my-auto py-8"></div>
-
-    <footer class="pt-6 border-t border-white/[0.07] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
-      <p id="footer-subline">AEGIS COMMAND OS V8 — واجهة استوديو حيّة بفيزياء GSAP وحفظ تلقائي كامل</p>
-      <div class="flex items-center gap-3 mono-num text-[11px] text-slate-500">
-        <span id="footer-game-tag" class="text-accent">LAST_BEACON_SURVIVAL</span>
-        <span>•</span>
-        <span>LIVING MOTION V8</span>
-      </div>
-    </footer>
+    <!-- Coming-Soon Game World View -->
+    <div id="coming-soon-world-view" class="hidden max-w-3xl w-full mx-auto px-4 my-auto py-8"></div>
   </main>
 
   <!-- =====================================================================
-       STAGE 2: SPATIAL INSPECTION RAIL + RTL INSPECTOR DRAWER
+       COMPACT BOTTOM SHEET DRAWER (SLIDES UP WHILE TARGET STAYS IN UPPER ~58%)
        ===================================================================== -->
-  <section id="focus-stage" aria-hidden="true">
-    <div id="rail-viewport">
-      <div id="rail-track" class="relative w-full h-full flex items-center justify-center"></div>
-    </div>
+  <div id="bottom-sheet-backdrop" onclick="closeBottomSheet()" aria-hidden="true"></div>
 
-    <aside id="inspector-drawer" class="glass-drawer">
-      <div class="px-5 sm:px-6 py-3.5 border-b border-white/[0.08] flex items-center justify-between shrink-0 gap-2">
+  <aside id="bottom-sheet-drawer" class="glass-drawer" aria-hidden="true">
+    <!-- Handle & Compact Header -->
+    <div class="px-4 sm:px-6 pt-2.5 pb-2.5 border-b border-white/[0.09] shrink-0 space-y-2">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto cursor-pointer" onclick="toggleSheetExpand()" title="توسيع أو تصغير الدرج"></div>
+
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span id="inspector-counter" class="mono-num text-xs font-bold text-accent px-2.5 py-1 rounded-lg bg-accent-soft border border-accent/35 shrink-0">01 / 08</span>
-          <span id="inspector-en-tag" class="mono-num text-[11px] text-slate-400 uppercase tracking-wider truncate">BUILDING_RALLY_STAGE</span>
+          <span id="sheet-station-num" class="mono-num text-[11px] font-bold text-amber-300 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/30 shrink-0">01</span>
+          <h2 id="sheet-station-title" class="font-display text-sm sm:text-base font-extrabold text-white truncate">مسرح «المبنى» وتزامن الحشود</h2>
         </div>
+
         <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="toggleDrawerExpand()" id="drawer-expand-btn" class="px-2.5 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-[11px] text-slate-300 hover:text-white transition-all">توسيع ⤢</button>
-          <button onclick="closeFocusStage()" class="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all" title="إغلاق (Esc)">✕</button>
+          <button type="button" onclick="toggleSheetExpand()" id="sheet-expand-btn" class="px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.09] text-[10px] font-semibold text-slate-200 transition-all">توسيع ⤢</button>
+          <button type="button" onclick="closeBottomSheet()" class="px-2.5 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[10px] font-bold text-sky-200 transition-all">رجوع للمحيط ✕</button>
         </div>
       </div>
 
-      <div id="inspector-body" class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4"></div>
-
-      <div class="px-5 sm:px-6 py-3 border-t border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-[#050608]/75">
-        <button onclick="stepArtifact(-1)" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
-          <span>→</span><span>السابقة</span>
-        </button>
-        <button onclick="stepArtifact(1)" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
-          <span>التالية</span><span>←</span>
-        </button>
-      </div>
-    </aside>
-  </section>
-
-  <!-- =====================================================================
-       PRICING MODAL
-       ===================================================================== -->
-  <div id="pricing-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4">
-    <div class="glass-modal rounded-3xl p-6 sm:p-7 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative">
-      <button onclick="closeModal('pricing-modal')" class="absolute top-5 left-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.15] text-slate-300 hover:text-white flex items-center justify-center">✕</button>
-      <div class="text-center mb-6">
-        <h2 class="font-display text-2xl font-extrabold text-white">الأدوات الميدانية مجانية للأبد</h2>
-        <p class="text-xs text-slate-400 mt-1">والمنظومات السحابية الخلفية قيد الإعداد حسب تصويت القادة</p>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-right">
-        <div class="rounded-2xl p-4 bg-white/[0.025] border border-emerald-500/35">
-          <p class="text-xs font-bold text-emerald-400">مجاني (متاح الآن)</p>
-          <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">0</span> <span class="text-xs text-slate-400">ريال</span></p>
-          <ul class="mt-3 space-y-1.5 text-[11px] text-slate-300">
-            <li>✓ مسرح «المبنى» وتزامن الحشود</li>
-            <li>✓ حاسبة التدريب والترقية وقوالب الفعاليات</li>
-            <li>✓ عجلة الأبطال التفاعلية G1–G4</li>
-            <li>✓ مولّد بطاقات الفعاليات PNG</li>
-          </ul>
-        </div>
-        <div class="rounded-2xl p-4 bg-accent-soft border border-accent">
-          <p class="text-xs font-bold text-accent">اللاعب Pro (قريباً)</p>
-          <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">12</span> <span class="text-xs text-slate-300">ريال/شهر</span></p>
-          <ul class="mt-3 space-y-1.5 text-[11px] text-slate-200">
-            <li>✓ قنّاص الأكواد التلقائي 24/7</li>
-            <li>✓ عيادة الحساب التقنية الذكية</li>
-            <li>✓ مكالمات إنذار طوارئ للدرع</li>
-          </ul>
-        </div>
-        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/15">
-          <p class="text-xs font-bold text-sky-300">التحالف Alliance OS (قريباً)</p>
-          <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">49</span> <span class="text-xs text-slate-400">ريال/شهر</span></p>
-          <ul class="mt-3 space-y-1.5 text-[11px] text-slate-300">
-            <li>✓ لـ 100 عضو في التحالف</li>
-            <li>✓ بطاقات فعاليات بشعار التحالف</li>
-            <li>✓ تنبيهات طوارئ لقادة R4/R5</li>
-          </ul>
-        </div>
-      </div>
+      <!-- Quick Horizontal Station Tabs (Triggers Water Dive Bubble Transition) -->
+      <div id="sheet-station-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar"></div>
     </div>
-  </div>
+
+    <!-- Scrollable Tool Body -->
+    <div id="sheet-body" class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4"></div>
+  </aside>
 
   <script src="js/data.js"></script>
   <script src="js/app.js"></script>
