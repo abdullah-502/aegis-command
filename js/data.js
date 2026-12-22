@@ -6,9 +6,70 @@
 'use strict';
 
 window.AEGIS_DATA = (() => {
-  // Single private endpoint for silent POST (Google Sheet / Webhook).
-  // Leave as '' until connected; when empty, no network call is made.
-  const PRIVATE_VOTE_ENDPOINT = '';
+  // Private FormSubmit AJAX endpoint (100% hidden from visitors, zero public counters)
+  const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/WQII5002@GMAIL.COM';
+
+  // Server Generation options & tailored single-line tactical recommendations
+  const SERVER_GENS = [
+    {
+      id: 'G1',
+      label: 'G1',
+      ageLabel: '<45 يوم',
+      tip: 'ركّز شظاياك على نوح، واحفظ تسريعاتك لأيام مبارزة التحالف بدلاً من صرفها فوراً.'
+    },
+    {
+      id: 'G2',
+      label: 'G2',
+      ageLabel: '>45 يوم',
+      tip: 'متجر الواحة يفتح حول اليوم 48 لشظايا G2 مجاناً — أولوية التطوير: كولين ثم زوي.'
+    },
+    {
+      id: 'G3',
+      label: 'G3',
+      ageLabel: '>135 يوم',
+      tip: 'أولوية التطوير: كايتو ثم مارسيلو — استعد لغارة التحالف (SvS) وتذكّر الإغاثة الميدانية 100%.'
+    },
+    {
+      id: 'G4',
+      label: 'G4',
+      ageLabel: '>225 يوم',
+      tip: 'أدريان دعم S مضمون (+25%) — وزّع دفعات التدريب بين يوم التدريب وأيام التسريع لتحصيل مزدوج.'
+    }
+  ];
+
+  // Verified 6-stage Alliance Duel (VS) reference table (no guessed point numbers)
+  const ALLIANCE_DUEL_STAGES = [
+    {
+      day: 1,
+      title: 'المرحلة 1 (توسّع سريع)',
+      tasks: 'سفن البضائع + تسريعات بناء/أبحاث (بدون ياقوت).'
+    },
+    {
+      day: 2,
+      title: 'المرحلة 2 (نمو الأبطال)',
+      tasks: 'سفن البضائع + نجوم الأبطال (برتقالي/بنفسجي/أزرق).'
+    },
+    {
+      day: 3,
+      title: 'المرحلة 3 (تطهير التهديدات)',
+      tasks: 'سفن البضائع + وحوش Lv.1-40 + حشود قراصنة Lv.1-7.'
+    },
+    {
+      day: 4,
+      title: 'المرحلة 4 (تدريب الجنود)',
+      tasks: 'تدريب الجنود T1-T10 + عتاد حصري + نوى ذكية.'
+    },
+    {
+      day: 5,
+      title: 'المرحلة 5 (جاهزية كاملة)',
+      tasks: 'مهام استخبارات + أجزاء الدرون + تسريعات (بناء/أبحاث/تدريب — بدون ياقوت).'
+    },
+    {
+      day: 6,
+      title: 'المرحلة 6 (طفرة القوة / غارة SvS للسيرفرات الأقدم)',
+      tasks: 'تسريعات (بناء/أبحاث/تدريب) + شظايا أبطال برتقالية + عتاد حصري.'
+    }
+  ];
 
   const ASSETS = {
     building: 'assets/building-stage.jpg',
@@ -113,6 +174,8 @@ window.AEGIS_DATA = (() => {
 
   return {
     PRIVATE_VOTE_ENDPOINT,
+    SERVER_GENS,
+    ALLIANCE_DUEL_STAGES,
     ASSETS,
     VERIFIED_SEASONAL_POINTS,
     TIER_BASE_TIME_WEIGHT,

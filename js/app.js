@@ -7,6 +7,8 @@
 
 const {
   PRIVATE_VOTE_ENDPOINT,
+  SERVER_GENS,
+  ALLIANCE_DUEL_STAGES,
   VERIFIED_SEASONAL_POINTS,
   TIER_BASE_TIME_WEIGHT,
   TROOP_TIERS,
@@ -22,18 +24,22 @@ const {
 // ---------------------------------------------------------------------
 const STORAGE_STATE = 'aegis_clean_v1_state';
 const STORAGE_VOTES = 'aegis_private_votes_v1';
+const STORAGE_CLIENT_ID = 'aegis_client_id_v1';
+const STORAGE_SERVER_ONBOARDING = 'aegis_server_onboarding_v1';
 
 function createDefaultState() {
   return {
     // Camp & Commander Profile
     campProfileSaved: false,
     termsAccepted: false,
+    serverOnboardingDone: false,
     batchSize: 1000,
     batchHours: 8,
     batchMins: 0,
     commanderUid: '',
     stateNum: '',
     manualGen: 'G2',
+    vsDay: 'default', // 'default' | 1..6
 
     // Optional Temp Buffs (ALL OFF by default)
     tempBuffs: {
@@ -95,6 +101,11 @@ function loadPersistedState() {
 
     merged.campProfileSaved = Boolean(merged.campProfileSaved);
     merged.termsAccepted = Boolean(merged.termsAccepted);
+    merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
+    if (merged.vsDay !== 'default') {
+      const d = parseInt(merged.vsDay, 10);
+      merged.vsDay = (Number.isFinite(d) && d >= 1 && d <= 6) ? d : 'default';
+    }
     merged.batchSize = Math.max(1, parseInt(merged.batchSize, 10) || defaults.batchSize);
     merged.batchHours = Math.max(0, Math.min(999, parseInt(merged.batchHours, 10) || 0));
     merged.batchMins = Math.max(0, Math.min(59, parseInt(merged.batchMins, 10) || 0));
@@ -134,6 +145,21 @@ function saveVotes(votes) {
   } catch {}
 }
 
+function getClientId() {
+  try {
+    let cid = localStorage.getItem(STORAGE_CLIENT_ID);
+    if (!cid) {
+      cid = (window.crypto && typeof window.crypto.randomUUID === 'function')
+        ? window.crypto.randomUUID()
+        : `aegis-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem(STORAGE_CLIENT_ID, cid);
+    }
+    return cid;
+  } catch {
+    return `aegis-ephemeral-${Date.now().toString(36)}`;
+  }
+}
+
 let state = loadPersistedState();
 let votedTools = loadVotes();
 
@@ -141,9 +167,13 @@ const runtime = {
   currentStep: 1, // 1 | 2 | 3 | 4 (Results)
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   emberRafId: null,
+  utcTimerId: null,
   lastCalcSnapshot: null,
   modalTempBuffs: null,
-  modalGen: null
+  modalGen: null,
+  modalVsDay: 'default',
+  obGen: 'G2',
+  obVsDay: 'default'
 };
 
 function autoSave() {
@@ -972,12 +1002,14 @@ function onProfileField(field, val) {
     renderGenPills();
   }
   autoSave();
+  renderServerTacticalStrip();
 }
 
 function setManualGen(gen) {
   state.manualGen = gen;
   autoSave();
   renderGenPills();
+  renderServerTacticalStrip();
 }
 
 function renderGenPills() {
@@ -1201,6 +1233,47 @@ function renderResultsScreen() {
       cmpBox.innerHTML = '';
     }
   }
+
+  renderAllianceDuelReminder();
+}
+
+function renderAllianceDuelReminder() {
+  const box = document.getElementById('alliance-duel-reminder-body');
+  if (!box) return;
+  const activeDay = Number(state.vsDay);
+  const seasonalLine = TROOP_TIERS.map(t => `${t}=${VERIFIED_SEASONAL_POINTS[t]}`).join(' • ');
+
+  box.innerHTML = `
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-extrabold text-white">جدول المراحل الست — مبارزة التحالف (VS)</span>
+        ${activeDay >= 1 && activeDay <= 6
+          ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">سيرفرك اليوم: المرحلة ${activeDay}</span>`
+          : `<button type="button" onclick="openServerOnboarding(true)" class="text-xs font-bold text-accent-2 hover:text-white underline underline-offset-4">حدّد مرحلة سيرفرك اليوم</button>`}
+      </div>
+      <div class="grid grid-cols-1 gap-1.5">
+        ${ALLIANCE_DUEL_STAGES.map(st => {
+          const isToday = activeDay === st.day;
+          return `
+            <div class="duel-stage-row ${isToday ? 'is-today' : ''}">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <strong class="text-sm ${isToday ? 'text-accent-2' : 'text-white'}">${st.title}</strong>
+                ${isToday ? '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent text-[#050608]">اليوم في سيرفرك</span>' : ''}
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed">${st.tasks}</p>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+    <p class="text-xs sm:text-sm text-amber-100 bg-accent-soft/60 border border-accent/30 rounded-xl px-3.5 py-2.5 leading-relaxed">
+      تذكير: ترتيب الأيام قد يختلف حسب سيرفرك؛ يمكنك بدء دفعة تدريب طويلة يوم التدريب وإنهاؤها بالتسريعات في يوم التسريعات — وبعد غارة SvS تعيد الإغاثة الميدانية حتى 100% من الجرحى.
+    </p>
+    <div class="text-xs text-slate-300 bg-black/35 border border-white/[0.07] rounded-xl px-3 py-2 space-y-0.5">
+      <span class="font-bold text-emerald-300 block">مرجع نقاط الفعالية الموسمية الموثّق 100%:</span>
+      <span class="mono-num text-slate-200 block leading-relaxed">${seasonalLine}</span>
+    </div>
+  `;
 }
 
 function startNewCalculation() {
@@ -1264,38 +1337,53 @@ function fallbackCopy(text, msg) {
 }
 
 // ---------------------------------------------------------------------
-// 11. SECRET PRIVATE VOTING & SILENT ENDPOINT DISPATCH (ZERO COUNTERS)
+// 11. SECRET PRIVATE VOTING & FORMSUBMIT AJAX DISPATCH (ZERO COUNTERS)
 // ---------------------------------------------------------------------
-function sendPrivatePayload(payload) {
+function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) {
+  // Anti-spam honeypot check
+  if (String(honeypot || '').trim() !== '') return;
+
   const endpoint = String(PRIVATE_VOTE_ENDPOINT || '').trim();
-  if (!endpoint) return; // Silent no-op when unconfigured (0 Console/Network errors)
+  if (!endpoint || endpoint.includes('YOUR_EMAIL')) return;
 
   try {
-    const body = JSON.stringify(payload);
-    if (navigator.sendBeacon) {
-      const blob = new Blob([body], { type: 'application/json' });
-      const queued = navigator.sendBeacon(endpoint, blob);
-      if (queued) return;
-    }
     fetch(endpoint, {
       method: 'POST',
-      mode: 'no-cors',
-      keepalive: true,
-      headers: { 'Content-Type': 'application/json' },
-      body
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        _subject: type === 'vote' ? '[AEGIS-VOTE] تصويت جديد' : '[AEGIS-IDEA] اقتراح جديد',
+        _captcha: 'false',
+        _template: 'table',
+        _honey: '',
+        type,
+        choice,
+        message,
+        state: state.stateNum || '',
+        gen: getEffectiveGen(),
+        clientId: getClientId()
+      })
     }).catch(() => {});
   } catch {}
 }
 
 function voteUpcomingTool(toolId) {
-  if (votedTools[toolId]) return;
-  votedTools[toolId] = true;
+  const cid = getClientId();
+  const voteKey = `${toolId}`;
+  if (votedTools[voteKey] || votedTools[`${cid}:${toolId}`]) return;
+
+  votedTools[voteKey] = true;
+  votedTools[`${cid}:${toolId}`] = true;
   saveVotes(votedTools);
   renderUpcomingTools();
+
+  const toolObj = UPCOMING_TOOLS.find(t => t.id === toolId);
   sendPrivatePayload({
-    type: 'tool_vote',
-    toolId,
-    ts: new Date().toISOString()
+    type: 'vote',
+    choice: toolId,
+    message: toolObj ? toolObj.title : toolId
   });
   showToast('تم تسجيل صوتك بنجاح — شكراً لمشاركتك!', 'success');
 }
@@ -1324,11 +1412,167 @@ function renderUpcomingTools() {
 }
 
 // ---------------------------------------------------------------------
+// 11B. OPTIONAL SERVER ONBOARDING & TACTICAL HEADER STRIP + UTC RESET
+// ---------------------------------------------------------------------
+function hasServerOnboardingCompleted() {
+  try {
+    if (localStorage.getItem(STORAGE_SERVER_ONBOARDING) === '1') return true;
+  } catch {}
+  return Boolean(state.serverOnboardingDone || state.stateNum);
+}
+
+function markServerOnboardingCompleted() {
+  state.serverOnboardingDone = true;
+  try { localStorage.setItem(STORAGE_SERVER_ONBOARDING, '1'); } catch {}
+  autoSave();
+}
+
+function openServerOnboarding(isEdit = false) {
+  runtime.obGen = getEffectiveGen();
+  runtime.obVsDay = state.vsDay || 'default';
+
+  const inp = document.getElementById('ob-stateNum');
+  if (inp) inp.value = state.stateNum || '';
+
+  const skipBtn = document.getElementById('btn-ob-skip');
+  if (skipBtn) {
+    skipBtn.textContent = isEdit ? 'إغلاق بدون تعديل' : 'تخطّي للحاسبة مباشرة ←';
+  }
+
+  renderOnboardingGenGrid();
+  renderOnboardingVsDays();
+  openModal('modal-onboarding');
+}
+
+function onOnboardingStateInput(val) {
+  const cleaned = String(val || '').trim();
+  if (cleaned) {
+    runtime.obGen = inferGenFromDistrict(cleaned);
+    renderOnboardingGenGrid();
+  }
+}
+
+function renderOnboardingGenGrid() {
+  const grid = document.getElementById('ob-gen-grid');
+  if (!grid) return;
+  grid.innerHTML = SERVER_GENS.map(g => {
+    const active = runtime.obGen === g.id;
+    return `
+      <button type="button" onclick="setOnboardingGen('${g.id}')" class="gen-choice-btn ${active ? 'is-active' : ''}">
+        <span class="mono-num text-sm font-extrabold block">${g.label}</span>
+        <span class="text-xs block mt-0.5 ${active ? 'text-[#050608]/85 font-bold' : 'text-slate-400'}">(${g.ageLabel})</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function setOnboardingGen(gen) {
+  runtime.obGen = gen;
+  renderOnboardingGenGrid();
+}
+
+function renderOnboardingVsDays() {
+  const box = document.getElementById('ob-vs-day-pills');
+  if (!box) return;
+  const opts = [
+    { val: 'default', label: 'افتراضي' },
+    { val: 1, label: 'يوم 1' },
+    { val: 2, label: 'يوم 2' },
+    { val: 3, label: 'يوم 3' },
+    { val: 4, label: 'يوم 4' },
+    { val: 5, label: 'يوم 5' },
+    { val: 6, label: 'يوم 6' }
+  ];
+  box.innerHTML = opts.map(o => {
+    const active = String(runtime.obVsDay) === String(o.val);
+    const arg = o.val === 'default' ? "'default'" : o.val;
+    return `<button type="button" onclick="setOnboardingVsDay(${arg})" class="vs-day-pill ${active ? 'is-active' : ''}">${o.label}</button>`;
+  }).join('');
+}
+
+function setOnboardingVsDay(val) {
+  runtime.obVsDay = val;
+  renderOnboardingVsDays();
+}
+
+function saveServerOnboarding() {
+  const rawState = String(document.getElementById('ob-stateNum')?.value || '').trim();
+  state.stateNum = rawState;
+  state.manualGen = runtime.obGen || (rawState ? inferGenFromDistrict(rawState) : getEffectiveGen());
+  state.vsDay = runtime.obVsDay || 'default';
+  markServerOnboardingCompleted();
+
+  closeModal('modal-onboarding');
+  renderServerTacticalStrip();
+  renderAllianceDuelReminder();
+  if (runtime.currentStep === 3) renderStep3All();
+  showToast('تم حفظ إعدادات سيرفرك وتخصيص التوصيات بنجاح!', 'success');
+}
+
+function skipServerOnboarding() {
+  markServerOnboardingCompleted();
+  closeModal('modal-onboarding');
+  renderServerTacticalStrip();
+}
+
+function renderServerTacticalStrip() {
+  const wrap = document.getElementById('server-tactical-strip-wrap');
+  if (!wrap) return;
+
+  if (!hasServerOnboardingCompleted()) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  wrap.classList.remove('hidden');
+
+  const stateBadge = document.getElementById('strip-state-badge');
+  const genBadge = document.getElementById('strip-gen-badge');
+  const tipEl = document.getElementById('strip-gen-tip');
+
+  const gen = getEffectiveGen();
+  const genObj = SERVER_GENS.find(g => g.id === gen) || SERVER_GENS[1];
+
+  if (stateBadge) {
+    if (state.stateNum) {
+      stateBadge.textContent = `مقاطعة #${state.stateNum}`;
+      stateBadge.classList.remove('hidden');
+    } else {
+      stateBadge.textContent = '';
+      stateBadge.classList.add('hidden');
+    }
+  }
+  if (genBadge) genBadge.textContent = genObj.label;
+  if (tipEl) tipEl.textContent = genObj.tip;
+
+  updateUtcResetCountdown();
+}
+
+function updateUtcResetCountdown() {
+  const el = document.getElementById('utc-reset-countdown');
+  if (!el) return;
+  const now = new Date();
+  const nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
+  const diffSec = Math.max(0, Math.floor((nextUtc - now.getTime()) / 1000));
+  const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+  const ss = String(diffSec % 60).padStart(2, '0');
+  el.textContent = `${hh}:${mm}:${ss}`;
+}
+
+function startUtcResetTimer() {
+  updateUtcResetCountdown();
+  if (runtime.utcTimerId) clearInterval(runtime.utcTimerId);
+  runtime.utcTimerId = setInterval(updateUtcResetCountdown, 1000);
+}
+
+// ---------------------------------------------------------------------
 // 12. CAMP PROFILE MODAL & FOOTER MODALS
 // ---------------------------------------------------------------------
 function openCampModal() {
   runtime.modalTempBuffs = { ...state.tempBuffs };
   runtime.modalGen = getEffectiveGen();
+  runtime.modalVsDay = state.vsDay || 'default';
 
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('m-batchSize', state.batchSize);
@@ -1340,8 +1584,41 @@ function openCampModal() {
   if (termsEl) termsEl.checked = Boolean(state.termsAccepted);
 
   renderModalGenPills();
+  renderModalVsDays();
   renderModalTempBuffs();
   openModal('modal-camp');
+}
+
+function onModalStateNumInput(val) {
+  const cleaned = String(val || '').trim();
+  if (cleaned) {
+    runtime.modalGen = inferGenFromDistrict(cleaned);
+    renderModalGenPills();
+  }
+}
+
+function renderModalVsDays() {
+  const box = document.getElementById('m-vs-day-pills');
+  if (!box) return;
+  const opts = [
+    { val: 'default', label: 'افتراضي' },
+    { val: 1, label: 'يوم 1' },
+    { val: 2, label: 'يوم 2' },
+    { val: 3, label: 'يوم 3' },
+    { val: 4, label: 'يوم 4' },
+    { val: 5, label: 'يوم 5' },
+    { val: 6, label: 'يوم 6' }
+  ];
+  box.innerHTML = opts.map(o => {
+    const active = String(runtime.modalVsDay) === String(o.val);
+    const arg = o.val === 'default' ? "'default'" : o.val;
+    return `<button type="button" onclick="setModalVsDay(${arg})" class="vs-day-pill ${active ? 'is-active' : ''}">${o.label}</button>`;
+  }).join('');
+}
+
+function setModalVsDay(val) {
+  runtime.modalVsDay = val;
+  renderModalVsDays();
 }
 
 function renderModalGenPills() {
@@ -1396,12 +1673,15 @@ function saveCampModal() {
   state.commanderUid = String(getVal('m-commanderUid')).trim();
   state.stateNum = String(getVal('m-stateNum')).trim();
   state.manualGen = runtime.modalGen || getEffectiveGen();
+  state.vsDay = runtime.modalVsDay || 'default';
   state.tempBuffs = { ...runtime.modalTempBuffs };
   state.termsAccepted = true;
   state.campProfileSaved = true;
+  markServerOnboardingCompleted();
 
-  autoSave();
   updateHeaderCampIndicator();
+  renderServerTacticalStrip();
+  renderAllianceDuelReminder();
   renderStepper();
   if (runtime.currentStep === 2) renderStep2NavBar();
   if (runtime.currentStep === 3) renderStep3All();
@@ -1412,10 +1692,15 @@ function saveCampModal() {
 }
 
 function resetCampProfile() {
-  try { localStorage.removeItem(STORAGE_STATE); } catch {}
+  try {
+    localStorage.removeItem(STORAGE_STATE);
+    localStorage.removeItem(STORAGE_SERVER_ONBOARDING);
+  } catch {}
   state = createDefaultState();
   autoSave();
   updateHeaderCampIndicator();
+  renderServerTacticalStrip();
+  renderAllianceDuelReminder();
   closeModal('modal-camp');
   goToStep(1);
   showToast('تم مسح ملف المعسكر المحفوظ من هذا الجهاز.', 'info');
@@ -1423,6 +1708,12 @@ function resetCampProfile() {
 
 function submitSuggestion(event) {
   event.preventDefault();
+  const honeypot = String(document.getElementById('c-honey')?.value || '').trim();
+  if (honeypot) {
+    closeModal('modal-contact');
+    return;
+  }
+
   const sender = String(document.getElementById('c-sender')?.value || '').trim();
   const message = String(document.getElementById('c-message')?.value || '').trim();
   if (!message) {
@@ -1431,16 +1722,16 @@ function submitSuggestion(event) {
   }
 
   sendPrivatePayload({
-    type: 'suggestion',
-    sender,
+    type: 'idea',
+    choice: sender || 'اقتراح ميزة',
     message,
-    ts: new Date().toISOString()
+    honeypot
   });
 
   const form = document.getElementById('contact-form');
   if (form) form.reset();
   closeModal('modal-contact');
-  showToast('تم استلام اقتراحك بنجاح — شكراً لك!', 'success');
+  showToast('تم إرسال اقتراحك بنجاح — شكراً لك!', 'success');
 }
 
 function copySuggestionText() {
@@ -1480,6 +1771,10 @@ function showToast(msg, type = 'info') {
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    const ob = document.getElementById('modal-onboarding');
+    if (ob && !ob.classList.contains('hidden')) {
+      skipServerOnboarding();
+    }
     ['modal-camp', 'modal-about', 'modal-privacy', 'modal-contact'].forEach(closeModal);
   }
 });
@@ -1490,7 +1785,15 @@ window.addEventListener('keydown', e => {
 window.addEventListener('DOMContentLoaded', () => {
   resizeEmberCanvas();
   startEmberLoop();
+  startUtcResetTimer();
   updateHeaderCampIndicator();
   renderUpcomingTools();
+  renderAllianceDuelReminder();
   goToStep(1);
+
+  if (!hasServerOnboardingCompleted()) {
+    openServerOnboarding(false);
+  } else {
+    renderServerTacticalStrip();
+  }
 });

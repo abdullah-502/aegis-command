@@ -25,7 +25,7 @@
 
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="apple-touch-icon" href="assets/unit-shielder.jpg" />
-  <link rel="manifest" href="manifest.json?v=clean1" />
+  <link rel="manifest" href="manifest.json?v=clean2" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,7 +47,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=clean1" />
+  <link rel="stylesheet" href="css/style.css?v=clean2" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -100,6 +100,21 @@
         احسب نقاط الفعالية والتسريعات والدفعات بدقة 100% في 3 خطوات سريعة.
       </p>
     </section>
+
+    <!-- Single-Line Quiet Tactical Server Strip (Shown after onboarding save/skip, editable on click) -->
+    <div id="server-tactical-strip-wrap" class="hidden -mt-4">
+      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" title="اضغط لتعديل السيرفر والجيل">
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <span id="strip-state-badge" class="hidden mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-white"></span>
+          <span id="strip-gen-badge" class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">G2</span>
+          <span class="mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-black/55 border border-white/12 text-slate-200" dir="ltr">
+            <span class="text-accent-2">UTC</span> <span id="utc-reset-countdown">--:--:--</span>
+          </span>
+        </div>
+        <span id="strip-gen-tip" class="tactical-strip-tip text-xs sm:text-sm text-slate-200"></span>
+        <span class="text-xs font-bold text-accent-2 shrink-0 underline underline-offset-4">تعديل</span>
+      </button>
+    </div>
 
     <!-- Guided Wizard Card -->
     <section id="wizard-shell" class="glass-panel-hero rounded-3xl p-4 sm:p-7 space-y-6">
@@ -300,15 +315,13 @@
         <!-- Automatic Promotion vs Fresh Comparison (Shown automatically in Promote mode) -->
         <div id="auto-compare-card" class="hidden"></div>
 
-        <!-- Collapsible Timing Reminder -->
-        <details class="timing-tip rounded-2xl bg-white/[0.03] border border-white/[0.1] px-4 py-3">
+        <!-- Collapsible Timing & Alliance Duel 6-Stage Reminder -->
+        <details id="timing-reminder-details" class="timing-tip rounded-2xl bg-white/[0.03] border border-white/[0.1] px-4 py-3">
           <summary class="flex items-center justify-between gap-2 text-sm font-bold text-accent-2 select-none">
-            <span>؟ تذكير التوقيت</span>
+            <span>؟ تذكير التوقيت والفعاليات</span>
             <span class="text-sm text-slate-400">اضغط للعرض ▾</span>
           </summary>
-          <p class="text-sm text-slate-200 mt-3 leading-relaxed pt-2.5 border-t border-white/[0.08]">
-            في مبارزة التحالف (VS)، <strong>المرحلة 4</strong> تحسب تدريب الجنود، و<strong>المرحلتان 5 و6</strong> تحسبان تسريعات التدريب بدون الياقوت — يمكنك بدء دفعة مسبقاً وتوقيت انتهائها أو تسريعها باليوم المناسب لحصد أعلى نقاط.
-          </p>
+          <div id="alliance-duel-reminder-body" class="mt-3 pt-3 border-t border-white/[0.08] space-y-3"></div>
         </details>
 
         <!-- Result Actions -->
@@ -396,12 +409,17 @@
         </div>
         <div>
           <label for="m-stateNum" class="text-sm text-slate-300 block mb-1">المقاطعة (اختياري)</label>
-          <input id="m-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="402" class="aegis-input w-full rounded-xl px-3 py-2 mono-num text-center" />
+          <input id="m-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="402" oninput="onModalStateNumInput(this.value)" class="aegis-input w-full rounded-xl px-3 py-2 mono-num text-center" />
         </div>
         <div>
           <span class="text-sm text-slate-300 block mb-1">الجيل</span>
           <div id="m-gen-pills" class="grid grid-cols-4 gap-1"></div>
         </div>
+      </div>
+
+      <div class="space-y-2 pt-2 border-t border-white/[0.08]">
+        <span class="text-sm font-bold text-slate-200 block">مرحلة مبارزة التحالف اليوم في سيرفرك (اختياري)</span>
+        <div id="m-vs-day-pills" class="flex flex-wrap gap-1.5"></div>
       </div>
 
       <div class="space-y-2 pt-2 border-t border-white/[0.08]">
@@ -486,6 +504,7 @@
         <p class="text-sm text-slate-300 mt-1">عندك فكرة لأداة جديدة أو ملاحظة على الحسبة؟ اكتبها هنا وسنراجعها مباشرة.</p>
       </div>
       <form id="contact-form" onsubmit="submitSuggestion(event)" class="space-y-3.5">
+        <input id="c-honey" name="_honey" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
         <div>
           <label for="c-sender" class="text-sm font-bold text-slate-200 block mb-1">اسم القائد أو التحالف (اختياري)</label>
           <input id="c-sender" type="text" maxlength="40" placeholder="مثلاً: أبو فهد — تحالف KSA" class="aegis-input w-full rounded-xl px-3.5 py-2.5" />
@@ -506,7 +525,49 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=clean1"></script>
-  <script src="js/app.js?v=clean1"></script>
+  <!-- =====================================================================
+       MODAL 5: OPTIONAL SERVER ONBOARDING (First Visit Only / Editable)
+       ===================================================================== -->
+  <div id="modal-onboarding" role="dialog" aria-modal="true" aria-labelledby="modal-onboarding-title" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) skipServerOnboarding()">
+    <div class="glass-modal rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4 border-accent/35">
+      <button type="button" onclick="skipServerOnboarding()" aria-label="تخطّي وإغلاق" class="modal-close-btn">✕</button>
+      <div class="space-y-1 pl-8">
+        <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2">إعداد سريع اختياري</span>
+        <h2 id="modal-onboarding-title" class="font-display text-lg sm:text-xl font-extrabold text-white">خصّص تجربتك حسب سيرفرك (اختياري)</h2>
+        <p class="text-sm text-slate-300">نضبط لك توصيات الجيل وتذكير مبارزة التحالف — ويمكنك التخطي فوراً.</p>
+      </div>
+
+      <!-- Optional Server / District Input -->
+      <div class="space-y-1.5">
+        <label for="ob-stateNum" class="text-sm font-bold text-slate-200 block">رقم السيرفر / المقاطعة (اختياري)</label>
+        <input id="ob-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="مثلاً: 402" oninput="onOnboardingStateInput(this.value)" class="aegis-input w-full rounded-xl px-3.5 py-2.5 mono-num text-center text-base font-bold" />
+      </div>
+
+      <!-- Quick Generation Buttons (Auto-inferred + 1-click editable) -->
+      <div class="space-y-1.5">
+        <span class="text-sm font-bold text-slate-200 block">جيل السيرفر (يُستنتج تلقائياً ويمكن تعديله بضغطة)</span>
+        <div id="ob-gen-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- Optional Alliance Duel Day Today -->
+      <div class="space-y-1.5">
+        <span class="text-sm font-bold text-slate-200 block">مرحلة مبارزة التحالف اليوم في سيرفرك (اختياري)</span>
+        <div id="ob-vs-day-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Clear Action Buttons: Save + Prominent Skip -->
+      <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <button type="button" id="btn-ob-save" onclick="saveServerOnboarding()" class="btn-molten flex-1 py-3 px-4 rounded-xl text-sm sm:text-base">
+          حفظ وتخصيص التوصيات
+        </button>
+        <button type="button" id="btn-ob-skip" onclick="skipServerOnboarding()" class="btn-ghost py-3 px-4 rounded-xl text-sm sm:text-base font-bold border-accent/45 text-accent-2 hover:text-white">
+          تخطّي للحاسبة مباشرة ←
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js?v=clean2"></script>
+  <script src="js/app.js?v=clean2"></script>
 </body>
 </html>
