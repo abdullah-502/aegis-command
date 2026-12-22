@@ -1,311 +1,155 @@
 /* =====================================================================
-   AEGIS COMMAND OS V10 — REAL-TIME 3D VISTA ENGINE (js/world3d.js)
-   Three.js 0.169.0 ES Module • Custom GLSL Ocean & Fresnel Hex Shield
-   60/120fps Dynamic PixelRatio Scaling • GSAP Camera Flights • Zero Audio
+   AEGIS COMMAND OS V10.1 — LIVING KEY-ART 3D SHADER ENGINE (js/world3d.js)
+   Three.js 0.169.0 ES Module • assets/building-stage.jpg + Custom GLSL
+   60/120fps Dynamic PixelRatio + Hysteresis • WebGL Recovery • Zero Audio
    ===================================================================== */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
+const KEY_ART_URL = 'assets/building-stage.jpg';
+const KEY_ART_ASPECT = 16 / 9;
+
+// Exact UV coordinates mapped directly from assets/building-stage.jpg (u: left->right, v: bottom->top)
+const UV_LANDMARKS = {
+  domeCenter: { u: 0.50, v: 0.525 },
+  spireTop:   { u: 0.502, v: 0.70 },
+  building:   { u: 0.50, v: 0.56, label: 'المبنى' },
+  tower_nw:   { u: 0.270, v: 0.735, label: 'برج الشمال الغربي' },
+  tower_ne:   { u: 0.732, v: 0.735, label: 'برج الشمال الشرقي' },
+  tower_sw:   { u: 0.236, v: 0.255, label: 'برج الجنوب الغربي' },
+  tower_se:   { u: 0.764, v: 0.255, label: 'برج الجنوب الشرقي' }
+};
+
 const QUALITY_PROFILES = {
-  smooth: { label: 'سلس 120Hz', minDpr: 0.75, maxDpr: 1.15, targetMs: 11.5, motesScale: 0.65 },
-  balanced: { label: 'متوازن', minDpr: 0.85, maxDpr: 1.5, targetMs: 16.5, motesScale: 1.0 },
-  ultra: { label: 'فائق', minDpr: 1.0, maxDpr: 1.75, targetMs: 20.0, motesScale: 1.3 }
+  smooth:   { label: 'سلس 120Hz', minDpr: 0.75, maxDpr: 1.15, targetMs: 11.5 },
+  balanced: { label: 'متوازن',     minDpr: 0.85, maxDpr: 1.5,  targetMs: 16.5 },
+  ultra:    { label: 'فائق',       minDpr: 1.0,  maxDpr: 1.75, targetMs: 20.0 }
 };
 
+// Camera presets in normalized UV pan offsets & zoom (strictly clamped to prevent black edges)
 const CAMERA_PRESETS = {
-  vista: {
-    pos: [0, 14.5, 38],
-    target: [0, 4.2, 0],
-    warmth: 0.18,
-    driftX: 3.4,
-    driftY: 1.6
-  },
-  rally_sync: {
-    pos: [0, 22.5, 25.5],
-    target: [0, 2.2, 0],
-    warmth: 0.12,
-    driftX: 2.2,
-    driftY: 1.0
-  },
-  troop_calc: {
-    pos: [24.5, 6.2, 22.0],
-    target: [-3.0, 3.0, -2.0],
-    warmth: 0.22,
-    driftX: 1.8,
-    driftY: 0.9
-  },
-  hero_wheel: {
-    pos: [-22.0, 9.2, 25.0],
-    target: [0, 5.2, -5.0],
-    warmth: 0.88,
-    driftX: 2.2,
-    driftY: 1.1
-  },
-  joiner_heroes: {
-    pos: [18.5, 12.2, 34.0],
-    target: [0, 4.0, 0],
-    warmth: 0.25,
-    driftX: 2.0,
-    driftY: 1.0
-  },
-  event_card: {
-    pos: [-17.5, 13.0, 35.0],
-    target: [0, 4.2, 0],
-    warmth: 0.34,
-    driftX: 2.0,
-    driftY: 1.0
-  }
+  vista:         { u: 0.50, v: 0.52, zoom: 1.00, warmth: 0.08, dim: 0.00, tilt: 1.0 },
+  rally_sync:    { u: 0.50, v: 0.56, zoom: 1.12, warmth: 0.04, dim: 0.05, tilt: 0.75 },
+  troop_calc:    { u: 0.46, v: 0.50, zoom: 1.06, warmth: 0.14, dim: 0.22, tilt: 0.65 },
+  hero_wheel:    { u: 0.52, v: 0.55, zoom: 1.08, warmth: 0.85, dim: 0.16, tilt: 0.75 },
+  joiner_heroes: { u: 0.50, v: 0.52, zoom: 1.03, warmth: 0.16, dim: 0.28, tilt: 0.55 },
+  event_card:    { u: 0.50, v: 0.52, zoom: 1.03, warmth: 0.24, dim: 0.30, tilt: 0.55 }
 };
 
-const TOWER_DEFS = [
-  { id: 'tower_nw', label: 'برج الشمال الغربي', pos: [-9.2, 0, -7.4] },
-  { id: 'tower_ne', label: 'برج الشمال الشرقي', pos: [9.2, 0, -7.4] },
-  { id: 'tower_sw', label: 'برج الجنوب الغربي', pos: [-9.2, 0, 7.4] },
-  { id: 'tower_se', label: 'برج الجنوب الشرقي', pos: [9.2, 0, 7.4] }
-];
-
 // ---------------------------------------------------------------------
-// CUSTOM GLSL SHADERS (SKY DOME, LIVING OCEAN, FRESNEL HEX SHIELD, MOTES)
+// CUSTOM GLSL SHADER OVER assets/building-stage.jpg (60/120fps)
 // ---------------------------------------------------------------------
-const SKY_VERTEX = `
-  varying vec3 vWorldPos;
+const KEYART_VERTEX = `
+  varying vec2 vUv;
   void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-const SKY_FRAGMENT = `
+const KEYART_FRAGMENT = `
+  uniform sampler2D uMap;
   uniform float uTime;
+  uniform float uShock;
   uniform float uWarmth;
-  varying vec3 vWorldPos;
+  uniform float uDim;
+  varying vec2 vUv;
 
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-      u.y
-    );
+  float ellipseMask(vec2 uv, vec2 center, vec2 radius, float feather) {
+    vec2 d = (uv - center) / radius;
+    return 1.0 - smoothstep(1.0 - feather, 1.0 + feather, length(d));
   }
 
   void main() {
-    vec3 dir = normalize(vWorldPos);
-    float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-    float elev = clamp(dir.y, 0.0, 1.0);
-
-    // Cool oceanic twilight vs warm golden wheel vista
-    vec3 zenithCool = vec3(0.015, 0.045, 0.115);
-    vec3 midCool    = vec3(0.035, 0.135, 0.255);
-    vec3 horCool    = vec3(0.140, 0.435, 0.625);
-
-    vec3 zenithWarm = vec3(0.040, 0.050, 0.125);
-    vec3 midWarm    = vec3(0.125, 0.145, 0.260);
-    vec3 horWarm    = vec3(0.840, 0.560, 0.240);
-
-    vec3 zenith = mix(zenithCool, zenithWarm, uWarmth);
-    vec3 midSky = mix(midCool, midWarm, uWarmth);
-    vec3 horizon = mix(horCool, horWarm, uWarmth);
-
-    vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.28, elev));
-    col = mix(col, zenith, smoothstep(0.22, 0.78, elev));
-
-    // Soft glowing sun/moon disc near horizon
-    vec3 sunDir = normalize(vec3(0.22, 0.14 + uWarmth * 0.05, -0.96));
-    float sunDot = max(dot(dir, sunDir), 0.0);
-    vec3 sunColor = mix(vec3(0.62, 0.88, 1.0), vec3(1.0, 0.84, 0.52), uWarmth);
-    col += sunColor * pow(sunDot, 22.0) * 0.55;
-    col += sunColor * pow(sunDot, 220.0) * 1.15;
-
-    // Soft drifting atmospheric cloud bands
-    if (dir.y > 0.02) {
-      vec2 cloudUv = dir.xz / (dir.y + 0.28) * 1.35 + vec2(uTime * 0.012, uTime * 0.005);
-      float c1 = noise(cloudUv * 1.6);
-      float c2 = noise(cloudUv * 3.4 - vec2(uTime * 0.018, 0.0));
-      float cloud = smoothstep(0.52, 0.82, c1 * 0.65 + c2 * 0.35);
-      float cloudFade = smoothstep(0.02, 0.20, dir.y) * smoothstep(0.88, 0.25, dir.y);
-      vec3 cloudCol = mix(vec3(0.45, 0.72, 0.90), vec3(1.0, 0.82, 0.58), uWarmth * 0.85);
-      col = mix(col, cloudCol, cloud * cloudFade * 0.28);
-    }
-
-    // Horizon mist band
-    float mist = exp(-abs(dir.y) * 12.0);
-    col = mix(col, horizon * 1.08, mist * 0.42);
-
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-const OCEAN_VERTEX = `
-  uniform float uTime;
-  varying vec3 vWorldPos;
-  varying vec3 vNormal;
-  varying float vWaveH;
-
-  void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vec2 uv = vUv;
     float t = uTime;
 
-    float w1 = sin(wp.x * 0.11 + t * 1.15) * cos(wp.z * 0.09 + t * 0.85) * 0.42;
-    float w2 = sin(wp.x * 0.24 - wp.z * 0.19 + t * 1.65) * 0.19;
-    float w3 = cos(wp.x * 0.05 + wp.z * 0.07 - t * 0.62) * 0.34;
-    float h = w1 + w2 + w3;
+    // 1. Exact masks for Central Shield Dome & 4 Defense Towers
+    vec2 domeCenter = vec2(0.50, 0.525);
+    float domeMask = ellipseMask(uv, domeCenter, vec2(0.232, 0.315), 0.10);
+    float tNW = ellipseMask(uv, vec2(0.270, 0.735), vec2(0.048, 0.105), 0.25);
+    float tNE = ellipseMask(uv, vec2(0.732, 0.735), vec2(0.048, 0.105), 0.25);
+    float tSW = ellipseMask(uv, vec2(0.236, 0.255), vec2(0.056, 0.125), 0.25);
+    float tSE = ellipseMask(uv, vec2(0.764, 0.255), vec2(0.056, 0.125), 0.25);
 
-    // Damp waves gently right under the central base
-    float distCenter = length(wp.xz);
-    float centerDamp = smoothstep(3.5, 11.0, distCenter);
-    h *= (0.28 + 0.72 * centerDamp);
+    float structureMask = clamp(domeMask + tNW + tNE + tSW + tSE, 0.0, 1.0);
+    float seaMask = 1.0 - structureMask;
 
-    wp.y += h;
-    vWorldPos = wp.xyz;
-    vWaveH = h;
+    // 2. Smooth Multi-Wave UV Ripple ONLY on the sea (never distorts building/towers)
+    float w1 = sin(uv.x * 34.0 + uv.y * 16.0 + t * 1.45) * 0.0024;
+    float w2 = cos(uv.x * 22.0 - uv.y * 28.0 - t * 1.15) * 0.0018;
+    float w3 = sin((uv.x + uv.y) * 48.0 + t * 2.05) * 0.0010;
+    vec2 waveOffset = vec2(w1 + w3, w2 - w3 * 0.7) * seaMask;
 
-    // Analytical approximate normal
-    float dHx = (
-      cos(wp.x * 0.11 + t * 1.15) * 0.11 * cos(wp.z * 0.09 + t * 0.85) * 0.42 +
-      cos(wp.x * 0.24 - wp.z * 0.19 + t * 1.65) * 0.24 * 0.19 -
-      sin(wp.x * 0.05 + wp.z * 0.07 - t * 0.62) * 0.05 * 0.34
-    ) * (0.28 + 0.72 * centerDamp);
+    // Clamp displaced UVs cleanly inside [0.002, 0.998]
+    vec2 sampleUv = clamp(uv + waveOffset, vec2(0.002), vec2(0.998));
+    vec3 col = texture2D(uMap, sampleUv).rgb;
 
-    float dHz = (
-      -sin(wp.x * 0.11 + t * 1.15) * sin(wp.z * 0.09 + t * 0.85) * 0.09 * 0.42 -
-      cos(wp.x * 0.24 - wp.z * 0.19 + t * 1.65) * 0.19 * 0.19 -
-      sin(wp.x * 0.05 + wp.z * 0.07 - t * 0.62) * 0.07 * 0.34
-    ) * (0.28 + 0.72 * centerDamp);
+    // 3. Living Sea Specular Moonlight Shimmer & Soft Edge Sea Mist
+    float shimmerWave = sin(uv.x * 62.0 + t * 1.9) * cos(uv.y * 44.0 - t * 1.4);
+    float moonGlint = smoothstep(0.68, 0.98, shimmerWave) * seaMask;
+    float moonBand = exp(-pow((uv.x - 0.50) * 3.1, 2.0)) * smoothstep(0.05, 0.92, uv.y);
+    vec3 glintCol = mix(vec3(0.42, 0.78, 0.98), vec3(1.0, 0.80, 0.45), uWarmth * 0.85);
+    col += glintCol * moonGlint * (0.045 + 0.075 * moonBand);
 
-    vNormal = normalize(vec3(-dHx, 1.0, -dHz));
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
-`;
+    // Subtle drifting sea mist on outer corners
+    float edgeDist = length((uv - vec2(0.5, 0.5)) * vec2(1.45, 1.15));
+    float mistWave = 0.5 + 0.5 * sin(uv.x * 7.0 - t * 0.35 + cos(uv.y * 5.0 + t * 0.25));
+    float mist = smoothstep(0.55, 1.12, edgeDist) * seaMask * mistWave * 0.14;
+    col = mix(col, mix(vec3(0.09, 0.22, 0.34), vec3(0.32, 0.22, 0.12), uWarmth * 0.75), mist);
 
-const OCEAN_FRAGMENT = `
-  uniform float uTime;
-  uniform float uWarmth;
-  uniform float uShock;
-  varying vec3 vWorldPos;
-  varying vec3 vNormal;
-  varying float vWaveH;
+    // 4. Shield Dome Animated Cyan Energy Shimmer
+    vec2 domeLocal = (uv - domeCenter) / vec2(0.232, 0.315);
+    float domeR = length(domeLocal);
+    float domeRim = smoothstep(0.68, 0.96, domeR) * (1.0 - smoothstep(0.96, 1.06, domeR));
+    float scanPulse = smoothstep(0.76, 1.0, sin(domeLocal.y * 9.0 - t * 2.1)) * domeMask;
+    float breathe = 0.5 + 0.5 * sin(t * 2.0);
+    col += vec3(0.18, 0.72, 0.98) * (domeRim * (0.14 + breathe * 0.12) + scanPulse * 0.10);
 
-  void main() {
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    // Fine ripple perturbation for crisp moon/sun glitter
-    float r1 = sin(vWorldPos.x * 0.95 + uTime * 2.1) * cos(vWorldPos.z * 0.85 - uTime * 1.7);
-    float r2 = sin(vWorldPos.x * 1.75 - vWorldPos.z * 1.45 + uTime * 2.8);
-    vec3 N = normalize(vNormal + vec3(r1 * 0.045, 0.0, r2 * 0.045));
+    // 5. Central Spire Warm Pulsing Beacon Glow + Slow Rotating Searchlight Beam
+    vec2 spirePos = vec2(0.502, 0.70);
+    vec2 toSpire = (uv - spirePos) * vec2(1.7778, 1.0);
+    float spireDist = length(toSpire);
+    float beaconGlow = exp(-spireDist * 19.0) * (0.36 + 0.18 * sin(t * 2.8));
+    col += vec3(1.0, 0.84, 0.48) * beaconGlow;
 
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+    // Soft rotating searchlight beam originating from central spire
+    float beamAngle = t * 0.42;
+    vec2 beamDir = vec2(cos(beamAngle), sin(beamAngle));
+    vec2 normSpire = normalize(toSpire + vec2(1e-5));
+    float align1 = max(dot(normSpire, beamDir), 0.0);
+    float align2 = max(dot(normSpire, -beamDir), 0.0);
+    float beamShape = (pow(align1, 24.0) + pow(align2, 24.0)) * smoothstep(0.02, 0.09, spireDist) * exp(-spireDist * 2.4);
+    vec3 beamCol = mix(vec3(0.55, 0.88, 1.0), vec3(1.0, 0.82, 0.46), uWarmth * 0.7);
+    col += beamCol * beamShape * 0.24;
 
-    vec3 deepSea = mix(vec3(0.012, 0.052, 0.125), vec3(0.025, 0.062, 0.130), uWarmth);
-    vec3 shallowSea = mix(vec3(0.032, 0.215, 0.355), vec3(0.085, 0.235, 0.345), uWarmth);
-    vec3 skyReflect = mix(vec3(0.18, 0.56, 0.78), vec3(0.92, 0.66, 0.34), uWarmth);
-
-    vec3 col = mix(deepSea, shallowSea, smoothstep(-0.55, 0.65, vWaveH) * 0.65);
-    col = mix(col, skyReflect, clamp(fresnel * 0.88, 0.0, 0.88));
-
-    // Moon/Sun specular shimmer across waves
-    vec3 sunDir = normalize(vec3(0.22, 0.17 + uWarmth * 0.04, -0.96));
-    vec3 H = normalize(sunDir + V);
-    float spec = pow(max(dot(N, H), 0.0), 110.0);
-    float broadSpec = pow(max(dot(N, H), 0.0), 18.0);
-    vec3 shimmerCol = mix(vec3(0.68, 0.92, 1.0), vec3(1.0, 0.86, 0.56), uWarmth);
-    col += shimmerCol * (spec * 1.25 + broadSpec * 0.18);
-
-    // Subtle sea foam ring around central base
-    float distCenter = length(vWorldPos.xz);
-    float baseRing = smoothstep(7.2, 5.2, distCenter) * smoothstep(3.8, 5.0, distCenter);
-    float foamWave = 0.55 + 0.45 * sin(distCenter * 3.5 - uTime * 2.4);
-    col += vec3(0.55, 0.86, 0.98) * baseRing * foamWave * 0.22;
-
-    // Expanding shockwave ring on water when rally hits
+    // 6. Real-Time Rally Impact Shockwave Ring (uShock) on Dome & Sea
     if (uShock > 0.001) {
-      float shockR = 6.0 + uShock * 28.0;
-      float ring = exp(-pow(distCenter - shockR, 2.0) * 0.35) * (1.0 - uShock);
-      col += vec3(1.0, 0.78, 0.32) * ring * 0.95;
+      vec2 shockD = (uv - domeCenter) * vec2(1.7778, 1.0);
+      float sDist = length(shockD);
+      float ringR = 0.06 + uShock * 0.88;
+      float ring = exp(-pow((sDist - ringR) * 18.0, 2.0)) * (1.0 - uShock);
+      float domeFlash = domeMask * (1.0 - uShock) * 0.42;
+      col += vec3(1.0, 0.78, 0.28) * ring * 0.85;
+      col += vec3(0.35, 0.86, 1.0) * domeFlash;
     }
 
-    // Smooth atmospheric fog fade into horizon
-    float dist = length(cameraPosition - vWorldPos);
-    float fogFactor = 1.0 - exp(-pow(dist * 0.0085, 2.0));
-    vec3 fogColor = mix(vec3(0.115, 0.360, 0.535), vec3(0.70, 0.47, 0.22), uWarmth * 0.85);
-    col = mix(col, fogColor, clamp(fogFactor, 0.0, 0.98));
+    // 7. Atmospheric Mood Shift (Warm Golden Horizon for Hero Wheel + Calm Dim for Panels)
+    if (uWarmth > 0.01) {
+      vec3 warmTint = vec3(1.0, 0.76, 0.42);
+      float topGrad = smoothstep(0.15, 0.95, uv.y);
+      col = mix(col, col * vec3(1.12, 0.96, 0.78) + warmTint * (0.10 * topGrad), uWarmth * 0.65);
+    }
+    if (uDim > 0.001) {
+      col *= (1.0 - uDim);
+    }
 
     gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-const SHIELD_VERTEX = `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vLocalPos;
-  void main() {
-    vLocalPos = position;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vNormal = normalize(mat3(modelMatrix) * normal);
-    vViewDir = normalize(cameraPosition - wp.xyz);
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
-`;
-
-const SHIELD_FRAGMENT = `
-  uniform float uTime;
-  uniform float uShock;
-  uniform float uWarmth;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vLocalPos;
-
-  // Crisp procedural hexagonal grid
-  float hexEdge(vec2 p) {
-    p *= 1.0;
-    vec2 r = vec2(1.0, 1.7320508);
-    vec2 h = r * 0.5;
-    vec2 a = mod(p, r) - h;
-    vec2 b = mod(p - h, r) - h;
-    vec2 gv = dot(a, a) < dot(b, b) ? a : b;
-    float d = max(abs(gv.x), dot(abs(gv), normalize(r)));
-    return smoothstep(0.43, 0.495, d);
-  }
-
-  void main() {
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float fresnel = pow(1.0 - ndv, 2.35);
-
-    // Spherical UV for clean hex dome pattern
-    vec3 p = normalize(vLocalPos);
-    vec2 uv = vec2(atan(p.z, p.x) * 3.8, asin(clamp(p.y, -1.0, 1.0)) * 7.2);
-    float hex = hexEdge(uv + vec2(uTime * 0.06, -uTime * 0.04));
-
-    // Gentle vertical energy scan wave
-    float scan = smoothstep(0.88, 1.0, sin(p.y * 8.0 - uTime * 1.9));
-
-    // Impact shockwave traveling down the dome
-    float shockBand = 0.0;
-    if (uShock > 0.001) {
-      float targetY = 1.0 - uShock * 1.5;
-      shockBand = exp(-pow((p.y - targetY) * 5.2, 2.0)) * (1.0 - uShock);
-    }
-
-    vec3 baseCol = mix(vec3(0.22, 0.74, 0.97), vec3(0.96, 0.72, 0.28), uWarmth * 0.45);
-    vec3 shockCol = vec3(1.0, 0.80, 0.30);
-
-    vec3 col = baseCol * (0.65 + hex * 0.75 + scan * 0.45);
-    col = mix(col, shockCol, clamp(shockBand * 1.25, 0.0, 1.0));
-
-    float alpha = fresnel * 0.52 + hex * 0.18 + scan * 0.08 + shockBand * 0.65;
-    // Soft fade near waterline
-    alpha *= smoothstep(-0.08, 0.16, p.y);
-
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
+    #include <colorspace_fragment>
   }
 `;
 
 // ---------------------------------------------------------------------
-// ENGINE STATE & INITIALIZATION
+// ENGINE CLASS
 // ---------------------------------------------------------------------
 class AegisWorld3DEngine {
   constructor() {
@@ -314,53 +158,49 @@ class AegisWorld3DEngine {
     this.scene = null;
     this.camera = null;
     this.webglReady = false;
+    this.contextLost = false;
     this.rafId = null;
     this.lastTime = 0;
     this.elapsed = 0;
 
-    // Performance & Dynamic Resolution Scaling (with Hysteresis + 1.8s Cooldown)
+    // Plane geometry metrics (updated on resize so key-art always covers viewport with zero black borders)
+    this.planeW = 32;
+    this.planeH = 18;
+    this.baseCamZ = 19;
+    this.keyArtMesh = null;
+    this.keyArtMat = null;
+
+    // Performance & Dynamic Resolution Scaling (1.8s Cooldown + Hysteresis)
     this.quality = 'balanced';
     this.currentDpr = 1.25;
     this.emaFrameMs = 10;
     this.perfCheckTimer = 0;
     this.lowFpsStreak = 0;
     this.highFpsStreak = 0;
-    this.contextLost = false;
-    this.arcTween = null;
-    this.arcCleanupTimer = null;
 
-    // Camera & Interactive Vista Drift
+    // 2.5D Camera Parallax, Pan & Zoom
     this.activePreset = 'vista';
-    this.baseCamPos = new THREE.Vector3(0, 14.5, 38);
-    this.baseCamTarget = new THREE.Vector3(0, 4.2, 0);
-    this.currentLookAt = new THREE.Vector3(0, 4.2, 0);
+    this.camState = { u: 0.50, v: 0.52, zoom: 1.0, warmth: 0.08, dim: 0.0, tilt: 1.0 };
     this.camTween = null;
     this.pointerTarget = { x: 0, y: 0 };
     this.pointerSmooth = { x: 0, y: 0 };
     this.isDragging = false;
     this.dragOffset = { x: 0, y: 0 };
     this.dragStart = { x: 0, y: 0 };
-    this.warmthObj = { value: 0.18 };
     this.shockObj = { value: 0 };
 
-    // Scene entities
-    this.skyMat = null;
-    this.oceanMat = null;
-    this.shieldMat = null;
-    this.beaconBeamGroup = null;
-    this.towerCrowns = [];
-    this.drones = [];
+    // 3D Overlay Entities (Motes, Sea Drones, Rally Beacons & Arcs)
     this.motes = null;
-    this.clickables = [];
-    this.raycaster = new THREE.Raycaster();
-
-    // Rally 3D markers & arcs (ONLY visible in rally_sync mode)
+    this.drones = [];
     this.rallyModeActive = false;
     this.rallyGroup = new THREE.Group();
     this.rallyLeaderMeshes = [];
     this.rallyLeadersData = [];
     this.rallyArcGroup = new THREE.Group();
     this.activeArcs = [];
+    this.arcTween = null;
+    this.arcCleanupTimer = null;
+    this.raycaster = new THREE.Raycaster();
     this.onObjectClick = null;
     this.onProjectedMarkers = null;
   }
@@ -384,8 +224,7 @@ class AegisWorld3DEngine {
         powerPreference: 'high-performance'
       });
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMapping = THREE.NoToneMapping;
 
       const prof = QUALITY_PROFILES[this.quality] || QUALITY_PROFILES.balanced;
       this.currentDpr = Math.min(window.devicePixelRatio || 1, prof.maxDpr);
@@ -400,15 +239,12 @@ class AegisWorld3DEngine {
       this.container.appendChild(this.renderer.domElement);
 
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 420);
-      this.camera.position.copy(this.baseCamPos);
-      this.camera.lookAt(this.baseCamTarget);
+      this.scene.background = new THREE.Color(0x040b16);
 
-      this._buildLighting();
-      this._buildSkyDome();
-      this._buildOcean();
-      this._buildCentralBuildingAndShield();
-      this._buildFourTowers();
+      this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 160);
+      this._updateViewportMetrics();
+
+      this._buildLivingKeyArt();
       this._buildSeaDrones();
       this._buildAtmosphereMotes();
 
@@ -420,241 +256,113 @@ class AegisWorld3DEngine {
       this.webglReady = true;
       this.start();
       return true;
-    } catch (err) {
-      // Clean fallback if WebGL is unavailable
+    } catch {
       this.webglReady = false;
       this.container.classList.add('webgl-fallback-active');
       return false;
     }
   }
 
-  _buildLighting() {
-    const hemi = new THREE.HemisphereLight(0x88d4ff, 0x0a1c36, 1.15);
-    this.scene.add(hemi);
+  _updateViewportMetrics() {
+    if (!this.camera) return;
+    const w = window.innerWidth;
+    const h = Math.max(1, window.innerHeight);
+    const viewAspect = w / h;
+    this.camera.aspect = viewAspect;
+    this.camera.updateProjectionMatrix();
 
-    const dir = new THREE.DirectionalLight(0xc8ecff, 1.65);
-    dir.position.set(18, 28, -32);
-    this.scene.add(dir);
+    // Compute camera distance so the 16:9 key-art plane ALWAYS covers the viewport with a 15% overscan margin
+    // (guarantees ZERO black edges during 2.5D parallax tilt, pan, or mobile portrait aspect)
+    const vFovRad = THREE.MathUtils.degToRad(this.camera.fov);
+    const tanHalf = Math.tan(vFovRad * 0.5);
+    const overscan = 1.15;
 
-    const rim = new THREE.DirectionalLight(0xf59e0b, 0.55);
-    rim.position.set(-22, 12, 24);
-    this.scene.add(rim);
-
-    const coreLight = new THREE.PointLight(0x38bdf8, 4.2, 28, 1.4);
-    coreLight.position.set(0, 7.2, 0);
-    this.scene.add(coreLight);
+    const zForHeight = (this.planeH / overscan) / (2 * tanHalf);
+    const zForWidth = (this.planeW / overscan) / (2 * tanHalf * viewAspect);
+    this.baseCamZ = Math.min(zForHeight, zForWidth);
   }
 
-  _buildSkyDome() {
-    const geo = new THREE.SphereGeometry(260, 32, 20);
-    this.skyMat = new THREE.ShaderMaterial({
-      vertexShader: SKY_VERTEX,
-      fragmentShader: SKY_FRAGMENT,
-      uniforms: {
-        uTime: { value: 0 },
-        uWarmth: { value: this.warmthObj.value }
-      },
-      side: THREE.BackSide,
-      depthWrite: false
-    });
-    this.scene.add(new THREE.Mesh(geo, this.skyMat));
+  // Convert key-art UV (u: 0..1, v: 0..1) into exact 3D world point on the key-art plane
+  uvToWorld(u, v, zOffset = 0) {
+    return new THREE.Vector3(
+      (u - 0.5) * this.planeW,
+      (v - 0.5) * this.planeH,
+      zOffset
+    );
   }
 
-  _buildOcean() {
-    const geo = new THREE.PlaneGeometry(340, 340, 96, 96);
-    geo.rotateX(-Math.PI / 2);
-    this.oceanMat = new THREE.ShaderMaterial({
-      vertexShader: OCEAN_VERTEX,
-      fragmentShader: OCEAN_FRAGMENT,
+  _buildLivingKeyArt() {
+    const loader = new THREE.TextureLoader();
+    const tex = loader.load(KEY_ART_URL);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+
+    const geo = new THREE.PlaneGeometry(this.planeW, this.planeH, 1, 1);
+    this.keyArtMat = new THREE.ShaderMaterial({
+      vertexShader: KEYART_VERTEX,
+      fragmentShader: KEYART_FRAGMENT,
       uniforms: {
-        uTime: { value: 0 },
-        uWarmth: { value: this.warmthObj.value },
-        uShock: { value: 0 }
-      }
-    });
-    const mesh = new THREE.Mesh(geo, this.oceanMat);
-    mesh.position.y = 0;
-    this.scene.add(mesh);
-  }
-
-  _buildCentralBuildingAndShield() {
-    const group = new THREE.Group();
-    const darkArmor = new THREE.MeshStandardMaterial({
-      color: 0x16263d,
-      metalness: 0.65,
-      roughness: 0.34
-    });
-    const trimArmor = new THREE.MeshStandardMaterial({
-      color: 0x264163,
-      metalness: 0.55,
-      roughness: 0.28
-    });
-    const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    const amberGlow = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-
-    // Armored octagonal sea foundation
-    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 5.8, 1.8, 8), darkArmor);
-    base1.position.y = 0.7;
-    base1.userData = { clickType: 'building', label: 'المبنى', focusPos: [0, 11.5, 16.5], focusTarget: [0, 4.2, 0] };
-    group.add(base1);
-    this.clickables.push(base1);
-
-    // Glowing energy collar
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(4.92, 4.92, 0.22, 8), cyanGlow);
-    collar.position.y = 1.55;
-    group.add(collar);
-
-    // Mid command deck
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 4.1, 1.7, 8), trimArmor);
-    deck.position.y = 2.45;
-    deck.userData = base1.userData;
-    group.add(deck);
-    this.clickables.push(deck);
-
-    // Lighthouse central spire
-    const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.9, 5.2, 12), darkArmor);
-    spire.position.y = 5.6;
-    spire.userData = base1.userData;
-    group.add(spire);
-    this.clickables.push(spire);
-
-    // Beacon lantern crown
-    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 1.15, 12), amberGlow);
-    lantern.position.y = 8.45;
-    group.add(lantern);
-
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.35, 12), trimArmor);
-    roof.position.y = 9.65;
-    group.add(roof);
-
-    // Rotating Lighthouse Volumetric Light Beams (dual opposing soft cones)
-    this.beaconBeamGroup = new THREE.Group();
-    this.beaconBeamGroup.position.set(0, 8.45, 0);
-    const beamGeo = new THREE.ConeGeometry(3.8, 28, 18, 1, true);
-    beamGeo.translate(0, -14, 0);
-    beamGeo.rotateZ(Math.PI / 2);
-
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xbae6fd,
-      transparent: true,
-      opacity: 0.14,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
-    });
-
-    const beam1 = new THREE.Mesh(beamGeo, beamMat);
-    const beam2 = new THREE.Mesh(beamGeo, beamMat);
-    beam2.rotation.y = Math.PI;
-    this.beaconBeamGroup.add(beam1, beam2);
-    group.add(this.beaconBeamGroup);
-
-    // Transparent Hexagonal Fresnel Shield Dome
-    const shieldGeo = new THREE.SphereGeometry(7.0, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.58);
-    this.shieldMat = new THREE.ShaderMaterial({
-      vertexShader: SHIELD_VERTEX,
-      fragmentShader: SHIELD_FRAGMENT,
-      uniforms: {
+        uMap: { value: tex },
         uTime: { value: 0 },
         uShock: { value: 0 },
-        uWarmth: { value: this.warmthObj.value }
+        uWarmth: { value: this.camState.warmth },
+        uDim: { value: this.camState.dim }
       },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending
+      depthWrite: true
     });
-    const shieldMesh = new THREE.Mesh(shieldGeo, this.shieldMat);
-    shieldMesh.position.y = 0.2;
-    group.add(shieldMesh);
 
-    this.scene.add(group);
-  }
-
-  _buildFourTowers() {
-    const towerMat = new THREE.MeshStandardMaterial({ color: 0x1a314f, metalness: 0.6, roughness: 0.35 });
-    const crystalMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.75 });
-
-    TOWER_DEFS.forEach((td) => {
-      const g = new THREE.Group();
-      g.position.set(td.pos[0], 0, td.pos[2]);
-
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.85, 1.3, 6), towerMat);
-      base.position.y = 0.55;
-
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.05, 3.2, 6), towerMat);
-      shaft.position.y = 2.6;
-
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 8, 18), ringMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 4.15;
-
-      const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), crystalMat);
-      crown.position.y = 4.95;
-
-      const dir = new THREE.Vector3(td.pos[0], 0, td.pos[2]).normalize();
-      const clickInfo = {
-        clickType: 'tower',
-        id: td.id,
-        label: td.label,
-        focusPos: [td.pos[0] + dir.x * 9.5, 9.5, td.pos[2] + dir.z * 9.5 + 4],
-        focusTarget: [td.pos[0], 3.2, td.pos[2]]
-      };
-      base.userData = clickInfo;
-      shaft.userData = clickInfo;
-      crown.userData = clickInfo;
-      this.clickables.push(base, shaft, crown);
-
-      g.add(base, shaft, ring, crown);
-      this.scene.add(g);
-      this.towerCrowns.push(crown);
-    });
+    this.keyArtMesh = new THREE.Mesh(geo, this.keyArtMat);
+    this.keyArtMesh.position.set(0, 0, 0);
+    this.scene.add(this.keyArtMesh);
   }
 
   _buildSeaDrones() {
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.5, roughness: 0.4 });
-    const lightCyan = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
-    const lightAmber = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    const cyanMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9 });
+    const amberMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 });
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
 
     for (let i = 0; i < 6; i++) {
-      const boat = new THREE.Group();
-      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.45, 4), hullMat);
-      hull.rotation.x = Math.PI / 2;
-      hull.scale.set(1.0, 1.0, 0.45);
-
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), i % 2 === 0 ? lightCyan : lightAmber);
-      beacon.position.set(0, 0.24, -0.15);
-
-      boat.add(hull, beacon);
-      this.scene.add(boat);
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), i % 2 === 0 ? cyanMat : amberMat);
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.34, 16), haloMat);
+      g.add(core, halo);
+      this.scene.add(g);
 
       this.drones.push({
-        mesh: boat,
-        radius: 13.5 + (i % 3) * 4.8,
-        speed: (0.09 + (i % 4) * 0.025) * (i % 2 === 0 ? 1 : -1),
+        mesh: g,
+        rx: 0.30 + (i % 3) * 0.055,
+        ry: 0.37 + (i % 2) * 0.05,
+        speed: (0.10 + (i % 4) * 0.028) * (i % 2 === 0 ? 1 : -1),
         angle: (i / 6) * Math.PI * 2,
-        bobPhase: i * 1.3
+        phase: i * 1.4
       });
     }
   }
 
   _buildAtmosphereMotes() {
-    const count = 140;
+    const count = 110;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 90;
-      positions[i * 3 + 1] = 1.5 + Math.random() * 24;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 90;
+      positions[i * 3]     = (Math.random() - 0.5) * (this.planeW * 0.92);
+      positions[i * 3 + 1] = (Math.random() - 0.5) * (this.planeH * 0.92);
+      positions[i * 3 + 2] = 0.6 + Math.random() * 4.8;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
     const mat = new THREE.PointsMaterial({
       color: 0xbfe9ff,
-      size: 0.28,
+      size: 0.16,
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.52,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
@@ -663,17 +371,8 @@ class AegisWorld3DEngine {
   }
 
   // -------------------------------------------------------------------
-  // RALLY 3D MARKERS & 3D ENERGY ARCS (ONLY ACTIVE IN RALLY_SYNC)
+  // MEMORY-SAFE DISPOSAL & 3D RALLY MARKERS / ARCS
   // -------------------------------------------------------------------
-  setRallyMode(active) {
-    this.rallyModeActive = !!active;
-    this.rallyGroup.visible = this.rallyModeActive;
-    if (!this.rallyModeActive) {
-      this.clearRallyArcs();
-      if (this.onProjectedMarkers) this.onProjectedMarkers([]);
-    }
-  }
-
   _disposeObjectTree(obj) {
     if (!obj) return;
     if (obj.children && obj.children.length) {
@@ -690,56 +389,53 @@ class AegisWorld3DEngine {
     }
   }
 
+  setRallyMode(active) {
+    this.rallyModeActive = !!active;
+    this.rallyGroup.visible = this.rallyModeActive;
+    if (!this.rallyModeActive) {
+      this.clearRallyArcs();
+      if (this.onProjectedMarkers) this.onProjectedMarkers([]);
+    }
+  }
+
   syncRallyLeaders(rows, selectedId) {
     this.rallyLeadersData = rows || [];
     this._disposeObjectTree(this.rallyGroup);
     this.rallyLeaderMeshes = [];
 
     const count = Math.max(1, this.rallyLeadersData.length);
-    const radius = 15.8;
+    const cx = UV_LANDMARKS.domeCenter.u;
+    const cy = UV_LANDMARKS.domeCenter.v;
 
     this.rallyLeadersData.forEach((r, idx) => {
-      const ang = -Math.PI * 0.65 + (idx * Math.PI * 2) / count;
-      const x = Math.cos(ang) * radius;
-      const z = Math.sin(ang) * radius;
+      // Position leaders in the open sea around the dome (between towers)
+      const ang = -Math.PI * 0.5 + (idx * Math.PI * 2) / count;
+      const u = Math.max(0.14, Math.min(0.86, cx + Math.cos(ang) * 0.30));
+      const v = Math.max(0.20, Math.min(0.84, cy + Math.sin(ang) * 0.33));
+      const pos = this.uvToWorld(u, v, 0.25);
       const isSel = r.id === selectedId;
 
       const g = new THREE.Group();
-      g.position.set(x, 0.35, z);
+      g.position.copy(pos);
 
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.85, 1.25, 24),
+        new THREE.RingGeometry(0.32, 0.48, 24),
         new THREE.MeshBasicMaterial({
           color: isSel ? 0x38bdf8 : 0xf59e0b,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.9
+          opacity: 0.92
         })
       );
-      ring.rotation.x = -Math.PI / 2;
-
-      const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.12, 0.35, 3.0, 12),
-        new THREE.MeshBasicMaterial({
-          color: isSel ? 0x7dd3fc : 0xfbbf24,
-          transparent: true,
-          opacity: 0.85
-        })
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 12, 12),
+        new THREE.MeshBasicMaterial({ color: isSel ? 0xe0f2fe : 0xfef08a })
       );
-      pillar.position.y = 1.5;
+      dot.position.z = 0.12;
 
-      const clickInfo = {
-        clickType: 'leader',
-        leaderId: r.id,
-        label: r.name,
-        focusPos: [x * 0.82, 11.5, z * 0.82 + 9.5],
-        focusTarget: [x * 0.55, 2.8, z * 0.55]
-      };
-      pillar.userData = clickInfo;
-      ring.userData = clickInfo;
-
-      g.add(ring, pillar);
+      g.add(ring, dot);
       this.rallyGroup.add(g);
+
       this.rallyLeaderMeshes.push({
         id: r.id,
         order: idx + 1,
@@ -748,9 +444,10 @@ class AegisWorld3DEngine {
         launchAt: r.launchAt,
         impactAt: r.impactAt,
         selected: isSel,
-        worldPos: new THREE.Vector3(x, 3.2, z),
-        originPos: new THREE.Vector3(x, 1.2, z),
-        mesh: pillar
+        u,
+        v,
+        worldPos: pos.clone(),
+        labelPos: pos.clone().add(new THREE.Vector3(0, 0.65, 0.2))
       });
     });
   }
@@ -768,37 +465,35 @@ class AegisWorld3DEngine {
     this.activeArcs = [];
   }
 
-  fireRallyArcs(durationSec = 4.2, onImpact) {
+  fireRallyArcs(durationSec = 3.8, onImpact) {
     this.clearRallyArcs();
     if (!this.webglReady || this.contextLost) {
       if (onImpact) this.arcCleanupTimer = setTimeout(onImpact, durationSec * 1000);
       return;
     }
-    const targetPos = new THREE.Vector3(0, 5.2, 0);
+
+    const targetPos = this.uvToWorld(UV_LANDMARKS.domeCenter.u, UV_LANDMARKS.domeCenter.v, 0.55);
     const maxImpact = Math.max(1, ...this.rallyLeaderMeshes.map(m => m.impactAt || 1));
 
     this.rallyLeaderMeshes.forEach((m) => {
-      const mid = new THREE.Vector3()
-        .addVectors(m.originPos, targetPos)
-        .multiplyScalar(0.5);
-      mid.y += 8.5 + Math.random() * 2.5;
+      const startPos = m.worldPos.clone();
+      const mid = new THREE.Vector3().addVectors(startPos, targetPos).multiplyScalar(0.5);
+      mid.z += 4.2 + Math.random() * 1.4; // True 3D arc rising out of the sea toward the camera
 
-      const curve = new THREE.QuadraticBezierCurve3(m.originPos.clone(), mid, targetPos.clone());
-      const tubeGeo = new THREE.TubeGeometry(curve, 36, m.selected ? 0.14 : 0.09, 8, false);
+      const curve = new THREE.QuadraticBezierCurve3(startPos, mid, targetPos.clone());
+      const tubeGeo = new THREE.TubeGeometry(curve, 36, m.selected ? 0.085 : 0.055, 8, false);
       const tubeMat = new THREE.MeshBasicMaterial({
         color: m.selected ? 0x38bdf8 : 0xfbbf24,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.52,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
       const tube = new THREE.Mesh(tubeGeo, tubeMat);
       this.rallyArcGroup.add(tube);
 
-      const orbGeo = new THREE.SphereGeometry(m.selected ? 0.48 : 0.36, 12, 12);
-      const orbMat = new THREE.MeshBasicMaterial({
-        color: m.selected ? 0xe0f2fe : 0xfef08a
-      });
+      const orbGeo = new THREE.SphereGeometry(m.selected ? 0.28 : 0.21, 12, 12);
+      const orbMat = new THREE.MeshBasicMaterial({ color: m.selected ? 0xe0f2fe : 0xfef08a });
       const orb = new THREE.Mesh(orbGeo, orbMat);
       orb.visible = false;
       this.rallyArcGroup.add(orb);
@@ -825,10 +520,10 @@ class AegisWorld3DEngine {
             if (local >= 0 && local <= 1) {
               a.orb.visible = true;
               a.orb.position.copy(a.curve.getPoint(local));
-              a.tubeMat.opacity = 0.72;
+              a.tubeMat.opacity = 0.78;
             } else {
               a.orb.visible = false;
-              a.tubeMat.opacity = local > 1 ? 0.16 : 0.35;
+              a.tubeMat.opacity = local > 1 ? 0.18 : 0.42;
             }
           });
         },
@@ -856,12 +551,10 @@ class AegisWorld3DEngine {
           duration: 1.05,
           ease: 'power2.out',
           onUpdate: () => {
-            if (this.shieldMat) this.shieldMat.uniforms.uShock.value = this.shockObj.value;
-            if (this.oceanMat) this.oceanMat.uniforms.uShock.value = this.shockObj.value;
+            if (this.keyArtMat) this.keyArtMat.uniforms.uShock.value = this.shockObj.value;
           },
           onComplete: () => {
-            if (this.shieldMat) this.shieldMat.uniforms.uShock.value = 0;
-            if (this.oceanMat) this.oceanMat.uniforms.uShock.value = 0;
+            if (this.keyArtMat) this.keyArtMat.uniforms.uShock.value = 0;
           }
         }
       );
@@ -869,58 +562,56 @@ class AegisWorld3DEngine {
   }
 
   // -------------------------------------------------------------------
-  // GSAP CINEMATIC CAMERA FLIGHTS
+  // GSAP 2.5D PAN & ZOOM CAMERA FLIGHTS (STRICTLY EDGE-CLAMPED)
   // -------------------------------------------------------------------
   flyToPreset(presetName, instant = false) {
     const p = CAMERA_PRESETS[presetName] || CAMERA_PRESETS.vista;
     this.activePreset = presetName;
     this.dragOffset.x = 0;
     this.dragOffset.y = 0;
-    this.flyToCoords(p.pos, p.target, p.warmth, instant);
+    this._animateCamState(p, instant);
   }
 
-  flyToCoords(posArr, targetArr, warmth = null, instant = false) {
+  _animateCamState(target, instant = false) {
     if (!this.webglReady) return;
     if (this.camTween) this.camTween.kill();
 
-    const dstPos = { x: posArr[0], y: posArr[1], z: posArr[2] };
-    const dstTgt = { x: targetArr[0], y: targetArr[1], z: targetArr[2] };
-
     if (instant || !window.gsap) {
-      this.baseCamPos.set(dstPos.x, dstPos.y, dstPos.z);
-      this.baseCamTarget.set(dstTgt.x, dstTgt.y, dstTgt.z);
-      if (warmth !== null) this.warmthObj.value = warmth;
+      Object.assign(this.camState, target);
       return;
     }
 
-    const tl = gsap.timeline({ defaults: { duration: 1.05, ease: 'power3.inOut' } });
-    tl.to(this.baseCamPos, dstPos, 0);
-    tl.to(this.baseCamTarget, dstTgt, 0);
-    if (warmth !== null) {
-      tl.to(this.warmthObj, { value: warmth, duration: 1.15, ease: 'sine.inOut' }, 0);
-    }
-    this.camTween = tl;
+    this.camTween = gsap.to(this.camState, {
+      ...target,
+      duration: 0.95,
+      ease: 'power3.inOut'
+    });
   }
 
   focusBuildingOrTower(targetKey) {
-    if (targetKey === 'building' || targetKey === 'المبنى') {
-      this.flyToCoords([0, 11.5, 16.5], [0, 4.2, 0], 0.14);
-      return;
-    }
-    const found = TOWER_DEFS.find(t => t.id === targetKey || t.label === targetKey) || TOWER_DEFS[0];
-    const dir = new THREE.Vector3(found.pos[0], 0, found.pos[2]).normalize();
-    this.flyToCoords(
-      [found.pos[0] + dir.x * 9.5, 9.5, found.pos[2] + dir.z * 9.5 + 4],
-      [found.pos[0], 3.2, found.pos[2]],
-      0.14
-    );
+    const lm = UV_LANDMARKS[targetKey] || UV_LANDMARKS.building;
+    const isBuilding = targetKey === 'building' || targetKey === 'المبنى';
+    this._animateCamState({
+      u: lm.u,
+      v: lm.v,
+      zoom: isBuilding ? 1.24 : 1.32,
+      warmth: 0.04,
+      dim: 0.04,
+      tilt: 0.65
+    });
   }
 
   focusLeaderById(leaderId) {
     const m = this.rallyLeaderMeshes.find(x => x.id === leaderId);
     if (!m) return;
-    const p = m.originPos;
-    this.flyToCoords([p.x * 0.82, 11.5, p.z * 0.82 + 9.5], [p.x * 0.55, 2.8, p.z * 0.55], 0.14);
+    this._animateCamState({
+      u: m.u,
+      v: m.v,
+      zoom: 1.26,
+      warmth: 0.04,
+      dim: 0.04,
+      tilt: 0.65
+    });
   }
 
   setQuality(mode) {
@@ -928,20 +619,17 @@ class AegisWorld3DEngine {
     this.quality = mode;
     const prof = QUALITY_PROFILES[mode];
     this.currentDpr = Math.min(window.devicePixelRatio || 1, prof.maxDpr);
-    if (this.renderer) {
-      this.renderer.setPixelRatio(this.currentDpr);
-    }
+    if (this.renderer) this.renderer.setPixelRatio(this.currentDpr);
   }
 
   // -------------------------------------------------------------------
-  // INTERACTIVE VISTA EVENTS (MOUSE PARALLAX, TOUCH DRAG, RAYCASTING)
+  // EVENTS: PARALLAX, TOUCH GUARD, RAYCASTING, WEBGL CONTEXT RECOVERY
   // -------------------------------------------------------------------
   _bindEvents() {
     window.addEventListener('resize', () => {
       if (!this.renderer || !this.camera) return;
-      this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this._updateViewportMetrics();
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -952,8 +640,8 @@ class AegisWorld3DEngine {
       if (this.isDragging) {
         const dx = (e.clientX - this.dragStart.x) / Math.max(1, window.innerWidth);
         const dy = (e.clientY - this.dragStart.y) / Math.max(1, window.innerHeight);
-        this.dragOffset.x = Math.max(-7, Math.min(7, this.dragOffset.x - dx * 12));
-        this.dragOffset.y = Math.max(-3, Math.min(4, this.dragOffset.y + dy * 7));
+        this.dragOffset.x = Math.max(-1, Math.min(1, this.dragOffset.x - dx * 2.2));
+        this.dragOffset.y = Math.max(-1, Math.min(1, this.dragOffset.y + dy * 2.2));
         this.dragStart.x = e.clientX;
         this.dragStart.y = e.clientY;
       }
@@ -962,7 +650,6 @@ class AegisWorld3DEngine {
     const canvas = this.renderer.domElement;
     let downX = 0, downY = 0;
 
-    // WebGL context loss & restore protection (prevents black screen on mobile app switch)
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.contextLost = true;
@@ -977,10 +664,11 @@ class AegisWorld3DEngine {
         this.renderer.setPixelRatio(this.currentDpr);
         this.renderer.setSize(window.innerWidth, window.innerHeight);
       }
+      this._updateViewportMetrics();
       this.start();
     }, false);
 
-    // Only drag camera when touch/pointer starts directly on empty 3D canvas (never blocks drawer/modal scrolling)
+    // Drag only starts on empty 3D canvas (never blocks drawer/modal vertical scrolling)
     canvas.addEventListener('pointerdown', (e) => {
       if (e.target !== canvas) return;
       this.isDragging = true;
@@ -1006,25 +694,46 @@ class AegisWorld3DEngine {
   }
 
   _handleCanvasClick(clientX, clientY) {
-    if (!this.camera) return;
+    if (!this.camera || !this.keyArtMesh) return;
     const ndc = new THREE.Vector2(
       (clientX / Math.max(1, window.innerWidth)) * 2 - 1,
       -(clientY / Math.max(1, window.innerHeight)) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.camera);
-    const targets = [...this.clickables, ...this.rallyLeaderMeshes.map(m => m.mesh)];
-    const hits = this.raycaster.intersectObjects(targets, false);
-    if (!hits.length) return;
-    const info = hits[0].object.userData;
-    if (!info) return;
-    if (info.focusPos && info.focusTarget) {
-      this.flyToCoords(info.focusPos, info.focusTarget, 0.14);
+    const hits = this.raycaster.intersectObject(this.keyArtMesh, false);
+    if (!hits.length || !hits[0].uv) return;
+
+    const { x: u, y: v } = hits[0].uv;
+
+    // Check 4 defense towers first
+    for (const key of ['tower_nw', 'tower_ne', 'tower_sw', 'tower_se']) {
+      const t = UV_LANDMARKS[key];
+      if (Math.hypot((u - t.u) * 1.4, v - t.v) < 0.095) {
+        this.focusBuildingOrTower(key);
+        if (this.onObjectClick) this.onObjectClick({ clickType: 'tower', id: key, label: t.label });
+        return;
+      }
     }
-    if (this.onObjectClick) this.onObjectClick(info);
+
+    // Check rally leaders
+    for (const m of this.rallyLeaderMeshes) {
+      if (Math.hypot((u - m.u) * 1.4, v - m.v) < 0.075) {
+        this.focusLeaderById(m.id);
+        if (this.onObjectClick) this.onObjectClick({ clickType: 'leader', leaderId: m.id, label: m.name });
+        return;
+      }
+    }
+
+    // Check central building dome
+    const d = UV_LANDMARKS.domeCenter;
+    if (Math.hypot((u - d.u) / 0.24, (v - d.v) / 0.32) < 1.0) {
+      this.focusBuildingOrTower('building');
+      if (this.onObjectClick) this.onObjectClick({ clickType: 'building', label: 'المبنى' });
+    }
   }
 
   // -------------------------------------------------------------------
-  // 60/120FPS RENDER LOOP + DYNAMIC RESOLUTION SCALING
+  // 60/120FPS LOOP + DYNAMIC RESOLUTION SCALING
   // -------------------------------------------------------------------
   start() {
     if (!this.webglReady || this.contextLost || this.rafId || document.hidden) return;
@@ -1061,7 +770,6 @@ class AegisWorld3DEngine {
     this.emaFrameMs = this.emaFrameMs * 0.92 + rawDtMs * 0.08;
     this.perfCheckTimer += rawDtMs;
 
-    // 1.8s Cooldown + Hysteresis streaks to prevent DPR oscillation
     if (this.perfCheckTimer >= 1800) {
       this.perfCheckTimer = 0;
       const prof = QUALITY_PROFILES[this.quality] || QUALITY_PROFILES.balanced;
@@ -1092,64 +800,61 @@ class AegisWorld3DEngine {
 
   _updateScene(dt) {
     const t = this.elapsed;
-    const w = this.warmthObj.value;
 
-    if (this.skyMat) {
-      this.skyMat.uniforms.uTime.value = t;
-      this.skyMat.uniforms.uWarmth.value = w;
-    }
-    if (this.oceanMat) {
-      this.oceanMat.uniforms.uTime.value = t;
-      this.oceanMat.uniforms.uWarmth.value = w;
-    }
-    if (this.shieldMat) {
-      this.shieldMat.uniforms.uTime.value = t;
-      this.shieldMat.uniforms.uWarmth.value = w;
+    if (this.keyArtMat) {
+      this.keyArtMat.uniforms.uTime.value = t;
+      this.keyArtMat.uniforms.uWarmth.value = this.camState.warmth;
+      this.keyArtMat.uniforms.uDim.value = this.camState.dim;
     }
 
-    // Rotate lighthouse beam smoothly
-    if (this.beaconBeamGroup) {
-      this.beaconBeamGroup.rotation.y += dt * 0.34;
-    }
-
-    // Bob & rotate 4 defense tower crowns
-    this.towerCrowns.forEach((crown, idx) => {
-      crown.rotation.y += dt * 0.9;
-      crown.position.y = 4.95 + Math.sin(t * 1.8 + idx * 1.5) * 0.18;
-    });
-
-    // Move patrol boats/drones gently on sea
+    // Move patrol drones smoothly around the sea perimeter
     this.drones.forEach((d) => {
       d.angle += dt * d.speed;
-      const x = Math.cos(d.angle) * d.radius;
-      const z = Math.sin(d.angle) * d.radius;
-      const y = 0.25 + Math.sin(t * 2.1 + d.bobPhase) * 0.14;
-      d.mesh.position.set(x, y, z);
-      const nextAng = d.angle + (d.speed >= 0 ? 0.08 : -0.08);
-      d.mesh.lookAt(Math.cos(nextAng) * d.radius, y, Math.sin(nextAng) * d.radius);
+      const u = UV_LANDMARKS.domeCenter.u + Math.cos(d.angle) * d.rx;
+      const v = UV_LANDMARKS.domeCenter.v + Math.sin(d.angle) * d.ry;
+      const p = this.uvToWorld(u, v, 0.22 + Math.sin(t * 2.0 + d.phase) * 0.05);
+      d.mesh.position.copy(p);
     });
 
     // Drift 3D atmospheric light motes
     if (this.motes) {
-      this.motes.rotation.y += dt * 0.018;
-      this.motes.position.y = Math.sin(t * 0.45) * 0.45;
+      this.motes.position.x = Math.sin(t * 0.22) * 0.65;
+      this.motes.position.y = Math.cos(t * 0.18) * 0.42;
     }
 
-    // Smooth damped camera drift (Interactive Vista)
-    const p = CAMERA_PRESETS[this.activePreset] || CAMERA_PRESETS.vista;
-    this.pointerSmooth.x += (this.pointerTarget.x - this.pointerSmooth.x) * Math.min(1, dt * 3.8);
-    this.pointerSmooth.y += (this.pointerTarget.y - this.pointerSmooth.y) * Math.min(1, dt * 3.8);
+    // Smooth Damped 2.5D Camera Parallax & Strict Edge Clamping (ZERO black borders!)
+    this.pointerSmooth.x += (this.pointerTarget.x - this.pointerSmooth.x) * Math.min(1, dt * 4.2);
+    this.pointerSmooth.y += (this.pointerTarget.y - this.pointerSmooth.y) * Math.min(1, dt * 4.2);
 
-    const idleSwayX = Math.sin(t * 0.24) * 0.55;
-    const idleSwayY = Math.cos(t * 0.19) * 0.28;
+    const camZ = Math.max(4.5, this.baseCamZ / Math.max(1.0, this.camState.zoom));
+    const vFovRad = THREE.MathUtils.degToRad(this.camera.fov);
+    const halfVisH = Math.tan(vFovRad * 0.5) * camZ;
+    const halfVisW = halfVisH * this.camera.aspect;
+
+    // Max safe pan so the frustum NEVER leaves the key-art plane
+    const margin = 0.35;
+    const maxPanX = Math.max(0, (this.planeW * 0.5) - halfVisW - margin);
+    const maxPanY = Math.max(0, (this.planeH * 0.5) - halfVisH - margin);
+
+    const desiredTargetX = (this.camState.u - 0.5) * this.planeW;
+    const desiredTargetY = (this.camState.v - 0.5) * this.planeH;
+
+    const driftX = (this.pointerSmooth.x * 0.55 + this.dragOffset.x * 0.9) * this.camState.tilt;
+    const driftY = (-this.pointerSmooth.y * 0.45 + this.dragOffset.y * 0.7) * this.camState.tilt;
+
+    const clampedX = Math.max(-maxPanX, Math.min(maxPanX, desiredTargetX + driftX));
+    const clampedY = Math.max(-maxPanY, Math.min(maxPanY, desiredTargetY + driftY));
+
+    // Subtle 2.5D perspective camera offset (parallax depth for 3D motes & arcs)
+    const tiltOffX = Math.max(-maxPanX * 0.45, Math.min(maxPanX * 0.45, this.pointerSmooth.x * 0.85 * this.camState.tilt));
+    const tiltOffY = Math.max(-maxPanY * 0.45, Math.min(maxPanY * 0.45, -this.pointerSmooth.y * 0.55 * this.camState.tilt));
 
     this.camera.position.set(
-      this.baseCamPos.x + this.pointerSmooth.x * p.driftX + this.dragOffset.x + idleSwayX,
-      Math.max(3.2, this.baseCamPos.y - this.pointerSmooth.y * p.driftY + this.dragOffset.y + idleSwayY),
-      this.baseCamPos.z
+      Math.max(-maxPanX, Math.min(maxPanX, clampedX + tiltOffX)),
+      Math.max(-maxPanY, Math.min(maxPanY, clampedY + tiltOffY)),
+      camZ
     );
-    this.currentLookAt.copy(this.baseCamTarget);
-    this.camera.lookAt(this.currentLookAt);
+    this.camera.lookAt(clampedX, clampedY, 0);
   }
 
   _projectRallyMarkers() {
@@ -1158,8 +863,8 @@ class AegisWorld3DEngine {
     const h = window.innerHeight;
     const projected = [];
 
-    // Building center marker (strictly in front of camera: -1 < z < 1)
-    const bVec = new THREE.Vector3(0, 10.6, 0).project(this.camera);
+    // Building marker locked to central spire/dome top
+    const bVec = this.uvToWorld(UV_LANDMARKS.spireTop.u, UV_LANDMARKS.spireTop.v + 0.04, 0.35).project(this.camera);
     if (bVec.z > -1 && bVec.z < 1) {
       projected.push({
         type: 'building',
@@ -1170,9 +875,9 @@ class AegisWorld3DEngine {
       });
     }
 
-    // Leader markers (strictly in front of camera: -1 < z < 1)
+    // Leader markers locked to their exact 3D sea positions
     this.rallyLeaderMeshes.forEach((m) => {
-      const v = m.worldPos.clone().project(this.camera);
+      const v = m.labelPos.clone().project(this.camera);
       if (v.z > -1 && v.z < 1) {
         const sx = (v.x * 0.5 + 0.5) * w;
         const sy = (-v.y * 0.5 + 0.5) * h;
