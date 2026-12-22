@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS COMMAND OS | إيجيس كوماند — V8 Living Motion Edition</title>
+  <title>AEGIS COMMAND | إيجيس كوماند — حاسبة الجنود الذكية (منارة النجاة)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,7 +25,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=v8amber" />
+  <link rel="stylesheet" href="css/style.css?v=troop1" />
 </head>
 <body data-game="beacon" data-blur="cinematic" class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -37,12 +37,12 @@
   <div id="toast-stack" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
 
   <!-- =====================================================================
-       MINIMAL STUDIO TOP BAR
+       MINIMAL STUDIO TOP BAR (AMBER/OBSIDIAN)
        ===================================================================== -->
   <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
-    <div class="max-w-[1400px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
+    <div class="max-w-[1360px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
       <!-- Brand -->
-      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="closeFocusStage()">
+      <div class="flex items-center gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/45 flex items-center justify-center">
           <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
@@ -52,49 +52,55 @@
         <div class="leading-none">
           <div class="flex items-center gap-1.5">
             <span class="brand-aegis font-bold text-sm sm:text-base">AEGIS</span>
-            <span class="hidden sm:inline-block mono-num text-[9px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-accent/35 font-bold">V8 LIVING</span>
+            <span class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-full bg-accent-soft text-accent-2 border border-accent/35 font-bold">حاسبة الجنود</span>
           </div>
-          <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5">إيجيس كوماند</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">إيجيس كوماند • منارة النجاة</p>
         </div>
       </div>
 
-      <!-- 4-Game Cartridge Switcher (with GSAP Sliding Indicator) -->
-      <div id="game-switcher-bar" class="relative hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
-        <div id="game-switcher-indicator" class="sliding-tab-indicator rounded-full"></div>
-        <button onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+      <!-- Desktop Game Switcher (Beacon Live, Others Locked "قريباً") -->
+      <div class="hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
+        <button type="button" class="pill-amber-active px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#050608]"></span>
           <span>منارة النجاة</span>
         </button>
-        <button onclick="setGame('whiteout')" data-game-pill="whiteout" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">النجاة في الصقيع</button>
-        <button onclick="setGame('lastwar')" data-game-pill="lastwar" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">Last War</button>
-        <button onclick="setGame('rok')" data-game-pill="rok" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">Rise of Kingdoms</button>
+        <button type="button" aria-disabled="true" onclick="notifyComingSoon('النجاة في الصقيع')" class="game-pill-locked px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <span>النجاة في الصقيع</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-accent-2">قريباً</span>
+        </button>
+        <button type="button" aria-disabled="true" onclick="notifyComingSoon('Last War')" class="game-pill-locked px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <span>Last War</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-accent-2">قريباً</span>
+        </button>
+        <button type="button" aria-disabled="true" onclick="notifyComingSoon('Rise of Kingdoms')" class="game-pill-locked px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <span>Rise of Kingdoms</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-accent-2">قريباً</span>
+        </button>
       </div>
 
-      <select id="mobile-game-select" onchange="setGame(this.value)" aria-label="اختر خرطوشة اللعبة" class="xl:hidden bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-1.5 text-[11px] text-white outline-none max-w-[116px] shrink truncate whitespace-nowrap">
-        <option value="beacon" class="bg-[#050608]">منارة النجاة</option>
-        <option value="whiteout" class="bg-[#050608]">النجاة في الصقيع</option>
-        <option value="lastwar" class="bg-[#050608]">Last War</option>
-        <option value="rok" class="bg-[#050608]">Rise of Kingdoms</option>
-      </select>
+      <!-- Mobile Game Pill -->
+      <div class="xl:hidden flex items-center gap-1.5">
+        <span class="px-2.5 py-1 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold whitespace-nowrap">منارة النجاة</span>
+      </div>
 
-      <!-- Quiet Right/Left Utility Controls -->
+      <!-- Utility Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-bold text-emerald-300">
+        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs font-bold text-emerald-300">
           <span id="autosave-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 transition-transform"></span>
-          <span>محفوظ تلقائياً</span>
+          <span>محفوظ</span>
         </div>
 
-        <button onclick="resetAllSavedSession()" class="px-2 sm:px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-rose-500/20 border border-white/10 text-[10px] font-semibold text-slate-300 hover:text-rose-200 transition-all" title="إعادة ضبط الجلسة">
+        <button type="button" onclick="resetAllSavedSession()" class="px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-rose-500/20 border border-white/10 text-xs font-semibold text-slate-200 hover:text-rose-200 transition-all" title="إعادة ضبط الإعدادات">
           <span class="hidden sm:inline">إعادة ضبط</span>
-          <span class="sm:hidden text-xs">↺</span>
+          <span class="sm:hidden">↺</span>
         </button>
 
-        <button onclick="cycleBlurMode()" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] text-slate-300 transition-all">
+        <button type="button" onclick="cycleBlurMode()" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs text-slate-300 transition-all">
           <span class="w-2 h-2 rounded-full bg-accent blur-[1px]"></span>
           <span id="blur-mode-label">بلور: سينمائي</span>
         </button>
 
-        <button onclick="toggleSound()" id="sound-btn" aria-pressed="false" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-400 hover:text-white transition-all" title="المؤثرات الصوتية (مكتوم افتراضياً)">
+        <button type="button" onclick="toggleSound()" id="sound-btn" aria-pressed="false" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-300 hover:text-white transition-all" title="المؤثرات الصوتية">
           <svg id="sound-svg-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
@@ -104,7 +110,7 @@
           </svg>
         </button>
 
-        <button onclick="openModal('pricing-modal')" class="px-3 py-1.5 rounded-full bg-accent-soft hover:bg-accent/25 border border-accent/40 text-accent text-xs font-bold transition-all">
+        <button type="button" onclick="openModal('pricing-modal')" class="px-3 py-1.5 rounded-full bg-accent-soft hover:bg-accent/25 border border-accent/45 text-accent-2 text-xs font-bold transition-all">
           الباقات
         </button>
       </div>
@@ -112,201 +118,244 @@
   </header>
 
   <!-- =====================================================================
-       STAGE 1: SERENE STUDIO COMMAND DASHBOARD + 4 LIVE STUDIO MODULES
+       MAIN FOCUSED LAUNCH WORKSPACE
        ===================================================================== -->
-  <main id="gallery-stage" class="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-8 pt-24 pb-12 min-h-screen flex flex-col justify-between gap-8">
-    <div id="live-cartridge-view" class="space-y-8">
+  <main class="relative z-10 max-w-[1360px] mx-auto px-3 sm:px-6 pt-20 pb-12 space-y-6">
 
-      <!-- Instant Command Bar (UID + District + Auto-Inferred Generation) & Daily Directive -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <!-- Left/Right Primary Card: UID + District + Daily Directive -->
-        <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span class="text-[11px] text-accent font-bold">إعدادك السريع — يُحفظ تلقائياً</span>
-              <h1 class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">توجيهك اليوم في مقاطعتك</h1>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] text-slate-400">الجيل:</span>
-              <div id="gen-override-pills" class="flex items-center gap-1"></div>
-            </div>
+    <!-- Compact Quick Setup Bar (Slim, non-intrusive) -->
+    <section class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <label for="quick-district" class="text-xs font-semibold text-slate-300 whitespace-nowrap">المقاطعة:</label>
+          <input id="quick-district" type="text" inputmode="numeric" placeholder="402" oninput="onQuickProfileChange('stateNum', this.value)" class="aegis-input w-20 rounded-xl px-2.5 py-1.5 text-center mono-num" />
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-semibold text-slate-300">الجيل:</span>
+          <div id="gen-override-pills" class="flex items-center gap-1"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="quick-alliance" class="text-xs font-semibold text-slate-300 whitespace-nowrap">التحالف:</label>
+          <input id="quick-alliance" type="text" placeholder="KSA" maxlength="12" oninput="onQuickProfileChange('allianceTag', this.value)" class="aegis-input w-24 rounded-xl px-2.5 py-1.5 text-center" />
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>الإطلاق المركّز: <strong class="text-accent-2">حاسبة الجنود فقط مفتوحة وموثّقة 100%</strong></span>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         HERO MODULE: TROOP TRAINING & PROMOTION CALCULATOR (IMMEDIATELY OPEN)
+         =================================================================== -->
+    <section id="troop-calculator-hero" class="glass-panel-hero rounded-3xl p-4 sm:p-6 space-y-5">
+      <!-- Title & Instant 1-Click Operation Switcher -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold">مفعّلة وموثّقة 100%</span>
+            <span class="mono-num text-xs text-slate-400">TROOP_CALCULATOR</span>
           </div>
-
-          <!-- Instant UID & District Inputs -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div>
-              <label class="text-[10px] text-slate-400 block mb-1">معرّف الحساب (UID)</label>
-              <input id="quick-uid" type="text" placeholder="84920144" oninput="onQuickProfileChange('uid', this.value)" class="aegis-input w-full rounded-xl px-3 py-2 text-xs mono-num" />
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 block mb-1">رقم المقاطعة / السيرفر</label>
-              <input id="quick-district" type="text" placeholder="402" oninput="onQuickProfileChange('stateNum', this.value)" class="aegis-input w-full rounded-xl px-3 py-2 text-xs mono-num" />
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 block mb-1">وسم التحالف</label>
-              <input id="quick-alliance" type="text" placeholder="KSA" oninput="onQuickProfileChange('allianceTag', this.value)" class="aegis-input w-full rounded-xl px-3 py-2 text-xs" />
-            </div>
-          </div>
-
-          <!-- 3 Calm, High-Clarity Daily Signals -->
-          <div id="daily-directive-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold text-white mt-1.5">حاسبة الجنود — التدريب والترقية</h1>
         </div>
 
-        <!-- Secondary Card: 1–3 Image Gear & Heroes Technical Scanner (GSAP Radar Sweep) -->
-        <div class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 relative overflow-hidden">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="text-[11px] text-sky-300 font-bold">فحص تقني ذكي بالصور</span>
-              <h2 class="font-display text-lg font-extrabold text-white mt-0.5">فحص العتاد والأبطال بالصور</h2>
-            </div>
-            <span id="gear-scan-badge" class="mono-num text-[10px] px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-slate-300">1–3 صور</span>
-          </div>
-
-          <!-- Dropzone (Laser Line + Concentric Scan Waves + HUD Reticles) -->
-          <div id="gear-dropzone" onclick="document.getElementById('gear-file-input').click()" ondragover="handleGearDragOver(event)" ondragleave="handleGearDragLeave(event)" ondrop="handleGearDrop(event)" class="relative rounded-2xl border border-dashed border-white/20 hover:border-accent/60 bg-black/35 p-4 text-center cursor-pointer transition-all overflow-hidden">
-            <div id="gear-scan-line" class="radar-scan-line"></div>
-            <div id="gear-scan-waves" class="scanner-wave-layer" aria-hidden="true">
-              <span class="scanner-wave"></span>
-              <span class="scanner-wave"></span>
-              <span class="scanner-wave"></span>
-            </div>
-            <input id="gear-file-input" type="file" accept="image/*" multiple class="hidden" onchange="handleGearFiles(this.files)" />
-            <p class="relative z-10 text-xs font-bold text-slate-200">اسحب وأفلت 1 إلى 3 صور للعتاد أو الأبطال هنا</p>
-            <p class="relative z-10 text-[10px] text-slate-400 mt-1">أو اضغط للاختيار من جهازك — مسح ليزري وموجات فحص فورية</p>
-            <div id="gear-scan-telemetry" class="relative z-10 hidden mt-2 mono-num text-[10px] text-sky-300/90 tracking-wide"></div>
-            <div id="gear-thumbs" class="relative z-10 hidden grid-cols-3 gap-2 mt-3"></div>
-          </div>
-
-          <div id="gear-scan-result" class="hidden p-3 rounded-2xl bg-sky-500/[0.08] border border-sky-400/30 text-[11px] text-slate-200 space-y-1 leading-relaxed"></div>
-
-          <div class="flex items-center gap-2">
-            <button onclick="runGearRadarScan()" id="gear-scan-btn" class="btn-molten flex-1 py-2.5 rounded-xl text-xs">
-              تشغيل المسح التقني الذكي
-            </button>
-            <button onclick="clearGearUploads()" class="px-3.5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-300">
-              مسح
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4 Live Studio Tools -->
-      <section>
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <h2 class="font-display text-base font-extrabold text-white">الأدوات الميدانية — <span id="active-game-title" class="text-accent">منارة النجاة</span></h2>
-          </div>
-          <span class="mono-num text-[10px] text-slate-400">4 LIVE STUDIO MODULES</span>
-        </div>
-        <div id="gallery-grid-live" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
-      </section>
-
-      <!-- 4 Heavy Backend Coming-Soon Systems (Voting) -->
-      <section class="pt-4 border-t border-white/[0.06]">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-accent/80"></span>
-            <h2 class="font-display text-sm font-bold text-slate-300">المنظومات الخلفية الثقيلة — قريباً (صوّت لتفعيلها أولاً)</h2>
-          </div>
-          <button onclick="copyVotesSummary()" class="text-[11px] px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-accent font-semibold transition-all">
-            نسخ ملخص تصويتي (<span id="votes-pill-text">0</span>) ←
+        <!-- Operation Switcher: Fresh Training vs Promotion -->
+        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-black/50 border border-white/[0.1] w-full md:w-auto md:min-w-[360px]">
+          <button type="button" id="op-btn-new" onclick="setTroopMode('new')" class="mode-tab-btn text-center">
+            تدريب جديد
+          </button>
+          <button type="button" id="op-btn-promote" onclick="setTroopMode('promote')" class="mode-tab-btn text-center">
+            ترقية جنود <span class="text-[11px] opacity-85 font-semibold">(معسكر Lv.10+)</span>
           </button>
         </div>
-        <div id="gallery-grid-soon" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-      </section>
-    </div>
+      </div>
 
-    <!-- Coming-Soon Game Cartridge Stage -->
-    <div id="cartridge-coming-soon-view" class="hidden my-auto py-8"></div>
+      <!-- Main 2-Column Calculator Body -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-    <footer class="pt-6 border-t border-white/[0.07] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
-      <p id="footer-subline">AEGIS COMMAND OS V8 — واجهة استوديو حيّة بفيزياء GSAP وحفظ تلقائي كامل</p>
-      <div class="flex items-center gap-3 mono-num text-[11px] text-slate-500">
-        <span id="footer-game-tag" class="text-accent">LAST_BEACON_SURVIVAL</span>
+        <!-- RIGHT COLUMN (Inputs, Unit, Tier, 5-Sec Calibration, Event Points) -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- 1. Unit Type Selector (Uncropped object-fit: contain) -->
+          <div class="space-y-2">
+            <span class="text-sm font-bold text-slate-200 block">1) نوع الجندي</span>
+            <div id="unit-class-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3"></div>
+          </div>
+
+          <!-- 2. Tier Bar (T1-T10 for New, From/To for Promote) -->
+          <div id="tier-selector-container" class="space-y-2.5"></div>
+
+          <!-- 3. 5-Second Camp Calibration (Persisted in localStorage) -->
+          <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.09] space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">3) إعداد المعسكر بـ 5 ثوانٍ <span class="text-xs font-normal text-accent-2">(يُحفظ تلقائياً)</span></h2>
+                <p class="text-xs text-slate-400 mt-0.5">أدخل رقمين فقط من شاشة معسكرك لنحسب سرعة حسابك الحقيقية بالثانية</p>
+              </div>
+              <span id="calibrated-speed-pill" class="mono-num text-xs px-2.5 py-1 rounded-full bg-accent-soft border border-accent/35 text-accent-2 font-bold">-- ث/جندي</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <!-- Batch Capacity -->
+              <div class="space-y-2">
+                <label for="inp-batchSize" class="text-xs font-bold text-slate-200 block">سعة الدفعة الواحدة (جندي)</label>
+                <input id="inp-batchSize" type="number" inputmode="numeric" min="1" step="1" oninput="onBatchInput('batchSize', this.value)" class="aegis-input w-full rounded-xl px-3 py-2.5 mono-num text-base font-bold text-center" />
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setCampField('batchSize', 500)" class="quick-chip mono-num">500</button>
+                  <button type="button" onclick="setCampField('batchSize', 800)" class="quick-chip mono-num">800</button>
+                  <button type="button" onclick="setCampField('batchSize', 1000)" class="quick-chip mono-num">1000</button>
+                  <button type="button" onclick="setCampField('batchSize', 1500)" class="quick-chip mono-num">1500</button>
+                  <button type="button" onclick="setCampField('batchSize', 2000)" class="quick-chip mono-num">2000</button>
+                </div>
+              </div>
+
+              <!-- Batch Duration (Hours + Minutes) -->
+              <div class="space-y-2">
+                <span class="text-xs font-bold text-slate-200 block">وقت الدفعة الواحدة</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label for="inp-batchHours" class="text-[11px] text-slate-400 block mb-1">ساعات</label>
+                    <input id="inp-batchHours" type="number" inputmode="numeric" min="0" max="999" oninput="onBatchInput('batchHours', this.value)" class="aegis-input w-full rounded-xl px-3 py-2.5 mono-num text-base font-bold text-center" />
+                  </div>
+                  <div>
+                    <label for="inp-batchMins" class="text-[11px] text-slate-400 block mb-1">دقائق</label>
+                    <input id="inp-batchMins" type="number" inputmode="numeric" min="0" max="59" oninput="onBatchInput('batchMins', this.value)" class="aegis-input w-full rounded-xl px-3 py-2.5 mono-num text-base font-bold text-center" />
+                  </div>
+                </div>
+                <p id="calibrated-batch-summary" class="text-xs text-slate-400 mono-num">--</p>
+              </div>
+            </div>
+
+            <!-- Quick Optional Temp Buffs (OFF by default) -->
+            <div class="pt-3 border-t border-white/[0.08] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-300">بوفات مؤقتة سريعة (اختيارية — مطفأة افتراضياً):</span>
+                <span id="active-buffs-badge" class="text-xs text-slate-400">بدون بوفات مؤقتة</span>
+              </div>
+              <div id="temp-buffs-bar" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- 4. Event Points (Verified Seasonal vs Zero-Guess Custom/VS) -->
+          <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.09] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-white">4) نقاط الفعالية</span>
+              <span class="text-xs text-slate-400">دقة 100% — بدون أي أرقام تخمينية</span>
+            </div>
+
+            <div id="event-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            <div id="event-points-panel"></div>
+
+            <!-- Collapsible Tactical Timing Reminder -->
+            <details class="timing-tip rounded-xl bg-white/[0.03] border border-white/[0.09] px-3.5 py-2.5">
+              <summary class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-accent-2 select-none">
+                <span>؟ تذكير التوقيت التكتيكي (مبارزة التحالف VS)</span>
+                <span class="text-xs text-slate-400">اضغط للعرض ▾</span>
+              </summary>
+              <p class="text-xs sm:text-sm text-slate-200 mt-2.5 leading-relaxed pt-2 border-t border-white/[0.07]">
+                في مبارزة التحالف، <strong>المرحلة 4</strong> تحسب التدريب، و<strong>المرحلتان 5 و6</strong> تحسبان تسريعات التدريب بدون الياقوت — يمكنك بدء دفعة مسبقاً وتوقيت انتهائها أو تسريعها باليوم المناسب لحصد أعلى نقاط.
+              </p>
+            </details>
+          </div>
+        </div>
+
+        <!-- LEFT COLUMN (3 Smart Calculation Modes + Live Results + Auto Comparison + Copy) -->
+        <div class="lg:col-span-5 space-y-4">
+
+          <!-- 3 Smart Modes Segmented Tabs -->
+          <div class="p-4 rounded-2xl bg-black/45 border border-accent/25 space-y-4">
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+              <button type="button" id="cmode-by_count" onclick="setCalcMode('by_count')" class="mode-tab-btn text-xs sm:text-sm text-center">حسب العدد</button>
+              <button type="button" id="cmode-by_speedups" onclick="setCalcMode('by_speedups')" class="mode-tab-btn text-xs sm:text-sm text-center">حسب التسريعات</button>
+              <button type="button" id="cmode-by_target_points" onclick="setCalcMode('by_target_points')" class="mode-tab-btn text-xs sm:text-sm text-center">هدف النقاط</button>
+            </div>
+
+            <!-- Dynamic Mode Input Area -->
+            <div id="calc-mode-input-area"></div>
+          </div>
+
+          <!-- Instant Results Dashboard -->
+          <div id="calc-results-area" class="space-y-3"></div>
+
+          <!-- Automatic Instant Comparison Card (Promote vs Fresh — Shown Automatically in Promote Mode) -->
+          <div id="auto-compare-card" class="hidden"></div>
+
+          <!-- One-Click Discord / Alliance Copy Summary Button -->
+          <button type="button" onclick="copyTroopSummary()" class="btn-molten w-full py-3.5 px-5 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>نسخ ملخص الحسبة (لديسكورد وشات التحالف)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         LOCKED UPCOMING TOOLS — COMING SOON ("قريباً")
+         =================================================================== -->
+    <section class="pt-4 border-t border-white/[0.08] space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-accent"></span>
+          <h2 class="font-display text-lg font-extrabold text-white">أدوات ومنظومات قيد التدقيق — <span class="text-accent-2">قريباً</span></h2>
+        </div>
+        <span class="text-xs text-slate-400">مقفلة مؤقتاً حتى اكتمال التدقيق لضمان دقة 100%</span>
+      </div>
+      <div id="locked-modules-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <footer class="pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
+      <p>AEGIS COMMAND — الإطلاق المركّز: حاسبة الجنود الذكية لمنارة النجاة بدقة 100% وحفظ تلقائي</p>
+      <div class="flex items-center gap-3 mono-num text-xs text-slate-400">
+        <span class="text-accent-2">LAST_BEACON_SURVIVAL</span>
         <span>•</span>
-        <span>LIVING MOTION V8</span>
+        <span>TROOP CALC V1</span>
       </div>
     </footer>
   </main>
 
   <!-- =====================================================================
-       STAGE 2: SPATIAL INSPECTION RAIL + RTL INSPECTOR DRAWER
+       PRICING MODAL (UPDATED FOR FOCUSED LAUNCH)
        ===================================================================== -->
-  <section id="focus-stage" aria-hidden="true">
-    <div id="rail-viewport">
-      <div id="rail-track" class="relative w-full h-full flex items-center justify-center"></div>
-    </div>
-
-    <aside id="inspector-drawer" class="glass-drawer">
-      <div class="px-5 sm:px-6 py-3.5 border-b border-white/[0.08] flex items-center justify-between shrink-0 gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="inspector-counter" class="mono-num text-xs font-bold text-accent px-2.5 py-1 rounded-lg bg-accent-soft border border-accent/35 shrink-0">01 / 08</span>
-          <span id="inspector-en-tag" class="mono-num text-[11px] text-slate-400 uppercase tracking-wider truncate">BUILDING_RALLY_STAGE</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="toggleDrawerExpand()" id="drawer-expand-btn" class="px-2.5 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-[11px] text-slate-300 hover:text-white transition-all">توسيع ⤢</button>
-          <button onclick="closeFocusStage()" class="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all" title="إغلاق (Esc)">✕</button>
-        </div>
-      </div>
-
-      <div id="inspector-body" class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4"></div>
-
-      <div class="px-5 sm:px-6 py-3 border-t border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-[#050608]/75">
-        <button onclick="stepArtifact(-1)" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
-          <span>→</span><span>السابقة</span>
-        </button>
-        <button onclick="stepArtifact(1)" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
-          <span>التالية</span><span>←</span>
-        </button>
-      </div>
-    </aside>
-  </section>
-
-  <!-- =====================================================================
-       PRICING MODAL
-       ===================================================================== -->
-  <div id="pricing-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4">
-    <div class="glass-modal rounded-3xl p-6 sm:p-7 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative">
-      <button onclick="closeModal('pricing-modal')" class="absolute top-5 left-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.15] text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+  <div id="pricing-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('pricing-modal')">
+    <div class="glass-modal rounded-3xl p-6 sm:p-7 max-w-3xl w-full max-h-[90vh] overflow-y-auto relative">
+      <button type="button" onclick="closeModal('pricing-modal')" class="absolute top-5 left-5 w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.16] text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold">✕</button>
       <div class="text-center mb-6">
-        <h2 class="font-display text-2xl font-extrabold text-white">الأدوات الميدانية مجانية للأبد</h2>
-        <p class="text-xs text-slate-400 mt-1">والمنظومات السحابية الخلفية قيد الإعداد حسب تصويت القادة</p>
+        <h2 class="font-display text-2xl font-extrabold text-white">حاسبة الجنود الذكية مجانية 100%</h2>
+        <p class="text-sm text-slate-300 mt-1">المتاح الآن مجاناً هو حاسبة الجنود الموثّقة، وبقية الأدوات قيد التدقيق — قريباً</p>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-right">
-        <div class="rounded-2xl p-4 bg-white/[0.025] border border-emerald-500/35">
-          <p class="text-xs font-bold text-emerald-400">مجاني (متاح الآن)</p>
-          <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">0</span> <span class="text-xs text-slate-400">ريال</span></p>
-          <ul class="mt-3 space-y-1.5 text-[11px] text-slate-300">
-            <li>✓ مسرح «المبنى» وتزامن الحشود</li>
-            <li>✓ حاسبة التدريب والترقية وقوالب الفعاليات</li>
-            <li>✓ عجلة الأبطال التفاعلية G1–G4</li>
-            <li>✓ مولّد بطاقات الفعاليات PNG</li>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-right">
+        <div class="rounded-2xl p-5 bg-emerald-500/[0.06] border border-emerald-500/40">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-extrabold text-emerald-300">المجاني — متاح الآن</p>
+            <span class="mono-num text-xl font-extrabold text-white">0 <span class="text-xs font-normal text-slate-300">ريال</span></span>
+          </div>
+          <ul class="mt-4 space-y-2 text-sm text-slate-200">
+            <li>✓ <strong>حاسبة الجنود الذكية</strong> (تدريب جديد + ترقية)</li>
+            <li>✓ معايرة المعسكر بـ 5 ثوانٍ مع حفظ تلقائي</li>
+            <li>✓ 3 أوضاع حساب (عدد / تسريعات / هدف نقاط)</li>
+            <li>✓ مقارنة تلقائية (الترقية مقابل التدريب الجديد)</li>
+            <li>✓ نسخ ملخص جاهز لديسكورد وشات التحالف</li>
           </ul>
         </div>
-        <div class="rounded-2xl p-4 bg-accent-soft border border-accent">
-          <p class="text-xs font-bold text-accent">اللاعب Pro (قريباً)</p>
-          <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">12</span> <span class="text-xs text-slate-300">ريال/شهر</span></p>
-          <ul class="mt-3 space-y-1.5 text-[11px] text-slate-200">
-            <li>✓ قنّاص الأكواد التلقائي 24/7</li>
-            <li>✓ عيادة الحساب التقنية الذكية</li>
-            <li>✓ مكالمات إنذار طوارئ للدرع</li>
-          </ul>
-        </div>
-        <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/15">
-          <p class="text-xs font-bold text-sky-300">التحالف Alliance OS (قريباً)</p>
-          <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">49</span> <span class="text-xs text-slate-400">ريال/شهر</span></p>
-          <ul class="mt-3 space-y-1.5 text-[11px] text-slate-300">
-            <li>✓ لـ 100 عضو في التحالف</li>
-            <li>✓ بطاقات فعاليات بشعار التحالف</li>
-            <li>✓ تنبيهات طوارئ لقادة R4/R5</li>
+        <div class="rounded-2xl p-5 bg-accent-soft border border-accent/45">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-extrabold text-accent-2">الأدوات والمنظومات القادمة</p>
+            <span class="soon-badge">قريباً</span>
+          </div>
+          <ul class="mt-4 space-y-2 text-sm text-slate-300">
+            <li>🔒 مسرح «المبنى» وتزامن الحشود</li>
+            <li>🔒 عجلة الأبطال (G1–G4) وموسوعة الأبطال</li>
+            <li>🔒 مولّد بطاقات الفعاليات (PNG)</li>
+            <li>🔒 فحص العتاد بالصور ومنظومات التحالف</li>
+            <li>🔒 بقية الألعاب (الصقيع • Last War • RoK)</li>
           </ul>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="js/data.js?v=v8amber"></script>
-  <script src="js/app.js?v=v8amber"></script>
+  <script src="js/data.js?v=troop1"></script>
+  <script src="js/app.js?v=troop1"></script>
 </body>
 </html>
