@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS COMMAND OS | إيجيس كوماند — V7 Studio Motion Edition</title>
+  <title>AEGIS COMMAND OS | إيجيس كوماند — V8 Living Motion Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,21 +52,22 @@
         <div class="leading-none">
           <div class="flex items-center gap-1.5">
             <span class="brand-aegis font-bold text-sm sm:text-base">AEGIS</span>
-            <span class="hidden sm:inline-block mono-num text-[9px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-accent/35 font-bold">V7 STUDIO</span>
+            <span class="hidden sm:inline-block mono-num text-[9px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-accent/35 font-bold">V8 LIVING</span>
           </div>
           <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5">إيجيس كوماند</p>
         </div>
       </div>
 
-      <!-- 4-Game Cartridge Switcher -->
-      <div class="hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
-        <button onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5">
+      <!-- 4-Game Cartridge Switcher (with GSAP Sliding Indicator) -->
+      <div id="game-switcher-bar" class="relative hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
+        <div id="game-switcher-indicator" class="sliding-tab-indicator rounded-full"></div>
+        <button onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span>منارة النجاة</span>
         </button>
-        <button onclick="setGame('whiteout')" data-game-pill="whiteout" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">النجاة في الصقيع</button>
-        <button onclick="setGame('lastwar')" data-game-pill="lastwar" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Last War</button>
-        <button onclick="setGame('rok')" data-game-pill="rok" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Rise of Kingdoms</button>
+        <button onclick="setGame('whiteout')" data-game-pill="whiteout" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">النجاة في الصقيع</button>
+        <button onclick="setGame('lastwar')" data-game-pill="lastwar" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">Last War</button>
+        <button onclick="setGame('rok')" data-game-pill="rok" class="game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors">Rise of Kingdoms</button>
       </div>
 
       <select id="mobile-game-select" onchange="setGame(this.value)" aria-label="اختر خرطوشة اللعبة" class="xl:hidden bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-1.5 text-[11px] text-white outline-none max-w-[116px] shrink truncate whitespace-nowrap">
@@ -93,7 +94,7 @@
           <span id="blur-mode-label">بلور: سينمائي</span>
         </button>
 
-        <button onclick="toggleSound()" id="sound-btn" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-400 hover:text-white transition-all" title="المؤثرات الصوتية">
+        <button onclick="toggleSound()" id="sound-btn" aria-pressed="false" aria-label="تفعيل أو كتم المؤثرات الصوتية" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-400 hover:text-white transition-all" title="المؤثرات الصوتية (مكتوم افتراضياً)">
           <svg id="sound-svg-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
@@ -161,13 +162,19 @@
             <span id="gear-scan-badge" class="mono-num text-[10px] px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-slate-300">1–3 صور</span>
           </div>
 
-          <!-- Dropzone -->
+          <!-- Dropzone (Laser Line + Concentric Scan Waves + HUD Reticles) -->
           <div id="gear-dropzone" onclick="document.getElementById('gear-file-input').click()" ondragover="handleGearDragOver(event)" ondragleave="handleGearDragLeave(event)" ondrop="handleGearDrop(event)" class="relative rounded-2xl border border-dashed border-white/20 hover:border-accent/60 bg-black/35 p-4 text-center cursor-pointer transition-all overflow-hidden">
             <div id="gear-scan-line" class="radar-scan-line"></div>
+            <div id="gear-scan-waves" class="scanner-wave-layer" aria-hidden="true">
+              <span class="scanner-wave"></span>
+              <span class="scanner-wave"></span>
+              <span class="scanner-wave"></span>
+            </div>
             <input id="gear-file-input" type="file" accept="image/*" multiple class="hidden" onchange="handleGearFiles(this.files)" />
-            <p class="text-xs font-bold text-slate-200">اسحب وأفلت 1 إلى 3 صور للعتاد أو الأبطال هنا</p>
-            <p class="text-[10px] text-slate-400 mt-1">أو اضغط للاختيار من جهازك — معاينة فورية وفحص راداري</p>
-            <div id="gear-thumbs" class="hidden grid-cols-3 gap-2 mt-3"></div>
+            <p class="relative z-10 text-xs font-bold text-slate-200">اسحب وأفلت 1 إلى 3 صور للعتاد أو الأبطال هنا</p>
+            <p class="relative z-10 text-[10px] text-slate-400 mt-1">أو اضغط للاختيار من جهازك — مسح ليزري وموجات فحص فورية</p>
+            <div id="gear-scan-telemetry" class="relative z-10 hidden mt-2 mono-num text-[10px] text-sky-300/90 tracking-wide"></div>
+            <div id="gear-thumbs" class="relative z-10 hidden grid-cols-3 gap-2 mt-3"></div>
           </div>
 
           <div id="gear-scan-result" class="hidden p-3 rounded-2xl bg-sky-500/[0.08] border border-sky-400/30 text-[11px] text-slate-200 space-y-1 leading-relaxed"></div>
@@ -214,11 +221,11 @@
     <div id="cartridge-coming-soon-view" class="hidden my-auto py-8"></div>
 
     <footer class="pt-6 border-t border-white/[0.07] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
-      <p id="footer-subline">AEGIS COMMAND OS V7 — تصميم استوديو هادئ بحركة GSAP وحفظ تلقائي كامل</p>
+      <p id="footer-subline">AEGIS COMMAND OS V8 — واجهة استوديو حيّة بفيزياء GSAP وحفظ تلقائي كامل</p>
       <div class="flex items-center gap-3 mono-num text-[11px] text-slate-500">
         <span id="footer-game-tag" class="text-accent">LAST_BEACON_SURVIVAL</span>
         <span>•</span>
-        <span>STUDIO MOTION V7</span>
+        <span>LIVING MOTION V8</span>
       </div>
     </footer>
   </main>

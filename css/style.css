@@ -1,12 +1,10 @@
 /* =====================================================================
-   AEGIS COMMAND OS V7 — STUDIO MOTION EDITION
-   Serene Obsidian Game-Studio Luxury • RTL • GSAP 3 Ready
+   AEGIS COMMAND OS V8 — LIVING MOTION EDITION
+   Serene Obsidian Game-Studio Luxury • RTL • GSAP 3 Kinetic Physics
    ===================================================================== */
 
 :root {
   --bg-obsidian: #050608;
-  --surface-1: rgba(13, 16, 24, 0.78);
-  --surface-2: rgba(255, 255, 255, 0.032);
   --accent: #FF6B1A;
   --accent-2: #FFB067;
   --accent-rgb: 255, 107, 26;
@@ -61,17 +59,19 @@ html, body {
   min-height: 100vh;
 }
 
-/* Ambient Studio Backdrop */
+/* Ambient Studio Backdrop with Mouse Parallax */
 .studio-wall {
   position: fixed;
-  inset: 0;
+  inset: -4%;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(var(--accent-rgb), 0.14) 0%, transparent 65%),
-    radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.06) 0%, transparent 50%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(var(--accent-rgb), 0.16) 0%, transparent 65%),
+    radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.08) 0%, transparent 52%),
+    radial-gradient(circle at 14% 72%, rgba(var(--accent2-rgb), 0.05) 0%, transparent 46%);
   filter: blur(var(--bg-blur));
   transition: filter 0.6s var(--ease-studio);
+  will-change: transform;
 }
 
 #ember-canvas {
@@ -81,7 +81,7 @@ html, body {
   height: 100%;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .film-grain {
@@ -264,7 +264,7 @@ body.focus-mode #gallery-stage {
   transform: scale(1.04);
 }
 
-/* Building Tactical Stage: Blurred Maritime Perimeter + Clear Center Spotlight */
+/* Building Tactical Stage: Blurred Maritime Perimeter + Clear Center + Living Mist */
 .building-stage-wrap {
   position: relative;
   border-radius: 18px;
@@ -291,41 +291,205 @@ body.focus-mode #gallery-stage {
   mask-image: radial-gradient(ellipse 56% 62% at 50% 50%, #000 54%, transparent 94%);
   pointer-events: none;
 }
+.building-sea-mist {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(ellipse 42% 32% at 15% 82%, rgba(56, 189, 248, 0.16), transparent 70%),
+    radial-gradient(ellipse 46% 30% at 86% 20%, rgba(148, 163, 184, 0.12), transparent 68%),
+    radial-gradient(ellipse 50% 24% at 50% 96%, rgba(14, 116, 144, 0.22), transparent 72%);
+  filter: blur(16px);
+  animation: seaMistDrift 14s ease-in-out infinite alternate;
+}
+@keyframes seaMistDrift {
+  0%   { transform: translate3d(-2.5%, 1.5%, 0) scale(1); opacity: 0.72; }
+  50%  { transform: translate3d(2%, -1%, 0) scale(1.04); opacity: 0.92; }
+  100% { transform: translate3d(3%, 2%, 0) scale(1.02); opacity: 0.78; }
+}
 
-/* Unit Portrait Cards */
+/* Unit Portrait Cards — Idle Float, 3D Tilt, Mouse Rim Glow & Metallic Sheen */
 .unit-card {
+  --mx: 50%;
+  --my: 50%;
   position: relative;
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(8, 11, 18, 0.8);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s var(--ease-studio);
+  background: rgba(8, 11, 18, 0.86);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+  animation: unitIdleFloat 4.8s ease-in-out infinite;
 }
+.unit-card:nth-child(2) { animation-delay: -1.6s; }
+.unit-card:nth-child(3) { animation-delay: -3.2s; }
+@keyframes unitIdleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-3px); }
+}
+.unit-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(circle 120px at var(--mx) var(--my), rgba(var(--accent-rgb), 0.34), rgba(56, 189, 248, 0.12) 45%, transparent 72%);
+  transition: opacity 0.25s ease;
+}
+.unit-card::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -120%;
+  width: 60%;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(108deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+  transform: skewX(-18deg);
+  transition: left 0.65s var(--ease-studio);
+}
+.unit-card:hover::before,
+.unit-card.is-selected::before { opacity: 1; }
+.unit-card:hover::after { left: 155%; }
+.unit-card.is-tilting { animation-play-state: paused; }
 .unit-card.is-selected {
   border-color: var(--accent);
-  box-shadow: 0 0 28px -6px rgba(var(--accent-rgb), 0.65);
-  transform: translateY(-2px);
+  box-shadow: 0 0 30px -6px rgba(var(--accent-rgb), 0.68), inset 0 0 18px rgba(var(--accent-rgb), 0.14);
 }
 .unit-card img {
   width: 100%;
   height: 92px;
   object-fit: cover;
   object-position: center top;
-  transition: transform 0.45s var(--ease-studio);
+  transition: transform 0.55s var(--ease-studio);
+  animation: unitBreathe 5.5s ease-in-out infinite;
 }
-.unit-card:hover img { transform: scale(1.06); }
+@keyframes unitBreathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.03); }
+}
+.unit-card:hover img { transform: scale(1.07); }
 
-/* GSAP Radar Scan Line for Gear/Heroes Image Scanner */
+/* Hero Wheel — Idle Breathe (transform/opacity only), Ambient Shimmer & Pointer */
+.wheel-stage-shell {
+  position: relative;
+  border-radius: 999px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.36));
+  animation: wheelIdleBreathe 5.2s ease-in-out infinite;
+}
+@keyframes wheelIdleBreathe {
+  0%, 100% { transform: scale(1); opacity: 0.94; }
+  50%      { transform: scale(1.024); opacity: 1; }
+}
+.wheel-shimmer-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 255, 255, 0.26) 28deg, rgba(var(--accent-rgb), 0.48) 54deg, transparent 88deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1px));
+  animation: wheelShimmerSpin 6.5s linear infinite;
+  opacity: 0.72;
+}
+@keyframes wheelShimmerSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.wheel-pointer-wrap {
+  transform-origin: 50% 0%;
+  filter: drop-shadow(0 4px 10px rgba(var(--accent-rgb), 0.75));
+}
+.milestone-box.is-lit {
+  box-shadow: 0 0 18px -4px rgba(16, 185, 129, 0.55), inset 0 0 12px rgba(16, 185, 129, 0.16);
+}
+
+/* GSAP Sliding Tab Indicator */
+.sliding-tab-bar {
+  position: relative;
+}
+.sliding-tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  background: var(--accent);
+  box-shadow: 0 6px 20px -4px rgba(var(--accent-rgb), 0.65);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+
+/* GSAP Radar Laser Scan Line + Concentric Scan Waves + HUD Reticles */
 .radar-scan-line {
   position: absolute;
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, #38BDF8, #FFB067, transparent);
-  box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.75);
+  background: linear-gradient(90deg, transparent, #38BDF8 25%, #FFFFFF 50%, #FFB067 75%, transparent);
+  box-shadow: 0 0 20px 5px rgba(56, 189, 248, 0.75), 0 14px 28px 2px rgba(56, 189, 248, 0.25);
   top: 0;
   opacity: 0;
+  z-index: 20;
   pointer-events: none;
+}
+.scanner-wave-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+.scanner-wave {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(56, 189, 248, 0.7);
+  opacity: 0;
+  transform: scale(0.4);
+}
+.gear-thumb-frame {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(0, 0, 0, 0.55);
+  height: 64px;
+}
+.gear-thumb-frame::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 8px;
+  border: 1px dashed rgba(56, 189, 248, 0.32);
+  pointer-events: none;
+}
+.gear-thumb-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 0;
+  background: linear-gradient(90deg, transparent, #38BDF8, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  .building-sea-mist, .unit-card, .unit-card img, .wheel-stage-shell, .wheel-shimmer-ring {
+    animation: none !important;
+  }
 }
 
 /* Focus Stage & Inspector Drawer */

@@ -1,6 +1,6 @@
 /* =====================================================================
-   AEGIS COMMAND OS V7 — STUDIO MOTION ENGINE (js/app.js)
-   GSAP 3 Motion • Full Auto-Save • 5 Real Studio Assets • RTL
+   AEGIS COMMAND OS V8 — LIVING MOTION ENGINE (js/app.js)
+   GSAP 3 Kinetic Physics • Ambient Canvas • Living Stage • 3D Cards • RTL
    ===================================================================== */
 'use strict';
 
@@ -15,9 +15,10 @@ const {
 } = window.AEGIS_DATA;
 
 // ---------------------------------------------------------------------
-// 1. FULL AUTO-SAVE STATE ENGINE (localStorage: aegis_v7_state)
+// 1. FULL AUTO-SAVE STATE ENGINE (localStorage: aegis_v8_state, fallback v7)
 // ---------------------------------------------------------------------
-const STORAGE_STATE = 'aegis_v7_state';
+const STORAGE_STATE = 'aegis_v8_state';
+const STORAGE_STATE_LEGACY = 'aegis_v7_state';
 const STORAGE_VOTES = 'aegis_v4_votes';
 
 function createDefaultState() {
@@ -46,7 +47,6 @@ function createDefaultState() {
     troopMode: 'new',
     troopClass: 'shielder',
     troopTier: 'T10',
-    customTierName: 'T10-L6',
     promoteFromTier: 'T9',
     promoteToTier: 'T10',
     troopEventPreset: 'seasonal',
@@ -75,10 +75,8 @@ function createDefaultState() {
     wheelCurrentGems: 135000,
     wheelSpinCost: 1500,
     wheelTargetSpins: 120,
-    wheelGoldShards: 65,
     compareServerGen: 'G2',
     compareRole: 'shielder',
-    compareBudget: 'light',
     starFrom: 0,
     starTo: 4,
     starOwnedShards: 85,
@@ -97,7 +95,7 @@ function createDefaultState() {
 function loadPersistedState() {
   const defaults = createDefaultState();
   try {
-    const raw = localStorage.getItem(STORAGE_STATE);
+    const raw = localStorage.getItem(STORAGE_STATE) || localStorage.getItem(STORAGE_STATE_LEGACY);
     if (!raw) return defaults;
     const p = JSON.parse(raw);
     return {
@@ -134,12 +132,25 @@ const runtime = {
   blurModes: ['light', 'cinematic', 'deep'],
   blurLabels: { light: 'بلور: خفيف', cinematic: 'بلور: سينمائي', deep: 'بلور: عمق عالٍ' },
   soundOn: false,
+  reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   rallyTimerRunning: false,
   rallyElapsed: -3,
   rallyTimerRef: null,
   rallySimTween: null,
   rallySimTime: null,
+  rallySimShock: 0,
+  emberRafId: null,
+  buildingRafId: null,
+  stageRipples: [],
   wheelRotation: 0,
+  wheelSpinTween: null,
+  lastWheelMilestones: 0,
+  numCache: {},
+  indPrev: {},
+  mouseTargetX: 0,
+  mouseTargetY: 0,
+  mouseX: 0,
+  mouseY: 0,
   gearImages: [],
   votes: (() => { try { return JSON.parse(localStorage.getItem(STORAGE_VOTES) || '{}'); } catch { return {}; } })()
 };
@@ -176,7 +187,7 @@ function escapeHtml(str) {
 }
 
 // ---------------------------------------------------------------------
-// 2. WEB AUDIO MICRO-SFX (MUTED BY DEFAULT)
+// 2. WEB AUDIO TACTICAL MICRO-SFX (MUTED BY DEFAULT, ZERO EXTERNAL FILES)
 // ---------------------------------------------------------------------
 let audioCtx = null;
 function playSfx(type = 'tick') {
@@ -188,22 +199,59 @@ function playSfx(type = 'tick') {
     }
     if (!audioCtx) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
     const t = audioCtx.currentTime;
+
     if (type === 'tick') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(560, t); osc.frequency.exponentialRampToValueAtTime(240, t + 0.04);
-      gain.gain.setValueAtTime(0.04, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(560, t);
+      osc.frequency.exponentialRampToValueAtTime(240, t + 0.04);
+      gain.gain.setValueAtTime(0.036, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
       osc.start(t); osc.stop(t + 0.05);
+    } else if (type === 'wheel_tick') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, t);
+      osc.frequency.exponentialRampToValueAtTime(380, t + 0.022);
+      gain.gain.setValueAtTime(0.024, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.026);
+      osc.start(t); osc.stop(t + 0.03);
     } else if (type === 'chime') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(587, t); osc.frequency.setValueAtTime(880, t + 0.09);
-      gain.gain.setValueAtTime(0.05, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587, t);
+      osc.frequency.setValueAtTime(880, t + 0.09);
+      gain.gain.setValueAtTime(0.045, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
       osc.start(t); osc.stop(t + 0.3);
     } else if (type === 'impact') {
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(125, t); osc.frequency.exponentialRampToValueAtTime(42, t + 0.22);
-      gain.gain.setValueAtTime(0.07, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      osc.start(t); osc.stop(t + 0.25);
+      // Soft tactical radar ping + gentle sub-pulse on rally impact
+      const ping = audioCtx.createOscillator();
+      const pingGain = audioCtx.createGain();
+      ping.connect(pingGain); pingGain.connect(audioCtx.destination);
+      ping.type = 'sine';
+      ping.frequency.setValueAtTime(660, t);
+      ping.frequency.exponentialRampToValueAtTime(440, t + 0.32);
+      pingGain.gain.setValueAtTime(0.042, t);
+      pingGain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      ping.start(t); ping.stop(t + 0.38);
+
+      const sub = audioCtx.createOscillator();
+      const subGain = audioCtx.createGain();
+      sub.connect(subGain); subGain.connect(audioCtx.destination);
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(118, t);
+      sub.frequency.exponentialRampToValueAtTime(52, t + 0.26);
+      subGain.gain.setValueAtTime(0.05, t);
+      subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      sub.start(t); sub.stop(t + 0.3);
     }
   } catch {}
 }
@@ -212,52 +260,243 @@ function toggleSound() {
   runtime.soundOn = !runtime.soundOn;
   document.getElementById('sound-svg-off').classList.toggle('hidden', runtime.soundOn);
   document.getElementById('sound-svg-on').classList.toggle('hidden', !runtime.soundOn);
+  const btn = document.getElementById('sound-btn');
+  if (btn) btn.setAttribute('aria-pressed', runtime.soundOn ? 'true' : 'false');
   if (runtime.soundOn) playSfx('chime');
   showToast(runtime.soundOn ? 'تم تفعيل المؤثرات الصوتية' : 'تم كتم المؤثرات الصوتية', 'info');
 }
 
 // ---------------------------------------------------------------------
-// 3. SUBTLE AMBIENT EMBER CANVAS
+// 3. LIVING AMBIENT CANVAS (DEPTH MIST + ENERGY PARTICLES + PARALLAX)
 // ---------------------------------------------------------------------
 const emberCanvas = document.getElementById('ember-canvas');
 const emberCtx = emberCanvas.getContext('2d');
+const studioWallEl = document.querySelector('.studio-wall');
 let embers = [];
+let mistClouds = [];
 
 function resizeEmberCanvas() {
   emberCanvas.width = window.innerWidth;
   emberCanvas.height = window.innerHeight;
-  if (embers.length === 0) {
-    for (let i = 0; i < 28; i++) {
+  const targetCount = window.innerWidth < 768 ? 16 : 36;
+  if (embers.length > targetCount) {
+    embers.length = targetCount;
+  } else {
+    while (embers.length < targetCount) {
+      const z = 0.35 + Math.random() * 0.65;
       embers.push({
         x: Math.random() * emberCanvas.width,
         y: Math.random() * emberCanvas.height,
-        r: Math.random() * 1.6 + 0.5,
-        vy: -(Math.random() * 0.28 + 0.08),
-        vx: (Math.random() - 0.5) * 0.16,
-        alpha: Math.random() * 0.4 + 0.1
+        z,
+        r: (Math.random() * 1.6 + 0.55) * z,
+        vy: -(Math.random() * 0.24 + 0.06) * z,
+        vx: (Math.random() - 0.5) * 0.14 * z,
+        alpha: Math.random() * 0.38 + 0.1,
+        phase: Math.random() * Math.PI * 2,
+        pulseSpeed: 0.0008 + Math.random() * 0.0014
       });
     }
   }
+  if (mistClouds.length === 0) {
+    mistClouds = [
+      { bx: 0.22, by: 0.28, rad: 0.38, sx: 0.00018, sy: 0.00013, ph: 0.4, tone: 'accent', a: 0.075 },
+      { bx: 0.78, by: 0.72, rad: 0.42, sx: 0.00014, sy: 0.00019, ph: 2.1, tone: 'sky', a: 0.06 },
+      { bx: 0.52, by: 0.88, rad: 0.35, sx: 0.00011, sy: 0.00015, ph: 4.3, tone: 'accent', a: 0.05 }
+    ];
+  }
 }
 
-function animateEmbers() {
-  emberCtx.clearRect(0, 0, emberCanvas.width, emberCanvas.height);
-  const [r, g, b] = GAMES_CONFIG[state.game].rgb;
-  for (const p of embers) {
-    p.y += p.vy; p.x += p.vx;
-    if (p.y < -10) { p.y = emberCanvas.height + 10; p.x = Math.random() * emberCanvas.width; }
-    if (p.x < -10) p.x = emberCanvas.width + 10;
-    if (p.x > emberCanvas.width + 10) p.x = -10;
-    emberCtx.beginPath();
-    emberCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    emberCtx.fillStyle = `rgba(${r},${g},${b},${p.alpha})`;
-    emberCtx.fill();
+function startEmberLoop() {
+  if (runtime.emberRafId || document.hidden) return;
+  runtime.emberRafId = requestAnimationFrame(animateEmbers);
+}
+
+function stopEmberLoop() {
+  if (runtime.emberRafId) {
+    cancelAnimationFrame(runtime.emberRafId);
+    runtime.emberRafId = null;
   }
-  requestAnimationFrame(animateEmbers);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopEmberLoop();
+    stopBuildingStageLoop();
+  } else {
+    startEmberLoop();
+    if (state.focusOpen && getActiveModules()[state.activeIndex]?.id === 'rally_sync') {
+      startBuildingStageLoop();
+    }
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || runtime.reducedMotion) return;
+  runtime.mouseTargetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+  runtime.mouseTargetY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+}, { passive: true });
+
+function animateEmbers(now = 0) {
+  if (document.hidden) { runtime.emberRafId = null; return; }
+  const W = emberCanvas.width, H = emberCanvas.height;
+  emberCtx.clearRect(0, 0, W, H);
+
+  // Smooth Parallax Lerp
+  runtime.mouseX += (runtime.mouseTargetX - runtime.mouseX) * 0.045;
+  runtime.mouseY += (runtime.mouseTargetY - runtime.mouseY) * 0.045;
+
+  if (studioWallEl && !runtime.reducedMotion) {
+    studioWallEl.style.transform = `translate3d(${(-runtime.mouseX * 14).toFixed(2)}px, ${(-runtime.mouseY * 10).toFixed(2)}px, 0)`;
+  }
+
+  const [r, g, b] = GAMES_CONFIG[state.game].rgb;
+
+  // Depth Mist Clouds (slow atmospheric drift)
+  const minDim = Math.max(W, H);
+  for (const c of mistClouds) {
+    const cx = W * c.bx + Math.sin(now * c.sx + c.ph) * (W * 0.06) - runtime.mouseX * 18;
+    const cy = H * c.by + Math.cos(now * c.sy + c.ph) * (H * 0.05) - runtime.mouseY * 14;
+    const radius = minDim * c.rad;
+    const grad = emberCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    const col = c.tone === 'sky' ? `56,189,248` : `${r},${g},${b}`;
+    grad.addColorStop(0, `rgba(${col},${c.a})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    emberCtx.fillStyle = grad;
+    emberCtx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  }
+
+  // Subtle Energy Particles with Depth Parallax
+  for (const p of embers) {
+    if (!runtime.reducedMotion) {
+      p.y += p.vy;
+      p.x += p.vx + Math.sin(now * 0.0005 + p.phase) * 0.07;
+    }
+    if (p.y < -12) { p.y = H + 12; p.x = Math.random() * W; }
+    if (p.x < -12) p.x = W + 12;
+    if (p.x > W + 12) p.x = -12;
+
+    const px = p.x - runtime.mouseX * 26 * p.z;
+    const py = p.y - runtime.mouseY * 18 * p.z;
+    const twinkle = 0.65 + 0.35 * Math.sin(now * p.pulseSpeed + p.phase);
+    const a = p.alpha * twinkle;
+
+    emberCtx.beginPath();
+    emberCtx.arc(px, py, p.r, 0, Math.PI * 2);
+    emberCtx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    emberCtx.fill();
+
+    if (p.z > 0.78) {
+      emberCtx.beginPath();
+      emberCtx.arc(px, py, p.r * 2.8, 0, Math.PI * 2);
+      emberCtx.fillStyle = `rgba(${r},${g},${b},${(a * 0.22).toFixed(3)})`;
+      emberCtx.fill();
+    }
+  }
+  if (!runtime.reducedMotion && !document.hidden) {
+    runtime.emberRafId = requestAnimationFrame(animateEmbers);
+  } else {
+    runtime.emberRafId = null;
+  }
+}
+
+// ---------------------------------------------------------------------
+// 3B. KINETIC UI ENGINE (GSAP SLIDING TABS + ROLLING NUMBERS + 3D TILT)
+// ---------------------------------------------------------------------
+function updateSlidingIndicator(barId, indId, activeSelector, instant = false) {
+  const bar = document.getElementById(barId);
+  const ind = document.getElementById(indId);
+  if (!bar || !ind) return;
+  const activeEl = bar.querySelector(activeSelector);
+  if (!activeEl) { ind.style.opacity = '0'; return; }
+  const left = activeEl.offsetLeft;
+  const width = activeEl.offsetWidth;
+  if (!width) return;
+
+  if (instant && (!runtime.indPrev[indId] || !window.gsap || runtime.reducedMotion)) {
+    ind.style.opacity = '1';
+    ind.style.transform = `translate3d(${left}px, 0, 0)`;
+    ind.style.width = `${width}px`;
+  } else if (!window.gsap || runtime.reducedMotion) {
+    ind.style.opacity = '1';
+    ind.style.transform = `translate3d(${left}px, 0, 0)`;
+    ind.style.width = `${width}px`;
+  } else {
+    const prev = runtime.indPrev[indId];
+    if (prev && (prev.left !== left || prev.width !== width)) {
+      gsap.fromTo(ind,
+        { x: prev.left, width: prev.width, opacity: 1 },
+        { x: left, width, opacity: 1, duration: 0.42, ease: 'power3.out', overwrite: 'auto' }
+      );
+    } else {
+      gsap.to(ind, { x: left, width, opacity: 1, duration: 0.42, ease: 'power3.out', overwrite: 'auto' });
+    }
+  }
+  runtime.indPrev[indId] = { left, width };
+}
+
+function animateNumberRoll(el, targetVal, opts = {}) {
+  if (!el) return;
+  const { cacheKey, prefix = '', suffix = '', format = true } = opts;
+  const target = Number(targetVal);
+  if (!Number.isFinite(target)) {
+    el.textContent = `${prefix}${targetVal}${suffix}`;
+    return;
+  }
+  const prev = cacheKey && runtime.numCache[cacheKey] !== undefined ? runtime.numCache[cacheKey] : target;
+  if (cacheKey) runtime.numCache[cacheKey] = target;
+
+  const renderVal = v => {
+    const rounded = Math.round(v);
+    const txt = format ? rounded.toLocaleString('en-US') : String(rounded);
+    el.textContent = `${prefix}${txt}${suffix}`;
+  };
+
+  if (!window.gsap || runtime.reducedMotion || prev === target) {
+    renderVal(target);
+    return;
+  }
+  const obj = { v: prev };
+  gsap.killTweensOf(el);
+  gsap.to(obj, {
+    v: target,
+    duration: 0.55,
+    ease: 'power2.out',
+    onUpdate: () => renderVal(obj.v)
+  });
+  gsap.fromTo(el, { scale: 1.07 }, { scale: 1, duration: 0.38, ease: 'back.out(2)' });
+}
+
+function bindUnitCard3DTilt() {
+  if (runtime.reducedMotion) return;
+  document.querySelectorAll('.unit-card').forEach(card => {
+    if (card.dataset.tiltBound === '1') return;
+    card.dataset.tiltBound = '1';
+    card.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+      card.classList.add('is-tilting');
+      const rotY = (x - 0.5) * 14;
+      const rotX = (0.5 - y) * 12;
+      if (window.gsap) {
+        gsap.to(card, { rotateX: rotX, rotateY: rotY, y: -3, transformPerspective: 720, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+      }
+    });
+    card.addEventListener('pointerleave', () => {
+      card.classList.remove('is-tilting');
+      if (window.gsap) {
+        gsap.to(card, { rotateX: 0, rotateY: 0, y: 0, duration: 0.55, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' });
+      }
+    });
+  });
 }
 
 window.addEventListener('resize', () => {
   resizeEmberCanvas();
+  updateSlidingIndicator('game-switcher-bar', 'game-switcher-indicator', `[data-game-pill="${state.game}"]`, true);
   if (state.focusOpen) updateRailPositions();
 });
 
@@ -353,13 +592,13 @@ function handleGearFiles(fileList) {
     reader.onload = ev => {
       runtime.gearImages.push({ name: file.name, url: ev.target.result });
       loaded++;
-      if (loaded === files.length) renderGearThumbs();
+      if (loaded === files.length) renderGearThumbs(true);
     };
     reader.readAsDataURL(file);
   });
 }
 
-function renderGearThumbs() {
+function renderGearThumbs(autoPulse = false) {
   const box = document.getElementById('gear-thumbs');
   const badge = document.getElementById('gear-scan-badge');
   if (!box) return;
@@ -372,20 +611,54 @@ function renderGearThumbs() {
   box.classList.remove('hidden');
   box.classList.add('grid');
   box.innerHTML = runtime.gearImages.map(img => `
-    <div class="rounded-xl overflow-hidden border border-white/15 bg-black/50 h-16">
+    <div class="gear-thumb-frame">
       <img src="${img.url}" alt="${escapeHtml(img.name)}" class="w-full h-full object-cover" />
+      <div class="gear-thumb-sweep"></div>
     </div>
   `).join('');
   if (badge) badge.textContent = `${runtime.gearImages.length} / 3 جاهزة`;
+
+  if (window.gsap) {
+    gsap.fromTo('#gear-thumbs .gear-thumb-frame',
+      { opacity: 0, scale: 0.86, y: 8 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.42, stagger: 0.08, ease: 'back.out(1.6)' }
+    );
+  }
+  if (autoPulse) {
+    playSfx('tick');
+    triggerGearScanWaves(true);
+  }
+}
+
+function triggerGearScanWaves(quick = false) {
+  const waves = document.querySelectorAll('#gear-scan-waves .scanner-wave');
+  const thumbSweeps = document.querySelectorAll('#gear-thumbs .gear-thumb-sweep');
+  if (window.gsap && !runtime.reducedMotion) {
+    waves.forEach((w, i) => {
+      gsap.killTweensOf(w);
+      gsap.fromTo(w,
+        { scale: 0.35, opacity: 0.85 },
+        { scale: quick ? 4.5 : 6.2, opacity: 0, duration: quick ? 0.85 : 1.15, delay: i * 0.22, repeat: quick ? 0 : 1, ease: 'power2.out' }
+      );
+    });
+    if (thumbSweeps.length) {
+      gsap.fromTo(thumbSweeps,
+        { top: '0%', opacity: 0.95 },
+        { top: '100%', opacity: 0, duration: 0.55, stagger: 0.1, repeat: quick ? 0 : 2, yoyo: true, ease: 'sine.inOut' }
+      );
+    }
+  }
 }
 
 function clearGearUploads() {
   runtime.gearImages = [];
   const inp = document.getElementById('gear-file-input');
   if (inp) inp.value = '';
-  renderGearThumbs();
+  renderGearThumbs(false);
   const res = document.getElementById('gear-scan-result');
   if (res) res.classList.add('hidden');
+  const tel = document.getElementById('gear-scan-telemetry');
+  if (tel) tel.classList.add('hidden');
   playSfx('tick');
 }
 
@@ -393,12 +666,19 @@ function runGearRadarScan() {
   const gen = getEffectiveGen();
   const scanLine = document.getElementById('gear-scan-line');
   const resBox = document.getElementById('gear-scan-result');
+  const tel = document.getElementById('gear-scan-telemetry');
   const btn = document.getElementById('gear-scan-btn');
-  if (btn) btn.textContent = 'جاري المسح التقني الذكي...';
+  if (btn) btn.textContent = 'جاري المسح الليزري الذكي...';
+  if (tel) {
+    tel.classList.remove('hidden');
+    tel.textContent = 'SCANNING_OPTICS :: تحليل العتاد ومطابقة جيل المقاطعة...';
+  }
   playSfx('tick');
+  triggerGearScanWaves(false);
 
   const finishScan = () => {
     if (btn) btn.textContent = 'تشغيل المسح التقني الذكي';
+    if (tel) tel.textContent = `LOCKED :: ${runtime.gearImages.length || 0} صور • GEN_${gen} • READY`;
     if (resBox) {
       resBox.classList.remove('hidden');
       const countTxt = runtime.gearImages.length
@@ -410,7 +690,7 @@ function runGearRadarScan() {
         <p>• توصية الأبطال (${gen}): ركّز شظاياك الذهبية على أبطال ${gen} الأساسيين وأغلق عتبات العجلة المضمونة فقط.</p>
         <p class="text-[10px] text-slate-400">ملاحظة: التحليل العميق المباشر للصور جاهز للربط بالخادم الخلفي في المرحلة القادمة.</p>
       `;
-      if (window.gsap) gsap.fromTo(resBox, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out' });
+      if (window.gsap) gsap.fromTo(resBox, { opacity: 0, y: 10, scale: 0.98 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.4)' });
     }
     playSfx('chime');
   };
@@ -419,7 +699,7 @@ function runGearRadarScan() {
     gsap.killTweensOf(scanLine);
     gsap.fromTo(scanLine,
       { top: '0%', opacity: 1 },
-      { top: '100%', opacity: 0.9, duration: 0.55, repeat: 2, yoyo: true, ease: 'sine.inOut', onComplete: () => { gsap.set(scanLine, { opacity: 0 }); finishScan(); } }
+      { top: '100%', opacity: 0.95, duration: 0.55, repeat: 2, yoyo: true, ease: 'sine.inOut', onComplete: () => { gsap.set(scanLine, { opacity: 0 }); finishScan(); } }
     );
   } else {
     setTimeout(finishScan, 650);
@@ -458,7 +738,7 @@ function copyVotesSummary() {
   const entries = Object.values(runtime.votes);
   if (!entries.length) return showToast('لم تصوّت لأي منظومة أو لعبة بعد.', 'info');
   const lines = [
-    '🗳️ ملخص تصويتي في AEGIS COMMAND OS V7:',
+    '🗳️ ملخص تصويتي في AEGIS COMMAND OS V8:',
     `المعرّف: #${state.uid} | المقاطعة: #${state.stateNum} | التحالف: [${state.allianceTag}]`,
     ...entries.map(v => `• ${v.label}`),
     '— صُمم عبر AEGIS COMMAND'
@@ -676,6 +956,7 @@ function renderInspector() {
   document.getElementById('inspector-en-tag').textContent = art.en;
 
   const body = document.getElementById('inspector-body');
+  if (body) body.scrollTop = 0;
   const head = `
     <div>
       <div class="flex items-center justify-between gap-2">
@@ -691,22 +972,26 @@ function renderInspector() {
   if (art.id === 'rally_sync') {
     body.innerHTML = head + renderRallySyncTool();
     updateRallyResultsDOM();
-    drawBuildingOverlay();
+    updateSlidingIndicator('rally-target-bar', 'rally-target-indicator', '[data-rally-active="1"]', true);
+    startBuildingStageLoop();
   } else if (art.id === 'troop_calc') {
     body.innerHTML = head + renderTroopCalcTool();
+    updateSlidingIndicator('troop-mode-bar', 'troop-mode-indicator', '[data-troop-mode-active="1"]', true);
+    bindUnitCard3DTilt();
     updateTroopCalcDOM();
   } else if (art.id === 'hero_wheel') {
     body.innerHTML = head + renderHeroWheelTool();
     updateHeroWheelViewDOM(false);
   } else if (art.id === 'event_card') {
     body.innerHTML = head + renderEventCardTool();
+    updateSlidingIndicator('event-style-bar', 'event-style-indicator', '[data-event-style-active="1"]', true);
     drawEventCardCanvas();
   } else {
     body.innerHTML = head + renderComingSoonModule(art);
   }
 
   if (window.gsap) {
-    gsap.fromTo(body.children, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.36, stagger: 0.04, ease: 'power2.out' });
+    gsap.fromTo(body.children, { opacity: 0, y: 12, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.42, stagger: 0.045, ease: 'back.out(1.25)' });
   }
 }
 
@@ -733,18 +1018,20 @@ function renderRallySyncTool() {
   const targets = ['المبنى', 'برج الدفاع', 'الحصن'];
   return `
     <div class="space-y-4">
-      <!-- Target Type Quick Selector -->
-      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+      <!-- Target Type Quick Selector (GSAP Sliding Indicator) -->
+      <div id="rally-target-bar" class="sliding-tab-bar grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+        <div id="rally-target-indicator" class="sliding-tab-indicator rounded-xl"></div>
         ${targets.map(t => `
-          <button onclick="setRallyTargetType('${t}')" class="py-2 rounded-xl text-xs font-bold transition-all ${state.rallyTargetType === t ? 'bg-accent text-[#050608]' : 'text-slate-300 hover:text-white'}">${t}</button>
+          <button onclick="setRallyTargetType('${t}')" data-rally-active="${state.rallyTargetType === t ? '1' : '0'}" class="relative z-10 py-2 rounded-xl text-xs font-bold transition-colors ${state.rallyTargetType === t ? 'text-[#050608]' : 'text-slate-300 hover:text-white'}">${t}</button>
         `).join('')}
       </div>
 
-      <!-- Real Studio Image Stage (Blurred Perimeter + Clear Center Spotlight) -->
+      <!-- Real Studio Image Stage (Blurred Perimeter + Clear Center + Living Sea Mist + Radar/Dome) -->
       <div class="building-stage-wrap shadow-[0_18px_50px_-14px_rgba(56,189,248,0.35)]">
-        <div class="relative w-full aspect-[16/10]">
+        <div class="relative w-full aspect-[16/10] overflow-hidden">
           <img src="${ASSETS.building}" alt="مسرح المبنى التكتيكي" class="building-bg-blurred" />
           <img src="${ASSETS.building}" alt="المبنى" class="building-bg-clear" />
+          <div class="building-sea-mist" aria-hidden="true"></div>
           <canvas id="building-overlay-canvas" width="680" height="425" class="relative z-10 w-full h-full block cursor-pointer" onclick="handleBuildingStageClick(event)"></canvas>
         </div>
         <div class="px-3.5 py-2.5 bg-[#050912]/90 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
@@ -824,9 +1111,58 @@ function renderRallySyncTool() {
   `;
 }
 
-function setRallyTargetType(type) { state.rallyTargetType = type; autoSave(); playSfx('tick'); renderInspector(); }
+function setRallyTargetType(type) {
+  state.rallyTargetType = type;
+  autoSave();
+  playSfx('tick');
+  const bar = document.getElementById('rally-target-bar');
+  if (bar) {
+    bar.querySelectorAll('button').forEach(btn => {
+      const isAct = btn.textContent.trim() === type;
+      btn.setAttribute('data-rally-active', isAct ? '1' : '0');
+      btn.className = `relative z-10 py-2 rounded-xl text-xs font-bold transition-colors ${isAct ? 'text-[#050608]' : 'text-slate-300 hover:text-white'}`;
+    });
+    updateSlidingIndicator('rally-target-bar', 'rally-target-indicator', '[data-rally-active="1"]', false);
+    const cv = document.getElementById('building-overlay-canvas');
+    if (cv) spawnStageRipple(cv.width / 2, cv.height / 2, '56, 189, 248', 135);
+    selectRallyLeader(state.selectedRallyLeaderId, false);
+  } else {
+    renderInspector();
+  }
+}
 
-function selectRallyLeader(id) {
+function spawnStageRipple(x, y, rgb = '56, 189, 248', maxR = 96) {
+  runtime.stageRipples.push({ x, y, rgb, maxR, born: performance.now(), dur: 900 });
+  if (runtime.stageRipples.length > 10) runtime.stageRipples.shift();
+}
+
+function startBuildingStageLoop() {
+  stopBuildingStageLoop();
+  const cv = document.getElementById('building-overlay-canvas');
+  if (!cv) return;
+  if (runtime.reducedMotion) {
+    drawBuildingOverlay(0, performance.now());
+    return;
+  }
+  const tick = ts => {
+    if (!document.getElementById('building-overlay-canvas')) {
+      runtime.buildingRafId = null;
+      return;
+    }
+    drawBuildingOverlay(runtime.rallySimShock || 0, ts);
+    runtime.buildingRafId = requestAnimationFrame(tick);
+  };
+  runtime.buildingRafId = requestAnimationFrame(tick);
+}
+
+function stopBuildingStageLoop() {
+  if (runtime.buildingRafId) {
+    cancelAnimationFrame(runtime.buildingRafId);
+    runtime.buildingRafId = null;
+  }
+}
+
+function selectRallyLeader(id, emitRipple = true) {
   state.selectedRallyLeaderId = id;
   autoSave();
   state.rallyLeaders.forEach(l => {
@@ -840,7 +1176,15 @@ function selectRallyLeader(id) {
       sp.textContent = active ? `● جاري التعديل — المسار نحو ${state.rallyTargetType}` : 'اضغط لإضاءة المسار';
     }
   });
-  drawBuildingOverlay();
+  if (emitRipple) {
+    const cv = document.getElementById('building-overlay-canvas');
+    if (cv) {
+      const { rows } = computeRallySchedule();
+      const hit = getLeaderPositions(cv.width, cv.height, rows).find(n => n.id === id);
+      if (hit) spawnStageRipple(hit.x, hit.y, '56, 189, 248', 72);
+    }
+  }
+  if (!runtime.buildingRafId) drawBuildingOverlay();
 }
 
 function addRallyLeader() {
@@ -896,12 +1240,17 @@ function handleBuildingStageClick(e) {
   const { rows } = computeRallySchedule();
   for (const n of getLeaderPositions(cv.width, cv.height, rows)) {
     if (Math.hypot(mx - n.x, my - n.y) < 34) {
-      selectRallyLeader(n.id); playSfx('tick'); return;
+      selectRallyLeader(n.id, true); playSfx('tick'); return;
     }
+  }
+  // Clicking the center tower/dome triggers a sonar ping ripple
+  if (Math.hypot(mx - cv.width / 2, my - cv.height / 2) < 84) {
+    spawnStageRipple(cv.width / 2, cv.height / 2, '56, 189, 248', 150);
+    playSfx('tick');
   }
 }
 
-function drawBuildingOverlay(shockProgress = 0) {
+function drawBuildingOverlay(shockProgress = 0, now = performance.now()) {
   const cv = document.getElementById('building-overlay-canvas');
   if (!cv) return;
   const ctx = cv.getContext('2d');
@@ -912,6 +1261,70 @@ function drawBuildingOverlay(shockProgress = 0) {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   ctx.direction = 'rtl';
+
+  // 1. Living Shield Dome Pulse (concentric cyan glow around center)
+  const pulse = 0.5 + 0.5 * Math.sin(now * 0.0022);
+  const domeR = 54 + pulse * 10;
+  const domeGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, domeR + 28);
+  domeGrad.addColorStop(0, `rgba(56, 189, 248, ${(0.18 + pulse * 0.1).toFixed(3)})`);
+  domeGrad.addColorStop(0.65, `rgba(56, 189, 248, ${(0.09 + pulse * 0.06).toFixed(3)})`);
+  domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = domeGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, domeR + 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, domeR, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(125, 211, 252, ${(0.24 + pulse * 0.22).toFixed(3)})`;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 2. Rotating Transparent Radar Sweep + Subtle Tactical Rings
+  ctx.save();
+  [92, 146].forEach(r => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  const sweepAngle = (now * 0.00065) % (Math.PI * 2);
+  const sweepSpan = 0.72;
+  ctx.translate(cx, cy);
+  ctx.rotate(sweepAngle);
+  const wedgeGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 170);
+  wedgeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+  wedgeGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.07)');
+  wedgeGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, 170, -sweepSpan, 0);
+  ctx.closePath();
+  ctx.fillStyle = wedgeGrad;
+  ctx.fill();
+  // Leading Radar Beam Glint
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(166, 0);
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.38)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Interactive & Impact Ripples
+  runtime.stageRipples = runtime.stageRipples.filter(rp => (now - rp.born) < rp.dur);
+  for (const rp of runtime.stageRipples) {
+    const p = Math.min(1, (now - rp.born) / rp.dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const rr = 14 + ease * rp.maxR;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rr, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${rp.rgb}, ${((1 - p) * 0.72).toFixed(3)})`;
+    ctx.lineWidth = 2.6 * (1 - p) + 0.5;
+    ctx.stroke();
+  }
 
   // Target Label Pill on Center Building
   drawRoundedRect(ctx, cx - 54, cy + 52, 108, 24, 12);
@@ -985,7 +1398,7 @@ function drawBuildingOverlay(shockProgress = 0) {
 }
 
 function toggleRallySimulation() {
-  if (runtime.rallySimTween) { stopRallyLoops(); drawBuildingOverlay(); return; }
+  if (runtime.rallySimTween) { stopRallyLoops(true); return; }
   stopRallyTimer();
   const { maxImpact } = computeRallySchedule();
   const simObj = { t: 0, shock: 0 };
@@ -998,8 +1411,8 @@ function toggleRallySimulation() {
       onComplete: () => {
         runtime.rallySimTween = null;
         runtime.rallySimTime = null;
+        runtime.rallySimShock = 0;
         if (btn) btn.innerHTML = '<span>⚡</span><span>محاكاة الإطلاق والاصطدام</span>';
-        drawBuildingOverlay(0);
         showToast(`اكتمل الاصطدام المتزامن بـ «${state.rallyTargetType}»!`, 'success');
       }
     });
@@ -1009,12 +1422,18 @@ function toggleRallySimulation() {
         runtime.rallySimTime = simObj.t;
         const clk = document.getElementById('rally-clock-display');
         if (clk) clk.textContent = `محاكاة: T+${simObj.t.toFixed(1)}s / ${maxImpact}s`;
-        drawBuildingOverlay(0);
       }
     }).to(simObj, {
       shock: 1, duration: 0.75, ease: 'power2.out',
-      onStart: () => playSfx('impact'),
-      onUpdate: () => drawBuildingOverlay(simObj.shock)
+      onStart: () => {
+        playSfx('impact');
+        const cv = document.getElementById('building-overlay-canvas');
+        if (cv) {
+          spawnStageRipple(cv.width / 2, cv.height / 2, '255, 176, 103', 165);
+          setTimeout(() => spawnStageRipple(cv.width / 2, cv.height / 2, '56, 189, 248', 130), 140);
+        }
+      },
+      onUpdate: () => { runtime.rallySimShock = simObj.shock; }
     });
   }
 }
@@ -1023,17 +1442,19 @@ function stopRallyTimer() {
   runtime.rallyTimerRunning = false;
   if (runtime.rallyTimerRef) { clearInterval(runtime.rallyTimerRef); runtime.rallyTimerRef = null; }
 }
-function stopRallyLoops() {
+function stopRallyLoops(keepStageAlive = false) {
   stopRallyTimer();
+  if (!keepStageAlive) stopBuildingStageLoop();
   if (runtime.rallySimTween) { runtime.rallySimTween.kill(); runtime.rallySimTween = null; }
   runtime.rallySimTime = null;
+  runtime.rallySimShock = 0;
   const btn = document.getElementById('rally-sim-btn');
   if (btn) btn.innerHTML = '<span>⚡</span><span>محاكاة الإطلاق والاصطدام</span>';
 }
 
 function toggleRallyTimer() {
   if (runtime.rallyTimerRunning) { stopRallyTimer(); updateRallyResultsDOM(); return; }
-  stopRallyLoops();
+  stopRallyLoops(true);
   const { maxImpact, rows } = computeRallySchedule();
   runtime.rallyTimerRunning = true;
   if (runtime.rallyElapsed > maxImpact) runtime.rallyElapsed = -3;
@@ -1042,17 +1463,19 @@ function toggleRallyTimer() {
     runtime.rallyElapsed++;
     rows.forEach(r => { if (runtime.rallyElapsed === r.launchAt) playSfx('chime'); });
     updateRallyResultsDOM();
-    drawBuildingOverlay(runtime.rallyElapsed === maxImpact ? 0.25 : 0);
+    if (runtime.rallyElapsed === maxImpact) {
+      const cv = document.getElementById('building-overlay-canvas');
+      if (cv) spawnStageRipple(cv.width / 2, cv.height / 2, '255, 176, 103', 165);
+    }
     if (runtime.rallyElapsed > maxImpact) { stopRallyTimer(); playSfx('impact'); updateRallyResultsDOM(); }
   }, 1000);
 }
 
 function resetRallyTimer() {
-  stopRallyLoops();
+  stopRallyLoops(true);
   runtime.rallyElapsed = -3;
   playSfx('tick');
   updateRallyResultsDOM();
-  drawBuildingOverlay(0);
 }
 
 function updateRallyResultsDOM() {
@@ -1132,10 +1555,11 @@ function renderTroopCalcTool() {
 
   return `
     <div class="space-y-4">
-      <!-- Mode Switcher -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
-        <button onclick="setTroopMode('new')" class="py-2 rounded-xl text-xs font-bold ${!isPromote ? 'bg-accent text-[#050608]' : 'text-slate-300'}">تدريب جنود جدد</button>
-        <button onclick="setTroopMode('promote')" class="py-2 rounded-xl text-xs font-bold ${isPromote ? 'bg-accent text-[#050608]' : 'text-slate-300'}">ترقية (Promotion)</button>
+      <!-- Mode Switcher (GSAP Sliding Indicator) -->
+      <div id="troop-mode-bar" class="sliding-tab-bar grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+        <div id="troop-mode-indicator" class="sliding-tab-indicator rounded-xl"></div>
+        <button onclick="setTroopMode('new')" data-troop-mode-active="${!isPromote ? '1' : '0'}" class="relative z-10 py-2 rounded-xl text-xs font-bold transition-colors ${!isPromote ? 'text-[#050608]' : 'text-slate-300 hover:text-white'}">تدريب جنود جدد</button>
+        <button onclick="setTroopMode('promote')" data-troop-mode-active="${isPromote ? '1' : '0'}" class="relative z-10 py-2 rounded-xl text-xs font-bold transition-colors ${isPromote ? 'text-[#050608]' : 'text-slate-300 hover:text-white'}">ترقية (Promotion)</button>
       </div>
 
       <!-- Real Studio Unit Portrait Cards -->
@@ -1342,11 +1766,16 @@ function updateTroopCalcDOM() {
     return;
   }
   out.innerHTML = `
-    <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"><span class="text-[10px] text-slate-400 block">عدد الدفعات</span><strong class="mono-num text-xl text-white">${res.batches.toLocaleString('en-US')}</strong></div>
-    <div class="p-3 rounded-2xl bg-accent-soft border border-accent/40"><span class="text-[10px] text-slate-200 block">${isPromote ? 'الجنود المرقّون' : 'إجمالي الجنود'}</span><strong class="mono-num text-xl text-accent">${res.totalTroops.toLocaleString('en-US')}</strong></div>
+    <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"><span class="text-[10px] text-slate-400 block">عدد الدفعات</span><strong id="troop-kpi-batches" class="mono-num text-xl text-white inline-block">0</strong></div>
+    <div class="p-3 rounded-2xl bg-accent-soft border border-accent/40"><span class="text-[10px] text-slate-200 block">${isPromote ? 'الجنود المرقّون' : 'إجمالي الجنود'}</span><strong id="troop-kpi-total" class="mono-num text-xl text-accent inline-block">0</strong></div>
     <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]"><span class="text-[10px] text-slate-400 block">الوقت الفائض</span><strong class="text-xs text-sky-300">${formatMinutesAr(res.leftoverMins)}</strong></div>
-    <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/35"><span class="text-[10px] text-emerald-300 block">${isPromote ? 'فارق النقاط' : 'نقاط الفعالية'}</span><strong class="mono-num text-lg text-emerald-400">${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : 'أدخل النقاط'}</strong></div>
+    <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/35"><span class="text-[10px] text-emerald-300 block">${isPromote ? 'فارق النقاط' : 'نقاط الفعالية'}</span><strong id="troop-kpi-points" class="mono-num text-lg text-emerald-400 inline-block">${res.totalPoints !== null ? '0' : 'أدخل النقاط'}</strong></div>
   `;
+  animateNumberRoll(document.getElementById('troop-kpi-batches'), res.batches, { cacheKey: 'troop_batches' });
+  animateNumberRoll(document.getElementById('troop-kpi-total'), res.totalTroops, { cacheKey: 'troop_total' });
+  if (res.totalPoints !== null) {
+    animateNumberRoll(document.getElementById('troop-kpi-points'), res.totalPoints, { cacheKey: 'troop_points' });
+  }
 }
 
 function copyTroopCalcResult() {
@@ -1370,16 +1799,22 @@ function renderHeroWheelTool() {
 
   return `
     <div class="space-y-4">
-      <!-- Real Wheel Disc Asset + Glowing Milestones -->
+      <!-- Real Wheel Disc Asset + Living Shimmer + Inertial Physics + Pointer Bounce -->
       <div class="p-4 rounded-2xl bg-black/45 border border-accent/35 flex flex-col sm:flex-row items-center gap-4">
         <div class="relative shrink-0 w-40 h-40 flex items-center justify-center">
-          <img id="wheel-disc-img" src="${ASSETS.wheel}" alt="عجلة الأبطال" class="w-40 h-40 object-contain rounded-full shadow-[0_0_32px_-8px_rgba(var(--accent-rgb),0.55)]" />
-          <div class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[14px] border-t-[#FFB067]"></div>
+          <div class="wheel-stage-shell relative w-40 h-40 flex items-center justify-center">
+            <div class="wheel-shimmer-ring" aria-hidden="true"></div>
+            <img id="wheel-disc-img" src="${ASSETS.wheel}" alt="عجلة الأبطال" class="w-40 h-40 object-contain rounded-full shadow-[0_0_32px_-8px_rgba(var(--accent-rgb),0.55)] cursor-pointer" onclick="spinWheelWithGSAP(true)" title="اضغط لتجربة دوران العجلة" />
+          </div>
+          <div id="wheel-pointer" class="wheel-pointer-wrap absolute -top-2 left-1/2 -translate-x-1/2 z-20 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[15px] border-t-[#FFB067]"></div>
         </div>
         <div class="flex-1 w-full space-y-2.5">
-          <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center justify-between gap-2 text-xs">
             <span class="font-bold text-white">صناديق الإنجاز (Milestones)</span>
-            <span id="wheel-spins-badge" class="mono-num text-accent font-bold">0 لفة</span>
+            <div class="flex items-center gap-1.5">
+              <span id="wheel-spins-badge" class="mono-num text-accent font-bold">0 لفة</span>
+              <button onclick="spinWheelWithGSAP(true)" class="px-2.5 py-0.5 rounded-lg bg-accent-soft hover:bg-white/[0.14] border border-accent/45 text-[10px] font-bold text-accent hover:text-white transition-all">تجربة ⚡</button>
+            </div>
           </div>
           <div id="wheel-milestones-grid" class="grid grid-cols-4 gap-1.5"></div>
         </div>
@@ -1429,11 +1864,60 @@ function setHeroGenFilter(g) { state.heroGenFilter = g; autoSave(); playSfx('tic
 
 function getChestBonus(sp) { return sp >= 120 ? 115 : sp >= 70 ? 60 : sp >= 35 ? 25 : sp >= 10 ? 5 : 0; }
 
-function spinWheelWithGSAP() {
-  runtime.wheelRotation += 180 + Math.floor(Math.random() * 140);
+function spinWheelWithGSAP(manualTrigger = false) {
   const img = document.getElementById('wheel-disc-img');
-  if (img && window.gsap) {
-    gsap.to(img, { rotation: runtime.wheelRotation, duration: 1.15, ease: 'power3.out' });
+  const pointer = document.getElementById('wheel-pointer');
+  if (!img) return;
+  const extraTurns = manualTrigger ? (720 + Math.floor(Math.random() * 360)) : (360 + Math.floor(Math.random() * 220));
+  const startRot = runtime.wheelRotation;
+  runtime.wheelRotation += extraTurns;
+  if (manualTrigger) playSfx('tick');
+
+  if (window.gsap && !runtime.reducedMotion) {
+    if (runtime.wheelSpinTween) runtime.wheelSpinTween.kill();
+    const spinObj = { rot: startRot };
+    let lastTickBucket = Math.floor(startRot / 36);
+
+    runtime.wheelSpinTween = gsap.to(spinObj, {
+      rot: runtime.wheelRotation,
+      duration: manualTrigger ? 2.3 : 1.65,
+      ease: 'power4.out',
+      onUpdate: () => {
+        gsap.set(img, { rotation: spinObj.rot });
+        const bucket = Math.floor(spinObj.rot / 36);
+        if (bucket !== lastTickBucket) {
+          lastTickBucket = bucket;
+          playSfx('wheel_tick');
+          if (pointer) {
+            gsap.fromTo(pointer,
+              { rotation: -18 },
+              { rotation: 0, duration: 0.16, ease: 'elastic.out(1.2, 0.45)', overwrite: 'auto' }
+            );
+          }
+        }
+      },
+      onComplete: () => {
+        if (pointer) {
+          gsap.fromTo(pointer, { rotation: -10 }, { rotation: 0, duration: 0.45, ease: 'elastic.out(1.3, 0.35)' });
+        }
+        if (manualTrigger) {
+          playSfx('chime');
+          pulseLitMilestones();
+        }
+      }
+    });
+  } else {
+    img.style.transform = `rotate(${runtime.wheelRotation}deg)`;
+  }
+}
+
+function pulseLitMilestones() {
+  const litBoxes = document.querySelectorAll('#wheel-milestones-grid .milestone-box.is-lit');
+  if (litBoxes.length && window.gsap && !runtime.reducedMotion) {
+    gsap.fromTo(litBoxes,
+      { scale: 0.9, boxShadow: '0 0 0px rgba(16,185,129,0)' },
+      { scale: 1, boxShadow: '0 0 22px -2px rgba(16,185,129,0.7)', duration: 0.42, stagger: 0.09, ease: 'back.out(2)' }
+    );
   }
 }
 
@@ -1442,23 +1926,29 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
   const msGrid = document.getElementById('wheel-milestones-grid');
   const spBadge = document.getElementById('wheel-spins-badge');
   if (!panel) return;
-  if (shouldSpin) spinWheelWithGSAP();
+  if (shouldSpin) spinWheelWithGSAP(false);
 
   const cost = Math.max(100, Number(state.wheelSpinCost) || 1500);
   const possibleSpins = Math.floor((Number(state.wheelCurrentGems) || 0) / cost);
   const activeSpins = state.wheelGoalMode === 'target_to_gems' ? state.wheelTargetSpins : possibleSpins;
 
-  if (spBadge) spBadge.textContent = `${activeSpins} لفة`;
+  animateNumberRoll(spBadge, activeSpins, { cacheKey: 'wheel_badge_spins', suffix: ' لفة', format: false });
+
   if (msGrid) {
+    const litCount = [10, 35, 70, 120].filter(m => activeSpins >= m).length;
     msGrid.innerHTML = [10, 35, 70, 120].map(m => {
       const lit = activeSpins >= m;
       return `
-        <div class="p-2 rounded-xl border text-center transition-all ${lit ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-black/40 border-white/10 text-slate-500'}">
+        <div class="milestone-box p-2 rounded-xl border text-center transition-all ${lit ? 'is-lit bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-black/40 border-white/10 text-slate-500'}">
           <span class="block text-xs">${lit ? '🎁' : '🔒'}</span>
           <strong class="mono-num text-[11px] block">${m}</strong>
         </div>
       `;
     }).join('');
+    if (shouldSpin || litCount !== runtime.lastWheelMilestones) {
+      runtime.lastWheelMilestones = litCount;
+      pulseLitMilestones();
+    }
   }
 
   const mode = state.wheelGoalMode;
@@ -1477,11 +1967,14 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
         <input type="number" min="100" step="50" value="${state.wheelSpinCost}" oninput="state.wheelSpinCost=Math.max(100,parseInt(this.value,10)||1500); autoSave(); updateHeroWheelViewDOM(true)" class="aegis-input rounded-lg px-2.5 py-1.5 text-xs mono-num" title="تكلفة اللفة" />
       </div>
       <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">اللفات</span><strong class="mono-num text-base text-white">${possibleSpins}</strong></div>
-        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">أقرب صندوق</span><strong class="mono-num text-base text-accent">${best}</strong></div>
-        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">الشظايا</span><strong class="mono-num text-base text-emerald-400">~${estShards}</strong></div>
+        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">اللفات</span><strong id="wheel-kpi-spins" class="mono-num text-base text-white inline-block">0</strong></div>
+        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">أقرب صندوق</span><strong id="wheel-kpi-best" class="mono-num text-base text-accent inline-block">0</strong></div>
+        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">الشظايا</span><strong id="wheel-kpi-shards" class="mono-num text-base text-emerald-400 inline-block">~0</strong></div>
       </div>
     `;
+    animateNumberRoll(document.getElementById('wheel-kpi-spins'), possibleSpins, { cacheKey: 'wk_spins', format: false });
+    animateNumberRoll(document.getElementById('wheel-kpi-best'), best, { cacheKey: 'wk_best', format: false });
+    animateNumberRoll(document.getElementById('wheel-kpi-shards'), estShards, { cacheKey: 'wk_shards', prefix: '~', format: false });
   } else if (mode === 'target_to_gems') {
     const req = state.wheelTargetSpins * cost;
     const diff = state.wheelCurrentGems - req;
@@ -1491,10 +1984,12 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
         <input type="number" min="1" value="${state.wheelTargetSpins}" oninput="state.wheelTargetSpins=Math.max(1,parseInt(this.value,10)||1); autoSave(); updateHeroWheelViewDOM(true)" class="aegis-input rounded-lg px-1.5 py-1 text-xs mono-num text-center" />
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">المطلوب</span><strong class="mono-num text-sm text-white">${req.toLocaleString('en-US')}</strong></div>
-        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">${diff >= 0 ? 'فائض' : 'عجز'}</span><strong class="mono-num text-sm ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : '-'}${Math.abs(diff).toLocaleString('en-US')}</strong></div>
+        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">المطلوب</span><strong id="wheel-kpi-req" class="mono-num text-sm text-white inline-block">0</strong></div>
+        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">${diff >= 0 ? 'فائض' : 'عجز'}</span><strong id="wheel-kpi-diff" class="mono-num text-sm inline-block ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">0</strong></div>
       </div>
     `;
+    animateNumberRoll(document.getElementById('wheel-kpi-req'), req, { cacheKey: 'wk_req' });
+    animateNumberRoll(document.getElementById('wheel-kpi-diff'), Math.abs(diff), { cacheKey: 'wk_diff', prefix: diff >= 0 ? '+' : '-' });
   } else if (mode === 'gen_compare') {
     const gens = ['G1', 'G2', 'G3', 'G4'];
     const cur = GAMES_CONFIG.beacon.heroes.find(h => h.gen === state.compareServerGen && h.roleId === state.compareRole);
@@ -1522,11 +2017,13 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
         <input type="number" min="0" value="${state.starOwnedShards}" oninput="state.starOwnedShards=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num" />
       </div>
       <div class="grid grid-cols-2 gap-2 text-center">
-        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">المطلوب</span><strong class="mono-num text-base text-white">${req}</strong></div>
-        <div class="p-2.5 rounded-xl bg-accent-soft"><span class="text-[10px] text-slate-200 block">المتبقي</span><strong class="mono-num text-base text-accent">${rem}</strong></div>
+        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">المطلوب</span><strong id="wheel-kpi-star-req" class="mono-num text-base text-white inline-block">0</strong></div>
+        <div class="p-2.5 rounded-xl bg-accent-soft"><span class="text-[10px] text-slate-200 block">المتبقي</span><strong id="wheel-kpi-star-rem" class="mono-num text-base text-accent inline-block">0</strong></div>
       </div>
       <p class="text-[11px] text-emerald-300 font-semibold">معادلة الترقية المثبّتة (0★ ← 5★): 10 + 40 + 115 + 300 + 600 = 1,065 شظية.</p>
     `;
+    animateNumberRoll(document.getElementById('wheel-kpi-star-req'), req, { cacheKey: 'wk_star_req' });
+    animateNumberRoll(document.getElementById('wheel-kpi-star-rem'), rem, { cacheKey: 'wk_star_rem' });
   }
 }
 
@@ -1542,8 +2039,9 @@ function renderEventCardTool() {
   ];
   return `
     <div class="space-y-3.5">
-      <div class="grid grid-cols-3 gap-1.5">
-        ${styles.map(s => `<button onclick="setEventCardStyle('${s.id}')" class="py-2 rounded-xl border text-xs font-bold ${ec.style === s.id ? 'bg-accent text-[#050608] border-accent' : 'bg-white/[0.03] border-white/10 text-slate-300'}">${s.label}</button>`).join('')}
+      <div id="event-style-bar" class="sliding-tab-bar grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+        <div id="event-style-indicator" class="sliding-tab-indicator rounded-xl"></div>
+        ${styles.map(s => `<button onclick="setEventCardStyle('${s.id}')" data-event-style-active="${ec.style === s.id ? '1' : '0'}" class="relative z-10 py-2 rounded-xl text-xs font-bold transition-colors ${ec.style === s.id ? 'text-[#050608]' : 'text-slate-300 hover:text-white'}">${s.label}</button>`).join('')}
       </div>
       <div class="grid grid-cols-3 gap-2">
         <input type="text" value="${escapeHtml(ec.allianceName)}" oninput="updateEventCardMeta('allianceName', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-xs" placeholder="التحالف" />
@@ -1650,7 +2148,7 @@ async function downloadEventCardPNG() {
   const cv = document.getElementById('event-card-canvas');
   if (!cv) return;
   const a = document.createElement('a');
-  a.download = `aegis-v7-events-S${state.eventCard.serverNum || '402'}-${state.eventCard.style}.png`;
+  a.download = `aegis-v8-events-S${state.eventCard.serverNum || '402'}-${state.eventCard.style}.png`;
   a.href = cv.toDataURL('image/png', 1.0);
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   playSfx('chime');
@@ -1697,9 +2195,10 @@ function setGame(gameKey, isRestore = false) {
   document.querySelectorAll('.game-pill').forEach(btn => {
     const active = btn.getAttribute('data-game-pill') === gameKey;
     btn.className = active
-      ? 'game-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-accent text-[#050608] flex items-center gap-1.5 transition-all'
-      : 'game-pill px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all';
+      ? 'game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#050608] flex items-center gap-1.5 transition-colors'
+      : 'game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors';
   });
+  updateSlidingIndicator('game-switcher-bar', 'game-switcher-indicator', `[data-game-pill="${gameKey}"]`, isRestore);
   renderCurrentGameStage();
 }
 
@@ -1714,8 +2213,22 @@ function cycleBlurMode() {
   autoSave(); applyBlurMode(); playSfx('tick');
 }
 
-function openModal(id) { const el = document.getElementById(id); if (el) { el.classList.remove('hidden'); el.classList.add('flex'); } }
-function closeModal(id) { const el = document.getElementById(id); if (el) { el.classList.add('hidden'); el.classList.remove('flex'); } }
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+  const box = el.querySelector('.glass-modal');
+  if (box && window.gsap && !runtime.reducedMotion) {
+    gsap.fromTo(box, { opacity: 0, scale: 0.94, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.38, ease: 'back.out(1.4)' });
+  }
+}
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('hidden');
+  el.classList.remove('flex');
+}
 
 function copyTextSafe(text, msg) {
   if (navigator.clipboard && window.isSecureContext) {
@@ -1741,7 +2254,7 @@ function showToast(msg, type = 'info') {
 
 window.addEventListener('DOMContentLoaded', () => {
   resizeEmberCanvas();
-  animateEmbers();
+  startEmberLoop();
   applyBlurMode();
   syncQuickProfileInputs();
   updateVotesBadge();
