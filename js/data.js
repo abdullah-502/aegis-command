@@ -6,8 +6,8 @@
 'use strict';
 
 window.AEGIS_DATA = (() => {
-  // Private FormSubmit AJAX endpoint (100% hidden from visitors, zero public counters)
-  const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/WQII5002@GMAIL.COM';
+  // Private FormSubmit AJAX endpoint (secret token — zero personal email in code, zero public counters)
+  const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
 
   // Server Generation options & tailored single-line tactical recommendations
   const SERVER_GENS = [
