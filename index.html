@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS COMMAND OS | إيجيس كوماند — النسخة المعمارية V3</title>
+  <title>AEGIS COMMAND OS | إيجيس كوماند — النسخة المعمارية V4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -26,7 +26,7 @@
 
   <style>
     /* =====================================================================
-       1. DESIGN TOKENS, GAME THEMES & INTERACTIVE VARIABLE BLUR ENGINE
+       1. DESIGN TOKENS, GAME CARTRIDGE THEMES & INTERACTIVE VARIABLE BLUR
        ===================================================================== */
     :root {
       --bg-obsidian: #050608;
@@ -41,7 +41,7 @@
       --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* 4-Game Dynamic Atmospheric Theme Engine */
+    /* 4-Game Dynamic Atmospheric Cartridge Theme Engine */
     body[data-game="beacon"] {
       --accent: #FF6B1A;
       --accent-2: #FFB067;
@@ -164,7 +164,7 @@
       z-index: 90;
       pointer-events: none;
       background: radial-gradient(circle at 115% 45%, transparent 0%, #050608 38%, #050608 100%);
-      animation: galleryUnveil 1.55s var(--ease-cinema) forwards;
+      animation: galleryUnveil 1.4s var(--ease-cinema) forwards;
     }
     @keyframes galleryUnveil {
       0% { opacity: 1; transform: translateX(0) scale(1); }
@@ -176,14 +176,14 @@
        3. LUXURY SURFACES, NEON RIM BRAND & BUTTONS
        ===================================================================== */
     .glass-header {
-      background: rgba(6, 8, 12, 0.74);
+      background: rgba(6, 8, 12, 0.78);
       backdrop-filter: blur(var(--glass-blur));
       -webkit-backdrop-filter: blur(var(--glass-blur));
       border-bottom: 1px solid var(--hairline);
     }
 
     .glass-drawer {
-      background: rgba(8, 10, 15, 0.86);
+      background: rgba(8, 10, 15, 0.90);
       backdrop-filter: blur(var(--glass-blur));
       -webkit-backdrop-filter: blur(var(--glass-blur));
       border-right: 1px solid var(--hairline);
@@ -191,14 +191,13 @@
     }
 
     .glass-modal {
-      background: rgba(9, 11, 16, 0.92);
+      background: rgba(9, 11, 16, 0.94);
       backdrop-filter: blur(40px);
       -webkit-backdrop-filter: blur(40px);
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 0 36px 100px rgba(0, 0, 0, 0.9);
     }
 
-    /* Neon Double-Line Rim Brand Mark */
     .brand-aegis {
       font-family: 'JetBrains Mono', monospace;
       letter-spacing: 0.14em;
@@ -232,8 +231,20 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .aegis-input {
+      background: rgba(0, 0, 0, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .aegis-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.18);
+    }
+
     /* =====================================================================
-       4. ARCHITECTURAL 2x3 GALLERY SHELVES ("ONE LIGHT EACH")
+       4. ARCHITECTURAL GALLERY SHELVES ("ONE LIGHT EACH")
        ===================================================================== */
     #gallery-stage {
       transition: opacity 0.6s var(--ease-cinema), transform 0.75s var(--ease-cinema), filter 0.6s var(--ease-cinema);
@@ -245,17 +256,16 @@
       pointer-events: none;
     }
 
-    /* Hovering one ledge snaps it to 0px sharpness & softly defocuses the other 5 */
     .gallery-grid:hover .ledge-card:not(:hover) {
-      opacity: 0.4;
-      filter: blur(calc(var(--dof-blur) * 0.42));
+      opacity: 0.45;
+      filter: blur(calc(var(--dof-blur) * 0.38));
       transform: scale(0.985);
     }
 
     .ledge-card {
       position: relative;
       border-radius: 22px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(10, 12, 18, 0.62) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(10, 12, 18, 0.66) 100%);
       border: 1px solid var(--hairline);
       overflow: hidden;
       cursor: pointer;
@@ -276,7 +286,10 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
-    /* Overhead Volumetric Soft Spotlight Cone */
+    .ledge-card.is-coming-soon {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0%, rgba(8, 10, 15, 0.72) 100%);
+    }
+
     .spotlight-cone {
       position: absolute;
       top: -10%;
@@ -284,7 +297,7 @@
       transform: translateX(-50%);
       width: 145%;
       height: 76%;
-      background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), 0.25) 0%, rgba(var(--accent2-rgb), 0.06) 44%, transparent 72%);
+      background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), 0.24) 0%, rgba(var(--accent2-rgb), 0.05) 44%, transparent 72%);
       opacity: 0.42;
       pointer-events: none;
       transition: opacity 0.45s ease, transform 0.55s var(--ease-cinema);
@@ -294,11 +307,10 @@
       transform: translateX(-50%) scale(1.08);
     }
 
-    /* Floating Frosted-Glass Architectural Ledge + Glowing Rim Line */
     .glass-ledge {
       position: relative;
       width: 82%;
-      height: 11px;
+      height: 10px;
       margin: 0 auto;
       border-radius: 999px;
       background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 18%, rgba(var(--accent-rgb), 0.48) 50%, rgba(255, 255, 255, 0.14) 82%, transparent 100%);
@@ -317,12 +329,12 @@
     }
     @keyframes levitate {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
+      50% { transform: translateY(-6px); }
     }
 
     .artifact-reflection {
       transform: scaleY(-0.34);
-      opacity: 0.18;
+      opacity: 0.16;
       filter: blur(4px);
       mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 82%);
       -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 82%);
@@ -345,11 +357,10 @@
       pointer-events: auto;
     }
 
-    /* Right Open Stage on Desktop (>= 1024px) leaves 460px on left for RTL Drawer */
     #rail-viewport {
       position: absolute;
       top: 64px;
-      bottom: 52vh;
+      bottom: 64vh;
       right: 0;
       left: 0;
       overflow: hidden;
@@ -357,17 +368,21 @@
       align-items: center;
       justify-content: center;
       touch-action: pan-y;
+      transition: left 0.45s var(--ease-cinema);
     }
     @media (min-width: 1024px) {
       #rail-viewport {
         bottom: 0;
-        left: 460px;
+        left: 540px;
+      }
+      body.drawer-expanded #rail-viewport {
+        left: 760px;
       }
     }
 
     .rail-item {
       position: absolute;
-      width: 300px;
+      width: 290px;
       max-width: 72vw;
       display: flex;
       flex-direction: column;
@@ -408,21 +423,23 @@
       filter: blur(14px);
     }
 
-    /* Inspection Drawer: Left Side on Desktop (>= 1024px), Bottom Sheet on Mobile (< 1024px) */
     #inspector-drawer {
       position: absolute;
       z-index: 30;
       display: flex;
       flex-direction: column;
-      transition: transform 0.75s var(--ease-cinema);
+      transition: transform 0.75s var(--ease-cinema), width 0.45s var(--ease-cinema), height 0.45s var(--ease-cinema);
     }
     @media (min-width: 1024px) {
       #inspector-drawer {
         top: 64px;
         bottom: 0;
         left: 0;
-        width: 460px;
+        width: 540px;
         transform: translateX(-105%);
+      }
+      body.drawer-expanded #inspector-drawer {
+        width: 760px;
       }
       body.focus-mode #inspector-drawer {
         transform: translateX(0);
@@ -433,18 +450,21 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: 55vh;
+        height: 68vh;
         border-right: none;
         border-top: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 24px 24px 0 0;
         transform: translateY(105%);
+      }
+      body.drawer-expanded #inspector-drawer {
+        height: calc(100vh - 64px);
+        border-radius: 0;
       }
       body.focus-mode #inspector-drawer {
         transform: translateY(0);
       }
     }
 
-    /* Molten Scan Ring Animation */
     .scan-bar {
       position: relative;
       overflow: hidden;
@@ -462,51 +482,16 @@
       100% { transform: translateX(-100%); }
     }
 
-    /* Custom Range Slider */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 5px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #050608;
-      box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.9);
-      cursor: pointer;
-    }
-
-    /* Scrollbar & Micro-Animations */
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.65); }
 
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .fade-up { animation: fadeUp 0.42s var(--ease-cinema) forwards; }
-
-    @keyframes pulseRing {
-      0% { transform: scale(0.92); opacity: 0.85; }
-      75% { transform: scale(1.42); opacity: 0; }
-      100% { transform: scale(1.42); opacity: 0; }
-    }
-    .pulse-ring { animation: pulseRing 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-
-    @keyframes waveBar {
-      0%, 100% { height: 8px; }
-      50% { height: 28px; }
-    }
-    .wave-bar { animation: waveBar 0.9s ease-in-out infinite; }
+    .fade-up { animation: fadeUp 0.38s var(--ease-cinema) forwards; }
   </style>
 </head>
 <body data-game="beacon" data-blur="cinematic" class="antialiased selection:bg-orange-500/30 selection:text-white">
@@ -528,7 +513,7 @@
        ===================================================================== -->
   <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
     <div class="max-w-[1440px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
-      <!-- Right: Neon Double-Line Rim Brand Mark -->
+      <!-- Brand Mark -->
       <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="closeFocusStage()">
         <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/50 flex items-center justify-center shadow-[0_0_20px_-4px_rgba(var(--accent-rgb),0.6)]">
           <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -537,61 +522,50 @@
           </svg>
         </div>
         <div class="leading-none">
-          <span class="brand-aegis font-bold text-sm sm:text-base">AEGIS</span>
+          <div class="flex items-center gap-1.5">
+            <span class="brand-aegis font-bold text-sm sm:text-base">AEGIS</span>
+            <span class="mono-num text-[9px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-accent/35 font-bold">V4</span>
+          </div>
           <p class="text-[10px] text-slate-400 hidden sm:block mt-0.5">إيجيس كوماند</p>
         </div>
       </div>
 
-      <!-- Center: 4-Game Switcher -->
+      <!-- Center: 4-Game Cartridge Switcher -->
       <div class="hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
-        <button onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">منارة النجاة</button>
+        <button onclick="setGame('beacon')" data-game-pill="beacon" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>منارة النجاة</span>
+        </button>
         <button onclick="setGame('whiteout')" data-game-pill="whiteout" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">النجاة في الصقيع</button>
         <button onclick="setGame('lastwar')" data-game-pill="lastwar" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Last War</button>
         <button onclick="setGame('rok')" data-game-pill="rok" class="game-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Rise of Kingdoms</button>
       </div>
 
-      <select id="mobile-game-select" onchange="setGame(this.value)" aria-label="اختر اللعبة" class="xl:hidden bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-1.5 text-[11px] text-white outline-none max-w-[125px]">
-        <option value="beacon" class="bg-[#050608]">منارة النجاة</option>
+      <select id="mobile-game-select" onchange="setGame(this.value)" aria-label="اختر خرطوشة اللعبة" class="xl:hidden bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-1.5 text-[11px] text-white outline-none max-w-[138px]">
+        <option value="beacon" class="bg-[#050608]">● منارة النجاة (حي)</option>
         <option value="whiteout" class="bg-[#050608]">النجاة في الصقيع</option>
         <option value="lastwar" class="bg-[#050608]">Last War</option>
         <option value="rok" class="bg-[#050608]">Rise of Kingdoms</option>
       </select>
 
-      <!-- Left: UID Pill, Async Queue Pill, Blur Pill, Sound Toggle, Pricing -->
+      <!-- Left Controls: UID, Votes Summary, Blur, Sound, Pricing -->
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- UID Quick-Connect Pill -->
         <button onclick="toggleUidPopover()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs transition-all">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span class="hidden md:inline text-slate-400 text-[11px]">UID</span>
           <span id="header-uid" class="mono-num font-semibold text-white text-[11px] sm:text-xs">#84920144</span>
         </button>
 
-        <!-- Live Async Queue Indicator Pill -->
-        <div class="relative">
-          <button onclick="toggleQueueDrawer()" id="queue-pill-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs transition-all" title="طابور المهام الخلفية">
-            <span id="queue-spinner" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="queue-pill-text" class="mono-num text-[11px] text-slate-200">0 مهام</span>
-          </button>
+        <button onclick="copyVotesSummary()" id="votes-pill-btn" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] text-slate-200 transition-all" title="نسخ ملخص تصويتاتك لإرسالها للمطور">
+          <span class="text-accent">★</span>
+          <span id="votes-pill-text">أصواتي: 0</span>
+        </button>
 
-          <!-- Async Queue Notification Center -->
-          <div id="queue-drawer" class="hidden absolute left-0 mt-3 w-80 glass-modal rounded-2xl p-4 z-50">
-            <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10">
-              <span class="text-xs font-bold text-white">طابور المعالجة الخلفية (Async)</span>
-              <span class="text-[10px] mono-num text-emerald-400">● WORKER READY</span>
-            </div>
-            <div id="queue-items" class="space-y-2 max-h-64 overflow-y-auto text-xs">
-              <p class="text-[11px] text-slate-500 text-center py-3">لا توجد مهام نشطة حالياً — اختر أي منظومة للتشغيل.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- True Interactive Variable Blur Pill -->
         <button onclick="cycleBlurMode()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] text-slate-300 transition-all" title="تغيير كثافة البلور التفاعلي">
           <span class="w-2 h-2 rounded-full bg-accent blur-[1px]"></span>
           <span id="blur-mode-label">بلور: سينمائي</span>
         </button>
 
-        <!-- Sound Toggle (Muted by default until toggled) -->
         <button onclick="toggleSound()" id="sound-btn" class="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-400 hover:text-white transition-all" title="المؤثرات الصوتية (مكتوم افتراضياً)">
           <svg id="sound-svg-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
@@ -602,7 +576,6 @@
           </svg>
         </button>
 
-        <!-- Pricing Modal Button -->
         <button onclick="openModal('pricing-modal')" class="px-3 py-1.5 rounded-full bg-accent-soft hover:bg-accent/25 border border-accent/45 text-accent text-xs font-bold transition-all">
           الباقات
         </button>
@@ -612,64 +585,88 @@
     <!-- UID Quick-Connect Inline Popover -->
     <div id="uid-popover" class="hidden absolute top-16 inset-x-0 bg-[#07090E]/95 backdrop-blur-2xl border-b border-white/10 py-4 px-4 shadow-2xl">
       <div class="max-w-3xl mx-auto flex flex-col gap-3">
-        <div class="flex flex-col sm:flex-row items-center gap-2.5">
-          <div class="relative flex-1 w-full">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="relative sm:col-span-2">
             <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 mono-num font-bold">#</span>
-            <input id="uid-input" type="text" value="84920144" placeholder="أدخل معرّف حسابك (UID)" class="w-full bg-white/[0.04] border border-white/15 focus:border-accent rounded-xl py-2.5 pr-8 pl-3 text-sm text-white mono-num outline-none" />
+            <input id="uid-input" type="text" value="84920144" placeholder="معرّف حسابك (UID)" class="aegis-input w-full rounded-xl py-2.5 pr-8 pl-3 text-sm mono-num" />
           </div>
-          <div class="flex items-center gap-2 w-full sm:w-auto">
-            <button onclick="fillDemoUid()" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-300 whitespace-nowrap">
-              معرّف تجريبي #84920144
-            </button>
-            <button onclick="connectUidWithScan()" class="btn-molten px-5 py-2.5 rounded-xl text-xs whitespace-nowrap">
-              ربط وفحص المعرّف
-            </button>
-          </div>
+          <input id="alliance-input" type="text" value="KSA" placeholder="وسم التحالف" class="aegis-input rounded-xl py-2.5 px-3 text-sm" />
+          <input id="server-input" type="text" value="402" placeholder="رقم السيرفر" class="aegis-input rounded-xl py-2.5 px-3 text-sm mono-num" />
         </div>
 
-        <!-- Molten Scan Bar (1.1s) -->
-        <div id="uid-scan-bar" class="hidden h-1.5 rounded-full bg-white/10 scan-bar"></div>
-
-        <!-- Bound Commander Dossier Summary Strip -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] text-xs">
-          <div class="flex flex-wrap items-center gap-3 text-slate-300">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
             <span class="font-bold text-white" id="strip-name">القائد: صقر الخليج</span>
             <span class="mono-num text-accent" id="strip-alliance">[KSA] • #402</span>
             <span class="mono-num text-slate-400" id="strip-citadel">القلعة Lv.30</span>
-            <span class="mono-num text-emerald-400">142.8M</span>
           </div>
-          <button onclick="openModal('dossier-modal'); toggleUidPopover();" class="text-accent hover:underline font-semibold text-xs">
-            عرض بطاقة القائد الفاخرة ←
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="openModal('dossier-modal'); toggleUidPopover();" class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-200">
+              بطاقة القائد
+            </button>
+            <button onclick="connectUidWithScan()" class="btn-molten px-5 py-2 rounded-xl text-xs whitespace-nowrap">
+              حفظ وربط البيانات
+            </button>
+          </div>
         </div>
+        <div id="uid-scan-bar" class="hidden h-1.5 rounded-full bg-white/10 scan-bar"></div>
       </div>
     </div>
   </header>
 
   <!-- =====================================================================
-       STAGE 1: ARCHITECTURAL 2x3 GALLERY OVERVIEW ("ONE LIGHT EACH")
+       STAGE 1: ARCHITECTURAL GALLERY OVERVIEW OR CARTRIDGE COMING-SOON STAGE
        ===================================================================== -->
-  <main id="gallery-stage" class="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-8 pt-24 pb-10 min-h-screen flex flex-col justify-between">
-    <!-- 2x3 Floating Frosted-Glass Ledges -->
-    <div id="gallery-grid" class="gallery-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 my-auto"></div>
+  <main id="gallery-stage" class="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-8 pt-24 pb-10 min-h-screen flex flex-col justify-between">
+    <!-- Active Live Game Gallery (Last Beacon: Survival) -->
+    <div id="live-cartridge-view" class="space-y-8 my-auto">
+      <!-- Live 100% Tools Section -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]"></span>
+            <h2 class="font-display text-sm sm:text-base font-extrabold text-white">الأدوات الميدانية المفعّلة 100% — <span id="active-game-title" class="text-accent">منارة النجاة</span></h2>
+          </div>
+          <span class="mono-num text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">4 LIVE MODULES • ZERO MOCK DATA</span>
+        </div>
+        <div id="gallery-grid-live" class="gallery-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"></div>
+      </div>
 
-    <!-- Bottom-Right Architectural Editorial Statement -->
+      <!-- Coming Soon Heavy Backend Systems Section -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pt-2 border-t border-white/[0.06]">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-accent/80"></span>
+            <h2 class="font-display text-sm sm:text-base font-bold text-slate-300">المنظومات الخلفية الثقيلة — قريباً (صوّت لتفعيلها أولاً)</h2>
+          </div>
+          <button onclick="copyVotesSummary()" class="text-[11px] px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-accent font-semibold transition-all">
+            نسخ ملخص تصويتي للمطور ←
+          </button>
+        </div>
+        <div id="gallery-grid-soon" class="gallery-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"></div>
+      </div>
+    </div>
+
+    <!-- Coming-Soon Game Cartridge Stage (Whiteout / Last War / RoK) -->
+    <div id="cartridge-coming-soon-view" class="hidden my-auto py-6"></div>
+
+    <!-- Bottom Architectural Editorial Statement -->
     <footer class="mt-10 pt-6 border-t border-white/[0.07] flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
       <div>
-        <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-snug">
-          ست منظومات.<br />
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
+          <span id="footer-headline">منظومات حقيقية.</span>
           <span class="text-accent">ضوء واحد</span> لكل قيادة.
         </h1>
-        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
-          مرّر للإضاءة · اضغط للفحص والتشغيل
+        <p class="text-xs sm:text-sm text-slate-400 mt-1" id="footer-subline">
+          مرّر للإضاءة · اضغط على أي أداة للتشغيل الفوري أو التصويت
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3 text-[11px] mono-num text-slate-500">
-        <span>06 MODULES</span>
+        <span>AEGIS OS V4</span>
         <span>•</span>
-        <span id="footer-game-tag" class="text-accent uppercase">BEACON_OF_SURVIVAL</span>
+        <span id="footer-game-tag" class="text-accent uppercase">LAST_BEACON_SURVIVAL</span>
         <span>•</span>
-        <button onclick="openModal('dossier-modal')" class="text-slate-300 hover:text-accent transition-colors underline underline-offset-4">بطاقة القائد #84920144</button>
+        <button onclick="openModal('dossier-modal')" class="text-slate-300 hover:text-accent transition-colors underline underline-offset-4">بطاقة القائد</button>
       </div>
     </footer>
   </main>
@@ -686,25 +683,30 @@
 
     <!-- Left Side (Desktop) / Bottom Sheet (Mobile): Frosted-Obsidian Inspector Drawer -->
     <aside id="inspector-drawer" class="glass-drawer">
-      <div class="px-5 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3">
-          <span id="inspector-counter" class="mono-num text-xs font-bold text-accent px-2.5 py-1 rounded-lg bg-accent-soft border border-accent/35">01 / 06</span>
-          <span id="inspector-en-tag" class="mono-num text-[11px] text-slate-400 uppercase tracking-wider">AUTO_CODE_SNIPER</span>
+      <div class="px-5 sm:px-6 py-3.5 border-b border-white/[0.08] flex items-center justify-between shrink-0 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="inspector-counter" class="mono-num text-xs font-bold text-accent px-2.5 py-1 rounded-lg bg-accent-soft border border-accent/35 shrink-0">01 / 08</span>
+          <span id="inspector-en-tag" class="mono-num text-[11px] text-slate-400 uppercase tracking-wider truncate">LIVE_RALLY_SYNC</span>
         </div>
-        <button onclick="closeFocusStage()" class="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all" title="إغلاق (Esc)">
-          ✕
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="toggleDrawerExpand()" id="drawer-expand-btn" class="px-2.5 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-[11px] text-slate-300 hover:text-white transition-all" title="توسيع مساحة العمل">
+            توسيع ⤢
+          </button>
+          <button onclick="closeFocusStage()" class="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.14] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all" title="إغلاق (Esc)">
+            ✕
+          </button>
+        </div>
       </div>
 
       <div id="inspector-body" class="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4"></div>
 
-      <div class="px-5 sm:px-6 py-3.5 border-t border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-[#050608]/60">
-        <button onclick="stepArtifact(-1)" class="flex-1 py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
+      <div class="px-5 sm:px-6 py-3 border-t border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-[#050608]/70">
+        <button onclick="stepArtifact(-1)" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
           <span>→</span>
-          <span>المنظومة السابقة</span>
+          <span>السابقة</span>
         </button>
-        <button onclick="stepArtifact(1)" class="flex-1 py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
-          <span>المنظومة التالية</span>
+        <button onclick="stepArtifact(1)" class="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all">
+          <span>التالية</span>
           <span>←</span>
         </button>
       </div>
@@ -712,7 +714,7 @@
   </section>
 
   <!-- =====================================================================
-       MODAL 1: LUXURY COMMANDER DOSSIER CARD ("بطاقة القائد الفاخرة")
+       MODAL 1: LUXURY COMMANDER DOSSIER CARD
        ===================================================================== -->
   <div id="dossier-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4">
     <div class="glass-modal rounded-3xl p-6 max-w-md w-full relative fade-up border-accent/40">
@@ -728,7 +730,7 @@
           ص
         </div>
 
-        <span class="mono-num text-[11px] px-2.5 py-0.5 rounded-full bg-accent-soft text-accent border border-accent/35" id="card-alliance-state">[KSA] • STATE #402</span>
+        <span class="mono-num text-[11px] px-2.5 py-0.5 rounded-full bg-accent-soft text-accent border border-accent/35" id="card-alliance-state">[KSA] • SERVER #402</span>
         <h3 class="font-display text-2xl font-extrabold text-white mt-2" id="card-commander-name">صقر الخليج</h3>
         <p class="mono-num text-xs text-slate-400 mt-0.5">UID: <span id="card-uid">#84920144</span></p>
 
@@ -738,24 +740,24 @@
             <strong class="mono-num text-sm text-white">Lv.30</strong>
           </div>
           <div class="p-2 rounded-xl bg-black/35">
-            <span class="text-[10px] text-slate-400 block">القوة</span>
-            <strong class="mono-num text-sm text-emerald-400">142.8M</strong>
+            <span class="text-[10px] text-slate-400 block">النسخة</span>
+            <strong class="mono-num text-sm text-emerald-400">OS V4</strong>
           </div>
           <div class="p-2 rounded-xl bg-black/35">
-            <span class="text-[10px] text-slate-400 block">الكفاءة</span>
-            <strong class="mono-num text-sm text-accent">94/100</strong>
+            <span class="text-[10px] text-slate-400 block">الحالة</span>
+            <strong class="mono-num text-sm text-accent">ACTIVE</strong>
           </div>
         </div>
       </div>
 
       <button onclick="copyDossierShare()" class="btn-molten w-full py-3 rounded-2xl text-xs sm:text-sm mt-4">
-        نسخ رابط بطاقة القائد للمشاركة (واتساب / ديسكورد)
+        نسخ بطاقة القائد للمشاركة (واتساب / ديسكورد)
       </button>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 2: REALISTIC SAR PRICING MODAL (MONTHLY / ANNUAL TOGGLE)
+       MODAL 2: REALISTIC SAR PRICING MODAL
        ===================================================================== -->
   <div id="pricing-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4">
     <div class="glass-modal rounded-3xl p-6 sm:p-7 max-w-5xl w-full max-h-[92vh] overflow-y-auto relative fade-up">
@@ -763,95 +765,74 @@
 
       <div class="text-center mb-5">
         <span class="mono-num text-[10px] text-accent uppercase tracking-widest px-2.5 py-1 rounded-full bg-accent-soft border border-accent/35">AUTOMATED SAAS PRICING</span>
-        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2.5">باقات واقعية أقل من كوب قهوة</h2>
-        <p class="text-xs text-slate-400 mt-1">70% من الأدوات مجانية للأبد • أتمتة 100% في الخلفية</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2.5">الأدوات الميدانية مجانية للأبد</h2>
+        <p class="text-xs text-slate-400 mt-1">والمنظومات الخلفية الثقيلة قيد التجهيز بأرخص من كوب قهوة</p>
 
-        <!-- Monthly / Annual Toggle -->
         <div class="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10 mt-4">
           <button onclick="setBilling('monthly')" id="bill-monthly" class="px-4 py-1.5 rounded-full text-xs font-bold bg-accent text-[#050608] transition-all">شهري</button>
           <button onclick="setBilling('annual')" id="bill-annual" class="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white transition-all">سنوي <span class="text-emerald-400 mr-1">(وفّر 31%)</span></button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 text-right">
-        <!-- Free -->
-        <div class="rounded-2xl p-4 bg-white/[0.025] border border-white/[0.08] flex flex-col justify-between">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-right">
+        <div class="rounded-2xl p-4 bg-white/[0.025] border border-emerald-500/35 flex flex-col justify-between">
           <div>
-            <p class="text-xs font-bold text-slate-300">مجاني</p>
+            <p class="text-xs font-bold text-emerald-400">مجاني (متاح الآن 100%)</p>
             <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">0</span> <span class="text-xs text-slate-400">ريال</span></p>
-            <ul class="mt-4 space-y-2 text-[11px] text-slate-400">
-              <li>✓ 70% من الأدوات مجاناً للأبد</li>
-              <li>✓ بطاقة القائد وحاسبة الحشود</li>
-              <li>✓ رادار الشحن والكاش باك</li>
-              <li>✓ تفعيل أكواد يدوي سريع</li>
+            <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
+              <li>✓ حاسبة تزامن الحشود الحية</li>
+              <li>✓ حاسبة التسريعات وتدريب T1–T8</li>
+              <li>✓ مولّد بطاقة الفعاليات PNG</li>
+              <li>✓ مخطط عجلة الأبطال G1–G3</li>
             </ul>
           </div>
-          <button onclick="closeModal('pricing-modal')" class="mt-5 w-full py-2 rounded-xl bg-white/[0.06] text-xs font-semibold text-white">باقتك الحالية</button>
+          <button onclick="closeModal('pricing-modal')" class="mt-5 w-full py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-bold text-emerald-300">مفعّلة الآن</button>
         </div>
 
-        <!-- Pay-as-you-go -->
-        <div class="rounded-2xl p-4 bg-white/[0.025] border border-white/[0.08] flex flex-col justify-between">
-          <div>
-            <p class="text-xs font-bold text-slate-300">شراء بالقطعة</p>
-            <p class="mt-2"><span class="mono-num text-2xl font-bold text-white">5–15</span> <span class="text-xs text-slate-400">ريال</span></p>
-            <ul class="mt-4 space-y-2 text-[11px] text-slate-400">
-              <li>✓ بدون اشتراك شهري</li>
-              <li>✓ فحص عيادة AI: 7 ر.س</li>
-              <li>✓ 5 مكالمات إنذار: 9 ر.س</li>
-              <li>✓ فيديو هيبة 30ث: 15 ر.س</li>
-            </ul>
-          </div>
-          <button onclick="selectPlan('شراء بالقطعة')" class="mt-5 w-full py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-white transition-all">شحن رصيد</button>
-        </div>
-
-        <!-- Player Pro (Most Chosen) -->
         <div class="rounded-2xl p-4 bg-gradient-to-b from-[rgba(var(--accent-rgb),0.16)] to-white/[0.02] border-2 border-accent shadow-[0_0_32px_-8px_rgba(var(--accent-rgb),0.55)] flex flex-col justify-between relative">
           <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-accent text-[#050608] text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">الأكثر اختياراً</span>
           <div>
-            <p class="text-xs font-bold text-accent">اللاعب Pro</p>
+            <p class="text-xs font-bold text-accent">اللاعب Pro (قريباً)</p>
             <p class="mt-2"><span id="price-pro" class="mono-num text-2xl font-bold text-white">12</span> <span id="unit-pro" class="text-xs text-slate-300">ريال/شهر</span></p>
             <ul class="mt-4 space-y-2 text-[11px] text-slate-200">
-              <li>✓ تفعيل أكواد تلقائي 24/7</li>
-              <li>✓ فحصان ذكيان شهرياً</li>
+              <li>✓ قنّاص الأكواد التلقائي 24/7</li>
+              <li>✓ فحصان لعيادة الحساب شهرياً</li>
               <li>✓ 3 مكالمات إنذار طوارئ</li>
               <li>✓ أرخص من كوب قهوة</li>
             </ul>
           </div>
-          <button onclick="selectPlan('باقة اللاعب Pro')" class="mt-5 w-full py-2 rounded-xl btn-molten text-xs">اشترك الآن</button>
+          <button onclick="selectPlan('باقة اللاعب Pro')" class="mt-5 w-full py-2 rounded-xl btn-molten text-xs">سجّل اهتمامك</button>
         </div>
 
-        <!-- Whale VIP -->
         <div class="rounded-2xl p-4 bg-white/[0.04] border border-white/20 flex flex-col justify-between">
           <div>
-            <p class="text-xs font-bold text-white">الحوت VIP</p>
+            <p class="text-xs font-bold text-white">الحوت VIP (قريباً)</p>
             <p class="mt-2"><span id="price-vip" class="mono-num text-2xl font-bold text-white">39</span> <span id="unit-vip" class="text-xs text-slate-400">ريال/شهر</span></p>
             <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
-              <li>✓ سقف استخدام عادل ذكي</li>
               <li>✓ إنذار هاتفي مفتوح*</li>
               <li>✓ استوديو الهيبة بلا علامة</li>
-              <li>✓ وسام لوحة شرف الولاية</li>
+              <li>✓ فحوصات عيادة حساب غير محدودة</li>
+              <li>✓ أولوية فتح الخراطيش الجديدة</li>
             </ul>
           </div>
-          <button onclick="selectPlan('باقة الحوت VIP')" class="mt-5 w-full py-2 rounded-xl bg-white text-[#050608] hover:bg-slate-200 text-xs font-bold transition-all">تفعيل VIP</button>
+          <button onclick="selectPlan('باقة الحوت VIP')" class="mt-5 w-full py-2 rounded-xl bg-white text-[#050608] hover:bg-slate-200 text-xs font-bold transition-all">سجّل اهتمامك</button>
         </div>
 
-        <!-- Alliance OS -->
-        <div class="rounded-2xl p-4 bg-white/[0.025] border border-emerald-500/35 flex flex-col justify-between">
+        <div class="rounded-2xl p-4 bg-white/[0.025] border border-white/15 flex flex-col justify-between">
           <div>
-            <p class="text-xs font-bold text-emerald-400">التحالف Alliance OS</p>
+            <p class="text-xs font-bold text-sky-300">التحالف Alliance OS (قريباً)</p>
             <p class="mt-2"><span id="price-alliance" class="mono-num text-2xl font-bold text-white">49</span> <span id="unit-alliance" class="text-xs text-slate-400">ريال/شهر</span></p>
             <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
               <li>✓ لـ 100 عضو (نصف ريال/عضو)</li>
-              <li>✓ بطاقات فعاليات بشعاركم</li>
-              <li>✓ زر طوارئ لقادة R4/R5</li>
-              <li>✓ ميثاق NAP بـ 5 لغات</li>
+              <li>✓ بطاقات فعاليات بشعار التحالف</li>
+              <li>✓ إنذار طوارئ لقادة R4/R5</li>
+              <li>✓ ربط بوت ديسكورد وواتساب</li>
             </ul>
           </div>
-          <button onclick="selectPlan('باقة التحالف Alliance OS')" class="mt-5 w-full py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition-all">تفعيل للتحالف</button>
+          <button onclick="selectPlan('باقة التحالف Alliance OS')" class="mt-5 w-full py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-white transition-all">سجّل اهتمامك</button>
         </div>
       </div>
 
-      <!-- Local Payment Badges -->
       <div class="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-3 text-[11px] mono-num text-slate-300">
         <span class="px-3 py-1 rounded-lg bg-white/[0.05] border border-white/10">Apple Pay</span>
         <span class="px-3 py-1 rounded-lg bg-white/[0.05] border border-white/10">مدى Mada</span>
@@ -861,50 +842,330 @@
   </div>
 
   <!-- =====================================================================
-       MODAL 3: INCOMING EMERGENCY PHONE CALL SIMULATION
-       ===================================================================== -->
-  <div id="call-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/85 backdrop-blur-2xl p-4">
-    <div class="glass-modal rounded-3xl p-7 max-w-sm w-full text-center border-accent/55 relative overflow-hidden fade-up">
-      <div class="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-        <span class="absolute inset-0 rounded-full bg-accent/45 pulse-ring"></span>
-        <div class="w-16 h-16 rounded-full bg-accent text-[#050608] flex items-center justify-center relative z-10 shadow-[0_0_35px_rgba(var(--accent-rgb),0.8)]">
-          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Live Pulsing Acoustic Waveform -->
-      <div class="flex items-center justify-center gap-1 h-8 mb-3">
-        <span class="w-1 bg-accent rounded-full wave-bar" style="animation-delay:0s"></span>
-        <span class="w-1 bg-accent rounded-full wave-bar" style="animation-delay:0.15s"></span>
-        <span class="w-1 bg-accent rounded-full wave-bar" style="animation-delay:0.3s"></span>
-        <span class="w-1 bg-accent rounded-full wave-bar" style="animation-delay:0.45s"></span>
-        <span class="w-1 bg-accent rounded-full wave-bar" style="animation-delay:0.2s"></span>
-        <span class="w-1 bg-accent rounded-full wave-bar" style="animation-delay:0.35s"></span>
-      </div>
-
-      <span class="mono-num text-[10px] tracking-widest uppercase text-accent font-bold">EMERGENCY BYPASS • ANTI-ZERO</span>
-      <h3 class="font-display text-xl font-extrabold text-white mt-1 mb-2">مكالمة طوارئ واردة</h3>
-      <p class="text-xs text-slate-200 leading-relaxed bg-white/[0.04] border border-white/10 rounded-2xl p-3.5 mb-5">
-        "تنبيه حرج: درع <span id="call-base-word">قلعتك</span> ينتهي خلال 4 دقائق! المعرّف <span class="mono-num text-accent" id="call-uid">#84920144</span> — افتح اللعبة الآن لتفادي التصفير."
-      </p>
-      <button onclick="endEmergencyCall()" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#050608] font-bold text-sm transition-all">
-        تأكيد الاستيقاظ وإيقاف الإنذار ✓
-      </button>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       CORE APPLICATION ENGINE (JS)
+       CORE APPLICATION ENGINE V4 (MODULAR GAME CARTRIDGES + 4 REAL TOOLS)
        ===================================================================== -->
   <script>
+    'use strict';
+
     // ---------------------------------------------------------------------
-    // 1. PERSISTENT STATE & 4-GAME TERMINOLOGY ENGINE
+    // 1. MODULAR GAME CARTRIDGES CONFIGURATION (GAMES_CONFIG)
     // ---------------------------------------------------------------------
-    const STORAGE_KEY = 'aegis_v3_dossier';
+    const GAMES_CONFIG = {
+      beacon: {
+        id: 'beacon',
+        status: 'live',
+        name: 'منارة النجاة',
+        enName: 'Last Beacon: Survival',
+        tag: 'LAST_BEACON_SURVIVAL',
+        rgb: [255, 107, 26],
+        accentHex: '#FF6B1A',
+        accent2Hex: '#FFB067',
+        baseVotes: 312,
+        terminology: {
+          base: 'القلعة',
+          basePoss: 'قلعتك',
+          server: 'السيرفر',
+          alliance: 'التحالف',
+          currency: 'الجواهر',
+          shard: 'شظية ذهبية',
+          rally: 'حشد'
+        },
+        troopClasses: [
+          { id: 'infantry', label: 'مشاة' },
+          { id: 'cavalry', label: 'فرسان' },
+          { id: 'archers', label: 'رماة' }
+        ],
+        tiers: [
+          { id: 'T1', defaultPts: 90 },
+          { id: 'T2', defaultPts: 140 },
+          { id: 'T3', defaultPts: 210 },
+          { id: 'T4', defaultPts: 310 },
+          { id: 'T5', defaultPts: 450 },
+          { id: 'T6', defaultPts: 620 },
+          { id: 'T7', defaultPts: 830 },
+          { id: 'T8', defaultPts: 1100 }
+        ],
+        heroes: [
+          { name: 'جيسكا', en: 'Jessica', gen: 'G1', role: 'مشاة', source: 'عجلة الأبطال / التجنيد', tier: 'S+', note: 'أفضل درع دفاعي لبداية السيرفر وثبات الحشود.' },
+          { name: 'كارينا', en: 'Karina', gen: 'G1', role: 'رماة', source: 'عجلة الأبطال', tier: 'S+', note: 'ضرر انفجاري عالٍ ضد الزعماء وفي هجمات الفلك.' },
+          { name: 'ديلان', en: 'Dylan', gen: 'G1', role: 'فرسان', source: 'قاعة الأساطير', tier: 'S', note: 'سرعة مسير ممتازة واختراق لصفوف الرماة.' },
+          { name: 'نوح', en: 'Noah', gen: 'G2', role: 'مشاة', source: 'عجلة الأبطال', tier: 'S+', note: 'عمود الدفاع الأساسي في الجيل الثاني؛ أولوية قصوى.' },
+          { name: 'زوي', en: 'Zoe', gen: 'G2', role: 'رماة', source: 'عجلة الأبطال', tier: 'S+', note: 'مضاعفة ضرر الحشود في المعارك الكبرى (SvS).' },
+          { name: 'كولين', en: 'Colin', gen: 'G2', role: 'فرسان', source: 'قاعة الأساطير', tier: 'S', note: 'توازن رائع بين الضرر والتحمّل في القتال الميداني.' },
+          { name: 'وارن', en: 'Warren', gen: 'G3', role: 'مشاة', source: 'عجلة الأبطال', tier: 'S+', note: 'صمود استثنائي وتقليل ضرر المهارات للتحالف.' },
+          { name: 'كايتو', en: 'Kaito', gen: 'G3', role: 'رماة', source: 'عجلة الأبطال', tier: 'S+', note: 'أعلى ضرر مستمر للرماة في الجيل الثالث.' }
+        ],
+        defaultEvents: [
+          { day: 'الإثنين', title: 'الفلك الأعظم — التطوير والبناء', tip: 'استخدم تسريعات البناء والأبحاث فقط وتجنّب استهلاك التدريب' },
+          { day: 'الثلاثاء', title: 'فعالية تدريب الجنود المكثّف', tip: 'درّب أعلى مستوى متاح (T7–T8) وفعّل تعزيز سرعة التدريب' },
+          { day: 'الأربعاء', title: 'عجلة الأبطال (G1–G3)', tip: 'أغلق عتبة 70 أو 120 لفة لضمان صناديق الشظايا الذهبية' },
+          { day: 'الخميس', title: 'قاعة الأساطير وترقية العتاد', tip: 'ركّز جوهر العتاد على بطل الصف الأول ولا تشتّت الموارد' },
+          { day: 'الجمعة', title: 'متجر الواحة وجمع الموارد', tip: 'استبدل العملات بشظايا الأبطال الذهبية والتسريعات العامة' },
+          { day: 'السبت', title: 'معركة التحالف وحماية الدروع', tip: 'نسّق الحشود عبر حاسبة التزامن وفعّل درع 24 ساعة قبل النوم' },
+          { day: 'الأحد', title: 'تجهيز المخزون للأسبوع القادم', tip: 'أرسل مسيرات الجمع وجهّز دفعات التدريب لبدء الإثنين بقوة' }
+        ],
+        modules: [
+          {
+            id: 'rally_sync',
+            num: '01 / 08',
+            en: 'LIVE_RALLY_SYNC',
+            title: 'حاسبة تزامن الحشود',
+            subtitle: 'توقيت انطلاق متعدد القادة بالثانية مع عدّ تنازلي حي ونسخ للواتساب',
+            status: 'live',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af1"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <circle cx="70" cy="70" r="50" fill="none" stroke="rgba(var(--accent-rgb),0.25)" stroke-width="1.2" stroke-dasharray="6 5"/>
+                <polygon points="70,20 110,44 110,94 70,118 30,94 30,44" fill="rgba(10,12,18,0.9)" stroke="url(#ag1)" stroke-width="2.2" filter="url(#af1)"/>
+                <line x1="70" y1="36" x2="70" y2="104" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+                <line x1="36" y1="70" x2="104" y2="70" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+                <circle cx="70" cy="70" r="14" fill="rgba(var(--accent-rgb),0.18)" stroke="url(#ag1)" stroke-width="2.2" filter="url(#af1)"/>
+                <circle cx="70" cy="70" r="4.5" fill="var(--accent-2)"/>
+              </svg>`
+          },
+          {
+            id: 'troop_calc',
+            num: '02 / 08',
+            en: 'TROOP_TRAINING_CALC',
+            title: 'حاسبة التسريعات والتدريب',
+            subtitle: 'حساب دفعات T1–T8 وإجمالي الجنود والوقت الفائض ونقاط الفعالية',
+            status: 'live',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af2"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <circle cx="70" cy="70" r="48" fill="rgba(10,12,18,0.88)" stroke="url(#ag2)" stroke-width="2.2" filter="url(#af2)"/>
+                <path d="M70 30 L70 70 L98 84" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#af2)"/>
+                <path d="M46 98 H94" stroke="rgba(255,255,255,0.25)" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="70" cy="70" r="5" fill="var(--accent)"/>
+              </svg>`
+          },
+          {
+            id: 'event_card',
+            num: '03 / 08',
+            en: 'EVENT_CARD_STUDIO',
+            title: 'مولّد بطاقة الفعاليات PNG',
+            subtitle: 'تصميم وتصدير بطاقة جدول فعاليات عربية عالية الدقة للتحالف',
+            status: 'live',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af3"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <rect x="28" y="24" width="84" height="92" rx="14" fill="rgba(10,12,18,0.92)" stroke="url(#ag3)" stroke-width="2.2" filter="url(#af3)"/>
+                <line x1="42" y1="48" x2="98" y2="48" stroke="var(--accent-2)" stroke-width="2.4" stroke-linecap="round"/>
+                <line x1="48" y1="68" x2="98" y2="68" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="56" y1="84" x2="98" y2="84" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="44" cy="98" r="5" fill="var(--accent)" filter="url(#af3)"/>
+              </svg>`
+          },
+          {
+            id: 'hero_wheel',
+            num: '04 / 08',
+            en: 'HERO_WHEEL_PLANNER',
+            title: 'مخطط عجلة الأبطال (G1–G3)',
+            subtitle: 'دليل أبطال الأجيال وحاسبة الجواهر لإغلاق العجلة وتوصية الصرف',
+            status: 'live',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag4" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af4"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <circle cx="70" cy="70" r="48" fill="rgba(10,12,18,0.9)" stroke="url(#ag4)" stroke-width="2.2" filter="url(#af4)"/>
+                <circle cx="70" cy="70" r="24" fill="rgba(var(--accent-rgb),0.15)" stroke="rgba(255,255,255,0.25)" stroke-width="1.3"/>
+                <polygon points="70,14 77,28 63,28" fill="var(--accent-2)" filter="url(#af4)"/>
+                <polygon points="70,54 75,65 86,65 77,72 80,83 70,76 60,83 63,72 54,65 65,65" fill="var(--accent)"/>
+              </svg>`
+          },
+          {
+            id: 'voice_guard',
+            num: '05 / 08',
+            en: 'ANTI_ZERO_VOICE_GUARD',
+            title: 'صفارة الإنذار الهاتفية',
+            subtitle: 'مكالمة طوارئ حقيقية تخترق وضع الصامت قبل انتهاء درع القلعة',
+            status: 'soon',
+            baseVotes: 184,
+            etaNote: 'تتطلب ربط خادم اتصالات صوتية (Twilio / VoIP) ومراقب دروع سحابي 24/7.',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag5" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af5"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <circle cx="70" cy="70" r="50" fill="none" stroke="rgba(var(--accent-rgb),0.2)" stroke-width="1.2"/>
+                <path d="M70 26 L102 41 V72 C102 93 88 108 70 116 C52 108 38 93 38 72 V41 Z" fill="rgba(10,12,18,0.92)" stroke="url(#ag5)" stroke-width="2.2" filter="url(#af5)"/>
+                <path d="M60 69 L67 76 L81 60" fill="none" stroke="var(--accent-2)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>`
+          },
+          {
+            id: 'account_clinic',
+            num: '06 / 08',
+            en: 'AI_ACCOUNT_DOCTOR',
+            title: 'عيادة الحساب الذكية',
+            subtitle: 'تحليل بالذكاء الاصطناعي لكشف نزيف القوة وأولويات ترقية العتاد',
+            status: 'soon',
+            baseVotes: 162,
+            etaNote: 'تتطلب محرك Vision AI سحابي لقراءة لقطات الشاشة وتقارير المعارك بدقة.',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af6"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <ellipse cx="70" cy="70" rx="52" ry="19" fill="none" stroke="rgba(var(--accent-rgb),0.4)" stroke-width="1.4" transform="rotate(-28 70 70)"/>
+                <ellipse cx="70" cy="70" rx="52" ry="19" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" transform="rotate(28 70 70)"/>
+                <circle cx="70" cy="70" r="24" fill="rgba(10,12,18,0.92)" stroke="url(#ag6)" stroke-width="2.2" filter="url(#af6)"/>
+                <path d="M52 70 H62 L66 56 L73 84 L78 70 H88" fill="none" stroke="var(--accent-2)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>`
+          },
+          {
+            id: 'code_sniper',
+            num: '07 / 08',
+            en: 'AUTO_CODE_SNIPER',
+            title: 'قنّاص الأكواد التلقائي',
+            subtitle: 'رصد وتفعيل أكواد الهدايا تلقائياً لجميع أعضاء التحالف بالمعرّف',
+            status: 'soon',
+            baseVotes: 209,
+            etaNote: 'تتطلب خادم خلفي يعمل 24/7 لمتابعة قنوات الأكواد الرسمية وإرسالها للـ UID.',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag7" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af7"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <polygon points="70,18 110,48 95,114 45,114 30,48" fill="rgba(10,12,18,0.9)" stroke="url(#ag7)" stroke-width="2.2" filter="url(#af7)"/>
+                <circle cx="70" cy="64" r="13" fill="none" stroke="url(#ag7)" stroke-width="2.2"/>
+                <circle cx="70" cy="64" r="4" fill="var(--accent-2)"/>
+              </svg>`
+          },
+          {
+            id: 'prestige_studio',
+            num: '08 / 08',
+            en: 'AUTO_PRESTIGE_STUDIO',
+            title: 'استوديو الهيبة الآلي',
+            subtitle: 'توليد فيديوهات انتصار 30 ثانية وشعارات فخر للتحالف تلقائياً',
+            status: 'soon',
+            baseVotes: 127,
+            etaNote: 'تتطلب خادم رندر فيديو سحابي (FFmpeg / GPU) لإنتاج مقاطع 1080p آلياً.',
+            svg: `
+              <svg viewBox="0 0 140 140" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                <defs>
+                  <linearGradient id="ag8" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
+                  <filter id="af8"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <rect x="44" y="22" width="52" height="96" rx="10" fill="rgba(10,12,18,0.92)" stroke="url(#ag8)" stroke-width="2.2" filter="url(#af8)"/>
+                <path d="M55 54 L70 36 L85 54 L70 72 Z" fill="rgba(var(--accent-rgb),0.26)" stroke="var(--accent-2)" stroke-width="1.6"/>
+                <line x1="56" y1="88" x2="84" y2="88" stroke="rgba(255,255,255,0.42)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="62" y1="98" x2="78" y2="98" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+              </svg>`
+          }
+        ]
+      },
+
+      whiteout: {
+        id: 'whiteout',
+        status: 'coming_soon',
+        name: 'النجاة في الصقيع',
+        enName: 'Whiteout Survival',
+        tag: 'WHITEOUT_SURVIVAL',
+        rgb: [56, 189, 248],
+        accentHex: '#38BDF8',
+        accent2Hex: '#BAE6FD',
+        baseVotes: 148,
+        terminology: {
+          base: 'الفرن (Furnace)',
+          basePoss: 'فرنك',
+          server: 'الولاية (State)',
+          alliance: 'التحالف',
+          currency: 'الجواهر',
+          shard: 'شظية ميثيك',
+          rally: 'حشد الدب / القلعة'
+        },
+        troopClasses: ['مشاة (Infantry)', 'رماة (Marksman)', 'رماحة (Lancer)'],
+        plannedTools: [
+          'حاسبة تزامن حشود SvS وفخ الدب (Bear Trap)',
+          'حاسبة بلورات النار (Fire Crystals) وتدريب الجنود FC1–FC8',
+          'مولّد بطاقة جدول فعاليات الولاية (PNG عربي)',
+          'مخطط عجلة الحظ وأجيال الأبطال (Gen 1 – Gen 8)'
+        ]
+      },
+
+      lastwar: {
+        id: 'lastwar',
+        status: 'coming_soon',
+        name: 'Last War',
+        enName: 'Last War: Survival',
+        tag: 'LAST_WAR_SURVIVAL',
+        rgb: [34, 197, 94],
+        accentHex: '#22C55E',
+        accent2Hex: '#86EFAC',
+        baseVotes: 112,
+        terminology: {
+          base: 'القاعدة (HQ)',
+          basePoss: 'قاعدتك',
+          server: 'السيرفر',
+          alliance: 'التحالف',
+          currency: 'الماس',
+          shard: 'شظية UR',
+          rally: 'حشد المدرعات'
+        },
+        troopClasses: ['دبابات (Tank)', 'طائرات (Air)', 'صواريخ (Missile)'],
+        plannedTools: [
+          'حاسبة تزامن حشود حرب التحالفات (VS Duel)',
+          'حاسبة تسريعات التطوير وتدريب الوحدات T1–T10',
+          'مولّد بطاقة جدول أيام VS الأسبوعية (PNG عربي)',
+          'مخطط أبطال UR وتشكيلات الفرق الثلاث'
+        ]
+      },
+
+      rok: {
+        id: 'rok',
+        status: 'coming_soon',
+        name: 'Rise of Kingdoms',
+        enName: 'Rise of Kingdoms',
+        tag: 'RISE_OF_KINGDOMS',
+        rgb: [245, 158, 11],
+        accentHex: '#F59E0B',
+        accent2Hex: '#FDE68A',
+        baseVotes: 96,
+        terminology: {
+          base: 'قاعة المدينة (City Hall)',
+          basePoss: 'مدينتك',
+          server: 'المملكة (Kingdom)',
+          alliance: 'التحالف',
+          currency: 'الجواهر',
+          shard: 'تمثال ذهبي',
+          rally: 'حشد KvK'
+        },
+        troopClasses: ['مشاة', 'فرسان', 'رماة', 'حصار'],
+        plannedTools: [
+          'حاسبة تزامن حشود KvK والرايات المزدوجة',
+          'حاسبة التسريعات وتدريب T4 / T5 ونقاط MGE',
+          'مولّد بطاقة جدول فعاليات المملكة (PNG عربي)',
+          'مخطط عجلة الحظ وبطاقات القادة الأسطوريين'
+        ]
+      }
+    };
+
+    // ---------------------------------------------------------------------
+    // 2. PERSISTENT STATE
+    // ---------------------------------------------------------------------
+    const STORAGE_DOSSIER = 'aegis_v4_dossier';
+    const STORAGE_VOTES = 'aegis_v4_votes';
+
     const savedDossier = (() => {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
+      try { return JSON.parse(localStorage.getItem(STORAGE_DOSSIER) || 'null'); } catch { return null; }
+    })();
+
+    const savedVotes = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_VOTES) || '{}'); } catch { return {}; }
     })();
 
     const state = {
@@ -913,152 +1174,82 @@
       commanderName: savedDossier?.commanderName || 'صقر الخليج',
       allianceTag: savedDossier?.allianceTag || 'KSA',
       stateNum: savedDossier?.stateNum || '402',
-      victoryTitle: savedDossier?.victoryTitle || 'بطل حرب الولايات SvS',
       blurModes: ['light', 'cinematic', 'deep'],
       blurLabels: { light: 'بلور: خفيف', cinematic: 'بلور: سينمائي', deep: 'بلور: عمق عالٍ' },
       blurIndex: 1,
-      soundOn: false, // Muted by default until toggled
+      soundOn: false,
       focusOpen: false,
+      drawerExpanded: false,
       activeIndex: 0,
-      autoCodes247: true,
-      redeemedCodes: {},
-      aiAuditDone: false,
-      allianceTab: 'rally',
-      shieldHours: 8,
-      shieldSecondsLeft: 0,
-      shieldTimerRef: null,
-      sarBudget: 500,
       billing: 'monthly',
-      jobs: [],
-      callRingTimer: null
-    };
+      votes: savedVotes,
 
-    const GAMES = {
-      beacon:   { name: 'منارة النجاة', tag: 'BEACON_OF_SURVIVAL', baseWord: 'القلعة', basePoss: 'قلعتك', rgb: [255, 107, 26], codes: ['AEGIS2026', 'BEACONVIP', 'FLAME999'] },
-      whiteout: { name: 'النجاة في الصقيع', tag: 'WHITEOUT_SURVIVAL', baseWord: 'الفرن', basePoss: 'فرنك', rgb: [56, 189, 248], codes: ['AEGIS2026', 'WINTER99', 'FROSTVIP'] },
-      lastwar:  { name: 'Last War', tag: 'LAST_WAR_SURVIVAL', baseWord: 'القاعدة', basePoss: 'قاعدتك', rgb: [34, 197, 94], codes: ['AEGIS2026', 'LW2026PRO', 'SQUAD777'] },
-      rok:      { name: 'Rise of Kingdoms', tag: 'RISE_OF_KINGDOMS', baseWord: 'القلعة', basePoss: 'قلعتك', rgb: [245, 158, 11], codes: ['AEGIS2026', 'ROKGLORY', 'KVKCHAMP'] }
+      // Tool 1: Live Rally Sync
+      rallyLeaders: [
+        { id: 1, name: 'صقر الخليج', march: 48, offset: 0 },
+        { id: 2, name: 'ذئب الصحراء', march: 39, offset: 0 },
+        { id: 3, name: 'نمر الشمال', march: 31, offset: 1 }
+      ],
+      rallyNextId: 4,
+      rallyTimerRunning: false,
+      rallyElapsed: -3, // starts with 3-second prep countdown
+      rallyTimerRef: null,
+      rallyChimedIds: {},
+
+      // Tool 2: Speedups & Troop Training (T1-T8)
+      troopClass: 'infantry',
+      troopTier: 'T8',
+      batchSize: 750,
+      batchHours: 6,
+      batchMins: 30,
+      speedDays: 14,
+      speedHours: 8,
+      speedMins: 0,
+      pointsPerTroop: 1100,
+
+      // Tool 3: Arabic Event Schedule Card Generator
+      eventCard: {
+        allianceName: savedDossier?.allianceName || '[KSA] صقور المنارة',
+        serverNum: savedDossier?.stateNum || '402',
+        dateRange: '22 – 28 ديسمبر 2026',
+        rows: GAMES_CONFIG.beacon.defaultEvents.map(e => ({ ...e }))
+      },
+
+      // Tool 4: Hero Wheel & Generations Planner (G1-G3)
+      heroGenFilter: 'ALL',
+      wheelTargetSpins: 120,
+      wheelSpinCost: 1500,
+      wheelCurrentGems: 135000,
+      wheelGoldShards: 65
     };
 
     function persistDossier() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        localStorage.setItem(STORAGE_DOSSIER, JSON.stringify({
           uid: state.uid,
           commanderName: state.commanderName,
           allianceTag: state.allianceTag,
-          stateNum: state.stateNum,
-          victoryTitle: state.victoryTitle
+          allianceName: state.eventCard.allianceName,
+          stateNum: state.stateNum
         }));
       } catch (e) {}
     }
 
-    // ---------------------------------------------------------------------
-    // 2. SIX BESPOKE 3D-STYLE GLOWING SVG ARTIFACTS
-    // ---------------------------------------------------------------------
-    const ARTIFACTS = [
-      {
-        num: '01 / 06',
-        en: 'AUTO_CODE_SNIPER',
-        title: 'قنّاص الأكواد التلقائي',
-        subtitle: 'نواة فك تشفير وتفعيل تلقائي للأكواد بالمعرّف فقط',
-        svg: `
-          <svg viewBox="0 0 140 140" class="w-28 h-28 sm:w-32 sm:h-32 overflow-visible">
-            <defs>
-              <linearGradient id="ag1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
-              <filter id="af1"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <circle cx="70" cy="70" r="52" fill="none" stroke="rgba(var(--accent-rgb),0.22)" stroke-width="1" stroke-dasharray="6 6"/>
-            <polygon points="70,16 112,48 96,116 44,116 28,48" fill="rgba(10,12,18,0.9)" stroke="url(#ag1)" stroke-width="2.2" filter="url(#af1)"/>
-            <polygon points="70,16 96,116 70,92 44,116" fill="rgba(var(--accent-rgb),0.15)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-            <circle cx="70" cy="60" r="12" fill="none" stroke="url(#ag1)" stroke-width="2.2" filter="url(#af1)"/>
-            <circle cx="70" cy="60" r="4" fill="var(--accent-2)"/>
-          </svg>`
-      },
-      {
-        num: '02 / 06',
-        en: 'AI_ACCOUNT_DOCTOR',
-        title: 'عيادة الحساب الذكية',
-        subtitle: 'ماسح هولوغرافي بالذكاء الاصطناعي لكشف نزيف القوة',
-        svg: `
-          <svg viewBox="0 0 140 140" class="w-28 h-28 sm:w-32 sm:h-32 overflow-visible">
-            <defs>
-              <linearGradient id="ag2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
-              <filter id="af2"><feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="rgba(var(--accent-rgb),0.45)" stroke-width="1.5" transform="rotate(-28 70 70)"/>
-            <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" transform="rotate(28 70 70)"/>
-            <circle cx="70" cy="70" r="24" fill="rgba(10,12,18,0.92)" stroke="url(#ag2)" stroke-width="2.2" filter="url(#af2)"/>
-            <path d="M52 70 H62 L66 56 L73 84 L78 70 H88" fill="none" stroke="var(--accent-2)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" filter="url(#af2)"/>
-          </svg>`
-      },
-      {
-        num: '03 / 06',
-        en: 'ALLIANCE_COMMAND_OS',
-        title: 'غرفة عمليات التحالف',
-        subtitle: 'تزامن الحشود بالثانية، بطاقات الفعاليات وميثاق NAP',
-        svg: `
-          <svg viewBox="0 0 140 140" class="w-28 h-28 sm:w-32 sm:h-32 overflow-visible">
-            <defs>
-              <linearGradient id="ag3" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
-              <filter id="af3"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <circle cx="70" cy="70" r="50" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="5 5"/>
-            <polygon points="70,20 110,44 110,94 70,118 30,94 30,44" fill="rgba(10,12,18,0.9)" stroke="url(#ag3)" stroke-width="2.2" filter="url(#af3)"/>
-            <polygon points="70,40 92,53 92,83 70,96 48,83 48,53" fill="rgba(var(--accent-rgb),0.15)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
-            <circle cx="70" cy="68" r="5" fill="var(--accent-2)" filter="url(#af3)"/>
-          </svg>`
-      },
-      {
-        num: '04 / 06',
-        en: 'ANTI_ZERO_VOICE_GUARD',
-        title: 'صفارة الإنذار الهاتفية',
-        subtitle: 'درع حماية ومكالمة طوارئ تخترق وضع الصامت',
-        svg: `
-          <svg viewBox="0 0 140 140" class="w-28 h-28 sm:w-32 sm:h-32 overflow-visible">
-            <defs>
-              <linearGradient id="ag4" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
-              <filter id="af4"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <circle cx="70" cy="70" r="52" fill="none" stroke="rgba(var(--accent-rgb),0.2)" stroke-width="1.2"/>
-            <circle cx="70" cy="70" r="39" fill="none" stroke="rgba(var(--accent-rgb),0.4)" stroke-width="1.4"/>
-            <path d="M70 26 L102 41 V72 C102 93 88 108 70 116 C52 108 38 93 38 72 V41 Z" fill="rgba(10,12,18,0.92)" stroke="url(#ag4)" stroke-width="2.3" filter="url(#af4)"/>
-            <path d="M60 69 L67 76 L81 60" fill="none" stroke="var(--accent-2)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>`
-      },
-      {
-        num: '05 / 06',
-        en: 'SMART_TOPUP_RADAR',
-        title: 'رادار الشحن والكاش باك',
-        subtitle: 'توفير قانوني 14%–18% عبر متاجر الويب الرسمية',
-        svg: `
-          <svg viewBox="0 0 140 140" class="w-28 h-28 sm:w-32 sm:h-32 overflow-visible">
-            <defs>
-              <linearGradient id="ag5" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
-              <filter id="af5"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <polygon points="70,20 114,56 70,120 26,56" fill="rgba(10,12,18,0.9)" stroke="url(#ag5)" stroke-width="2.2" filter="url(#af5)"/>
-            <polygon points="70,20 93,56 70,120 47,56" fill="rgba(var(--accent-rgb),0.18)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
-            <line x1="26" y1="56" x2="114" y2="56" stroke="url(#ag5)" stroke-width="1.6"/>
-          </svg>`
-      },
-      {
-        num: '06 / 06',
-        en: 'AUTO_PRESTIGE_STUDIO',
-        title: 'استوديو الهيبة الآلي',
-        subtitle: 'درع NFC ملموس وشعار انتصار وفيديو 30 ثانية آلي',
-        svg: `
-          <svg viewBox="0 0 140 140" class="w-28 h-28 sm:w-32 sm:h-32 overflow-visible">
-            <defs>
-              <linearGradient id="ag6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient>
-              <filter id="af6"><feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            <rect x="44" y="20" width="52" height="98" rx="10" fill="rgba(10,12,18,0.92)" stroke="url(#ag6)" stroke-width="2.2" filter="url(#af6)"/>
-            <path d="M55 54 L70 36 L85 54 L70 72 Z" fill="rgba(var(--accent-rgb),0.26)" stroke="var(--accent-2)" stroke-width="1.6"/>
-            <line x1="56" y1="88" x2="84" y2="88" stroke="rgba(255,255,255,0.42)" stroke-width="2" stroke-linecap="round"/>
-            <line x1="62" y1="98" x2="78" y2="98" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
-          </svg>`
-      }
-    ];
+    function persistVotes() {
+      try {
+        localStorage.setItem(STORAGE_VOTES, JSON.stringify(state.votes));
+      } catch (e) {}
+      updateVotesPill();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     // ---------------------------------------------------------------------
     // 3. WEB AUDIO API PROCEDURAL MICRO-SOUNDS (MUTED BY DEFAULT)
@@ -1105,13 +1296,6 @@
           gain.gain.setValueAtTime(0.06, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
           osc.start(t); osc.stop(t + 0.3);
-        } else if (type === 'ring') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(780, t);
-          osc.frequency.setValueAtTime(980, t + 0.12);
-          gain.gain.setValueAtTime(0.075, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-          osc.start(t); osc.stop(t + 0.34);
         }
       } catch (e) {}
     }
@@ -1125,32 +1309,32 @@
     }
 
     // ---------------------------------------------------------------------
-    // 4. 60FPS ATMOSPHERIC EMBER & MIST CANVAS + CURSOR SPOTLIGHT
+    // 4. 60FPS ATMOSPHERIC EMBER CANVAS + CURSOR SPOTLIGHT
     // ---------------------------------------------------------------------
-    const canvas = document.getElementById('ember-canvas');
-    const ctx2d = canvas.getContext('2d');
+    const emberCanvas = document.getElementById('ember-canvas');
+    const emberCtx = emberCanvas.getContext('2d');
     let embers = [];
     let mouse = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
 
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+    function resizeEmberCanvas() {
+      emberCanvas.width = window.innerWidth;
+      emberCanvas.height = window.innerHeight;
       if (embers.length === 0) {
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 38; i++) {
           embers.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
+            x: Math.random() * emberCanvas.width,
+            y: Math.random() * emberCanvas.height,
             r: Math.random() * 1.9 + 0.6,
             vy: -(Math.random() * 0.35 + 0.1),
             vx: (Math.random() - 0.5) * 0.2,
-            alpha: Math.random() * 0.5 + 0.15
+            alpha: Math.random() * 0.48 + 0.14
           });
         }
       }
     }
 
     window.addEventListener('resize', () => {
-      resizeCanvas();
+      resizeEmberCanvas();
       if (state.focusOpen) updateRailPositions();
     });
 
@@ -1162,57 +1346,165 @@
     });
 
     function animateEmbers() {
-      ctx2d.clearRect(0, 0, canvas.width, canvas.height);
-      const [r, g, b] = GAMES[state.game].rgb;
+      emberCtx.clearRect(0, 0, emberCanvas.width, emberCanvas.height);
+      const [r, g, b] = GAMES_CONFIG[state.game].rgb;
       for (const p of embers) {
         p.y += p.vy;
         p.x += p.vx;
-        if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
-        if (p.x < -10) p.x = canvas.width + 10;
-        if (p.x > canvas.width + 10) p.x = -10;
+        if (p.y < -10) { p.y = emberCanvas.height + 10; p.x = Math.random() * emberCanvas.width; }
+        if (p.x < -10) p.x = emberCanvas.width + 10;
+        if (p.x > emberCanvas.width + 10) p.x = -10;
 
         const dist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
         const boost = dist < 170 ? (1 - dist / 170) * 0.45 : 0;
 
-        ctx2d.beginPath();
-        ctx2d.arc(p.x, p.y, p.r + boost * 1.3, 0, Math.PI * 2);
-        ctx2d.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, p.alpha + boost)})`;
-        ctx2d.shadowBlur = 12;
-        ctx2d.shadowColor = `rgba(${r}, ${g}, ${b}, 0.8)`;
-        ctx2d.fill();
+        emberCtx.beginPath();
+        emberCtx.arc(p.x, p.y, p.r + boost * 1.3, 0, Math.PI * 2);
+        emberCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, p.alpha + boost)})`;
+        emberCtx.shadowBlur = 12;
+        emberCtx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.8)`;
+        emberCtx.fill();
       }
       requestAnimationFrame(animateEmbers);
     }
 
     // ---------------------------------------------------------------------
-    // 5. RENDER 2x3 ARCHITECTURAL GALLERY & HORIZONTAL INSPECTION RAIL
+    // 5. VOTING ENGINE (GAMES & HEAVY BACKEND MODULES)
     // ---------------------------------------------------------------------
+    function getVoteKey(type, id) {
+      return `${type}:${id}`;
+    }
+
+    function hasVoted(type, id) {
+      return !!state.votes[getVoteKey(type, id)];
+    }
+
+    function getVoteCount(type, id, baseCount) {
+      return baseCount + (hasVoted(type, id) ? 1 : 0);
+    }
+
+    function toggleVote(type, id, label) {
+      const key = getVoteKey(type, id);
+      if (state.votes[key]) {
+        delete state.votes[key];
+        playSfx('tick');
+        showToast(`تم إلغاء صوتك لـ "${label}".`, 'info');
+      } else {
+        state.votes[key] = { type, id, label, at: new Date().toISOString() };
+        playSfx('chime');
+        showToast(`تم تسجيل صوتك لـ "${label}" بنجاح! ★`, 'success');
+      }
+      persistVotes();
+      renderCurrentGameStage();
+      if (state.focusOpen) renderInspector();
+    }
+
+    function updateVotesPill() {
+      const count = Object.keys(state.votes).length;
+      const el = document.getElementById('votes-pill-text');
+      if (el) el.textContent = `أصواتي: ${count}`;
+    }
+
+    function copyVotesSummary() {
+      const entries = Object.values(state.votes);
+      if (entries.length === 0) {
+        showToast('لم تصوّت لأي لعبة أو منظومة بعد — اضغط زر التصويت أولاً.', 'info');
+        return;
+      }
+      const gameVotes = entries.filter(v => v.type === 'game').map(v => `• خرطوشة لعبة: ${v.label}`);
+      const modVotes = entries.filter(v => v.type === 'module').map(v => `• منظومة خلفية: ${v.label}`);
+      const lines = [
+        '🗳️ ملخص تصويتي في AEGIS COMMAND OS V4:',
+        `القائد: ${state.commanderName} [${state.allianceTag}] — UID #${state.uid}`,
+        ''
+      ];
+      if (gameVotes.length) {
+        lines.push('الألعاب المطلوب فتحها أولاً:', ...gameVotes, '');
+      }
+      if (modVotes.length) {
+        lines.push('المنظومات الخلفية المطلوب تفعيلها أولاً:', ...modVotes, '');
+      }
+      lines.push('— أُرسل عبر AEGIS COMMAND');
+      copyTextSafe(lines.join('\n'), 'تم نسخ ملخص تصويتك بنجاح! يمكنك إرساله للمطور الآن.');
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. RENDER GALLERY, COMING-SOON CARTRIDGE & SPATIAL RAIL
+    // ---------------------------------------------------------------------
+    function getActiveModules() {
+      const g = GAMES_CONFIG[state.game];
+      return g.modules || [];
+    }
+
+    function renderCurrentGameStage() {
+      const game = GAMES_CONFIG[state.game];
+      const liveView = document.getElementById('live-cartridge-view');
+      const soonView = document.getElementById('cartridge-coming-soon-view');
+
+      if (game.status === 'live') {
+        liveView.classList.remove('hidden');
+        soonView.classList.add('hidden');
+        document.getElementById('active-game-title').textContent = `${game.name} (${game.enName})`;
+        document.getElementById('footer-headline').textContent = 'أربع أدوات حية + أربع منظومات مستقبلية.';
+        document.getElementById('footer-subline').textContent = 'مرّر للإضاءة · اضغط على أي أداة للتشغيل الفوري أو التصويت';
+        renderGalleryAndRail();
+      } else {
+        liveView.classList.add('hidden');
+        soonView.classList.remove('hidden');
+        document.getElementById('footer-headline').textContent = `خرطوشة ${game.name}.`;
+        document.getElementById('footer-subline').textContent = 'معمارية معيارية جاهزة للتفعيل — صوّت لتسريع إطلاقها';
+        renderComingSoonCartridge(game);
+      }
+    }
+
     function renderGalleryAndRail() {
-      const grid = document.getElementById('gallery-grid');
+      const modules = getActiveModules();
+      const liveGrid = document.getElementById('gallery-grid-live');
+      const soonGrid = document.getElementById('gallery-grid-soon');
       const track = document.getElementById('rail-track');
 
-      grid.innerHTML = ARTIFACTS.map((art, i) => `
-        <article onclick="openFocusStage(${i})" onmousemove="tiltArtifact(event, this)" onmouseleave="resetTilt(this)" class="ledge-card p-6 flex flex-col justify-between min-h-[260px] group">
-          <div class="spotlight-cone"></div>
-          <div class="flex items-center justify-between relative z-10">
-            <span class="mono-num text-[11px] text-slate-400 group-hover:text-accent transition-colors">${art.num}</span>
-            <span class="mono-num text-[10px] text-slate-500 uppercase tracking-wider">${art.en}</span>
-          </div>
+      const buildCard = (art, i) => {
+        const isLive = art.status === 'live';
+        const voted = !isLive && hasVoted('module', art.id);
+        const voteCount = !isLive ? getVoteCount('module', art.id, art.baseVotes) : 0;
 
-          <div class="my-4 flex flex-col items-center relative z-10">
-            <div class="artifact-tilt"><div class="artifact-float">${art.svg}</div></div>
-            <div class="glass-ledge mt-2"></div>
-            <div class="artifact-reflection -mt-3 h-7 overflow-hidden">${art.svg}</div>
-          </div>
+        return `
+          <article onclick="openFocusStage(${i})" onmousemove="tiltArtifact(event, this)" onmouseleave="resetTilt(this)" class="ledge-card ${isLive ? '' : 'is-coming-soon'} p-5 flex flex-col justify-between min-h-[265px] group">
+            <div class="spotlight-cone"></div>
+            <div class="flex items-center justify-between gap-2 relative z-10">
+              <span class="mono-num text-[11px] text-slate-400 group-hover:text-accent transition-colors">${art.num}</span>
+              ${isLive
+                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>مفعّلة 100%</span>`
+                : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">قريباً — صوّت لتفعيلها أولاً</span>`
+              }
+            </div>
 
-          <div class="relative z-10 text-right">
-            <h2 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-accent transition-colors">${art.title}</h2>
-            <p class="text-xs text-slate-400 mt-0.5 line-clamp-1">${art.subtitle}</p>
-          </div>
-        </article>
-      `).join('');
+            <div class="my-3 flex flex-col items-center relative z-10">
+              <div class="artifact-tilt"><div class="artifact-float">${art.svg}</div></div>
+              <div class="glass-ledge mt-1.5"></div>
+              <div class="artifact-reflection -mt-3 h-6 overflow-hidden">${art.svg}</div>
+            </div>
 
-      track.innerHTML = ARTIFACTS.map((art, i) => `
+            <div class="relative z-10 text-right">
+              <h3 class="font-display text-base font-bold text-white group-hover:text-accent transition-colors">${art.title}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed line-clamp-2">${art.subtitle}</p>
+              ${!isLive ? `
+                <div class="mt-3 pt-2.5 border-t border-white/[0.07] flex items-center justify-between">
+                  <span class="mono-num text-[11px] text-slate-400">الأصوات: <strong class="text-white">${voteCount}</strong></span>
+                  <button onclick="event.stopPropagation(); toggleVote('module', '${art.id}', '${art.title}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${voted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-accent-soft text-accent border border-accent/40 hover:bg-accent hover:text-[#050608]'}">
+                    ${voted ? 'تم التصويت ✓' : 'صوّت ★'}
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      };
+
+      liveGrid.innerHTML = modules.map((m, i) => m.status === 'live' ? buildCard(m, i) : '').join('');
+      soonGrid.innerHTML = modules.map((m, i) => m.status !== 'live' ? buildCard(m, i) : '').join('');
+
+      track.innerHTML = modules.map((art, i) => `
         <div id="rail-item-${i}" onclick="goToArtifact(${i})" class="rail-item">
           <div class="artifact-float scale-125 sm:scale-150 mb-7 transition-transform duration-500">${art.svg}</div>
           <div class="glass-ledge w-64 h-3"></div>
@@ -1220,12 +1512,88 @@
           <div class="mt-4 text-center">
             <span class="mono-num text-[11px] text-accent">${art.num}</span>
             <h3 class="font-display text-lg font-bold text-white mt-0.5">${art.title}</h3>
+            <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full ${art.status === 'live' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35' : 'bg-amber-500/15 text-amber-300 border border-amber-500/35'}">
+              ${art.status === 'live' ? 'مفعّلة 100%' : 'قريباً — صوّت لتفعيلها'}
+            </span>
           </div>
         </div>
       `).join('');
     }
 
-    // Subtle 3D Tilt Parallax on Ledge Hover
+    function renderComingSoonCartridge(game) {
+      const voted = hasVoted('game', game.id);
+      const count = getVoteCount('game', game.id, game.baseVotes);
+      const container = document.getElementById('cartridge-coming-soon-view');
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto rounded-3xl p-6 sm:p-10 bg-gradient-to-b from-white/[0.035] to-[#080B12]/90 border border-accent/40 shadow-[0_30px_90px_-20px_rgba(var(--accent-rgb),0.32)] relative overflow-hidden fade-up">
+          <div class="spotlight-cone" style="opacity:0.85"></div>
+
+          <div class="relative z-10 text-center">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent-soft border border-accent/45 text-accent text-xs font-bold">
+              <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+              خرطوشة اللعبة قيد الإعداد — صوّت لفتحها أولاً
+            </span>
+
+            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mt-4">${game.name}</h2>
+            <p class="mono-num text-xs text-slate-400 uppercase tracking-widest mt-1">${game.enName} • GAME CARTRIDGE</p>
+
+            <!-- Game-Specific Terminology Preview from GAMES_CONFIG -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 text-right">
+              <div class="p-3 rounded-2xl bg-black/45 border border-white/10">
+                <span class="text-[10px] text-slate-400 block">المقر الأساسي</span>
+                <strong class="text-xs text-white">${game.terminology.base}</strong>
+              </div>
+              <div class="p-3 rounded-2xl bg-black/45 border border-white/10">
+                <span class="text-[10px] text-slate-400 block">النطاق / السيرفر</span>
+                <strong class="text-xs text-white">${game.terminology.server}</strong>
+              </div>
+              <div class="p-3 rounded-2xl bg-black/45 border border-white/10">
+                <span class="text-[10px] text-slate-400 block">العملة والموارد</span>
+                <strong class="text-xs text-accent">${game.terminology.currency}</strong>
+              </div>
+              <div class="p-3 rounded-2xl bg-black/45 border border-white/10">
+                <span class="text-[10px] text-slate-400 block">فئات القوات</span>
+                <strong class="text-xs text-white">${game.troopClasses.length} فئات مخصصة</strong>
+              </div>
+            </div>
+
+            <!-- Planned Cartridge Modules -->
+            <div class="mt-5 p-4 rounded-2xl bg-white/[0.025] border border-white/[0.08] text-right">
+              <p class="text-xs font-bold text-slate-200 mb-2.5">الأدوات المخصّصة التي ستُفتح داخل خرطوشة ${game.name}:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
+                ${game.plannedTools.map(t => `<div class="flex items-start gap-2"><span class="text-accent">◆</span><span>${t}</span></div>`).join('')}
+              </div>
+            </div>
+
+            <!-- Interactive Voting Box -->
+            <div class="mt-6 p-5 rounded-2xl bg-black/50 border border-accent/35 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="text-right">
+                <p class="text-xs text-slate-400">إجمالي أصوات القادة لفتح هذه الخرطوشة أولاً</p>
+                <p class="mono-num text-3xl font-extrabold text-accent mt-0.5">${count.toLocaleString('en-US')} <span class="text-xs font-sans text-slate-300 font-normal">صوت</span></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                <button onclick="toggleVote('game', '${game.id}', '${game.name}')" class="flex-1 sm:flex-none px-5 py-3 rounded-xl text-xs font-bold transition-all ${voted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/45' : 'btn-molten'}">
+                  ${voted ? 'تم تسجيل صوتك بنجاح ✓' : `صوّت لفتح ${game.name} ★`}
+                </button>
+                <button onclick="copyVotesSummary()" class="px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-white transition-all">
+                  نسخ ملخص التصويت
+                </button>
+              </div>
+            </div>
+
+            <!-- Quick Return to Last Beacon -->
+            <div class="mt-6 flex justify-center">
+              <button onclick="setGame('beacon')" class="px-6 py-3 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition-all">
+                <span>→</span>
+                <span>العودة السريعة إلى منارة النجاة (مفعّلة 100%)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function tiltArtifact(e, card) {
       const rect = card.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -1239,10 +1607,12 @@
     }
 
     // ---------------------------------------------------------------------
-    // 6. SPATIAL CAMERA TRANSITION, KEYBOARD & TOUCH SWIPE NAVIGATION
+    // 7. SPATIAL CAMERA TRANSITION, KEYBOARD & TOUCH SWIPE NAVIGATION
     // ---------------------------------------------------------------------
     function openFocusStage(index) {
-      state.activeIndex = index;
+      const modules = getActiveModules();
+      if (!modules.length) return;
+      state.activeIndex = Math.max(0, Math.min(index, modules.length - 1));
       state.focusOpen = true;
       document.body.classList.add('focus-mode');
       document.getElementById('focus-stage').setAttribute('aria-hidden', 'false');
@@ -1253,14 +1623,25 @@
 
     function closeFocusStage() {
       if (!state.focusOpen) return;
+      stopRallyTimer();
       state.focusOpen = false;
-      document.body.classList.remove('focus-mode');
+      state.drawerExpanded = false;
+      document.body.classList.remove('focus-mode', 'drawer-expanded');
       document.getElementById('focus-stage').setAttribute('aria-hidden', 'true');
+      playSfx('tick');
+    }
+
+    function toggleDrawerExpand() {
+      state.drawerExpanded = !state.drawerExpanded;
+      document.body.classList.toggle('drawer-expanded', state.drawerExpanded);
+      const btn = document.getElementById('drawer-expand-btn');
+      if (btn) btn.textContent = state.drawerExpanded ? 'تصغير ⤡' : 'توسيع ⤢';
       playSfx('tick');
     }
 
     function goToArtifact(index) {
       if (index === state.activeIndex) return;
+      stopRallyTimer();
       state.activeIndex = index;
       playSfx('whoosh');
       updateRailPositions();
@@ -1268,16 +1649,20 @@
     }
 
     function stepArtifact(delta) {
-      goToArtifact((state.activeIndex + delta + ARTIFACTS.length) % ARTIFACTS.length);
+      const len = getActiveModules().length;
+      if (!len) return;
+      goToArtifact((state.activeIndex + delta + len) % len);
     }
 
     function updateRailPositions() {
+      const modules = getActiveModules();
       const isDesktop = window.innerWidth >= 1024;
-      const spacing = isDesktop ? 360 : 255;
-      const activeScale = isDesktop ? 1.15 : 0.92;
+      const spacing = isDesktop ? 350 : 245;
+      const activeScale = isDesktop ? 1.15 : 0.88;
 
-      ARTIFACTS.forEach((_, i) => {
+      modules.forEach((_, i) => {
         const el = document.getElementById(`rail-item-${i}`);
+        if (!el) return;
         const diff = i - state.activeIndex;
         el.classList.remove('is-active', 'is-adjacent', 'is-hidden');
 
@@ -1286,24 +1671,24 @@
           el.style.transform = `translate3d(0px, 0px, 0) scale(${activeScale})`;
         } else if (Math.abs(diff) === 1) {
           el.classList.add('is-adjacent');
-          el.style.transform = `translate3d(${diff * -spacing}px, 14px, 0) scale(0.78)`;
+          el.style.transform = `translate3d(${diff * -spacing}px, 14px, 0) scale(0.76)`;
         } else {
           el.classList.add('is-hidden');
-          el.style.transform = `translate3d(${diff * -spacing * 1.35}px, 24px, 0) scale(0.65)`;
+          el.style.transform = `translate3d(${diff * -spacing * 1.35}px, 24px, 0) scale(0.62)`;
         }
       });
     }
 
-    // Keyboard Support: Escape, ArrowLeft, ArrowRight, 1-6
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       if (e.key === 'Escape') { closeFocusStage(); closeModal('pricing-modal'); closeModal('dossier-modal'); }
       if (state.focusOpen && e.key === 'ArrowLeft') stepArtifact(1);
       if (state.focusOpen && e.key === 'ArrowRight') stepArtifact(-1);
-      if (e.key >= '1' && e.key <= '6') openFocusStage(parseInt(e.key) - 1);
+      if (GAMES_CONFIG[state.game].status === 'live' && e.key >= '1' && e.key <= '8') {
+        openFocusStage(parseInt(e.key, 10) - 1);
+      }
     });
 
-    // Touch Swipe on Horizontal Rail
     let touchStartX = 0;
     const railViewport = document.getElementById('rail-viewport');
     railViewport.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
@@ -1313,456 +1698,947 @@
     }, { passive: true });
 
     // ---------------------------------------------------------------------
-    // 7. DEEP WORKING INTERACTIVITY FOR ALL 6 INSPECTOR DRAWERS
+    // 8. INSPECTOR DRAWER ROUTER (4 LIVE TOOLS + 4 COMING SOON VOTING)
     // ---------------------------------------------------------------------
     function renderInspector() {
-      const art = ARTIFACTS[state.activeIndex];
-      const game = GAMES[state.game];
+      const modules = getActiveModules();
+      const art = modules[state.activeIndex];
+      if (!art) return;
+
       document.getElementById('inspector-counter').textContent = art.num;
       document.getElementById('inspector-en-tag').textContent = art.en;
 
       const body = document.getElementById('inspector-body');
-      let html = `
+      const headerHtml = `
         <div class="fade-up">
-          <h2 class="font-display text-2xl font-extrabold text-white">${art.title}</h2>
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white">${art.title}</h2>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${art.status === 'live' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35' : 'bg-amber-500/15 text-amber-300 border border-amber-500/35'}">
+              ${art.status === 'live' ? 'مفعّلة 100%' : 'قريباً — صوّت لتفعيلها'}
+            </span>
+          </div>
           <p class="text-xs text-slate-400 mt-1 leading-relaxed">${art.subtitle}</p>
         </div>
       `;
 
-      // 01. AUTO CODE SNIPER
-      if (state.activeIndex === 0) {
-        html += `
-          <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between fade-up">
-            <div>
-              <p class="text-[11px] text-slate-400">المعرّف المرتبط (${game.name})</p>
-              <p class="mono-num text-sm font-bold text-white mt-0.5">#${state.uid}</p>
-            </div>
-            <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
-              <span>تفعيل تلقائي 24/7</span>
-              <input type="checkbox" ${state.autoCodes247 ? 'checked' : ''} onchange="state.autoCodes247=this.checked; playSfx('tick')" class="w-4 h-4 accent-[var(--accent)]" />
-            </label>
-          </div>
-
-          <div class="space-y-2 fade-up">
-            ${game.codes.map(code => {
-              const done = state.redeemedCodes[`${state.game}_${code}`];
-              return `
-                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between">
-                  <span class="mono-num text-xs font-bold text-white">${code}</span>
-                  <span class="text-[11px] font-semibold ${done ? 'text-emerald-400' : 'text-accent'}">${done ? 'تم الإرسال للبريد ✓' : 'نشط — جاهز'}</span>
-                </div>
-              `;
-            }).join('')}
-          </div>
-
-          <button onclick="queueCodeRedemption()" class="btn-molten w-full py-3.5 rounded-2xl text-xs sm:text-sm fade-up">
-            تفعيل الكل بالخلفية
-          </button>
-        `;
-      }
-
-      // 02. AI ACCOUNT DOCTOR
-      else if (state.activeIndex === 1) {
-        html += `
-          <div onclick="queueAiAudit()" class="p-5 rounded-2xl border border-dashed border-accent/50 bg-accent-soft/40 hover:bg-accent-soft/65 text-center cursor-pointer transition-all fade-up">
-            <p class="text-xs font-bold text-white">رفع مقطع تمرير 10 ثوانٍ (لا حاجة لـ 15 لقطة شاشة!)</p>
-            <p class="text-[11px] text-slate-400 mt-1">أغلق الدرج وتصفح باقي المنظومات — سيصلك إشعار فور اكتمال تحليل Vision AI</p>
-          </div>
-
-          <button onclick="queueAiAudit()" class="btn-molten w-full py-3 rounded-2xl text-xs sm:text-sm fade-up">
-            تشغيل فحص Vision AI بالخلفية
-          </button>
-
-          <div id="ai-report-box" class="${state.aiAuditDone ? '' : 'hidden'} space-y-3 pt-1 fade-up">
-            <div class="p-4 rounded-2xl bg-white/[0.04] border border-accent/40 flex items-center justify-between">
-              <div>
-                <p class="text-[11px] text-slate-400">مؤشر كفاءة الحساب</p>
-                <p class="text-xs font-bold text-emerald-400 mt-0.5">نخبوي — أعلى من 91% من الولاية</p>
-              </div>
-              <span class="mono-num text-2xl font-bold text-accent">94/100</span>
-            </div>
-            <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs">
-              <p class="font-bold text-rose-300 mb-1">تحذير نزيف القوة:</p>
-              <p class="text-slate-300 leading-relaxed">توزيع جوهر العتاد على الصف الثاني يقلل ضرر حشدك في SvS بنسبة 11%.</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs space-y-1">
-              <p class="font-bold text-white">أولوية الترقية (الأبطال والعتاد):</p>
-              <p class="text-slate-300">1. رفع عتاد بطل المشاة الأساسي للمستوى الأسطوري.</p>
-              <p class="text-slate-300">2. حفظ الشظايا لفعالية عجلة الأبطال القادمة.</p>
-            </div>
-            <button onclick="openModal('dossier-modal')" class="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white transition-all">
-              عرض بطاقة القائد الفاخرة ←
-            </button>
-          </div>
-        `;
-      }
-
-      // 03. ALLIANCE COMMAND OS (2-TAB MICRO-INTERFACE)
-      else if (state.activeIndex === 2) {
-        html += `
-          <div class="flex p-1 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs fade-up">
-            <button onclick="setAllianceTab('rally')" class="flex-1 py-2 rounded-lg font-bold transition-all ${state.allianceTab === 'rally' ? 'bg-accent text-[#050608]' : 'text-slate-400'}">تزامن الحشود</button>
-            <button onclick="setAllianceTab('nap')" class="flex-1 py-2 rounded-lg font-bold transition-all ${state.allianceTab === 'nap' ? 'bg-accent text-[#050608]' : 'text-slate-400'}">بطاقة الفعاليات و NAP</button>
-          </div>
-        `;
-
-        if (state.allianceTab === 'rally') {
-          html += `
-            <div class="space-y-3 fade-up">
-              <p class="text-[11px] text-slate-400">أدخل زمن المسير بالثواني لـ 3 قادة حشود لحساب ثانية الانطلاق الدقيقة:</p>
-              <div class="grid grid-cols-3 gap-2">
-                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                  <label class="text-[10px] text-slate-400 block mb-1">القائد 1 (ث)</label>
-                  <input id="r1" type="number" value="42" oninput="calcRally()" class="w-full bg-black/45 border border-white/10 rounded-lg px-2 py-1.5 text-white mono-num text-xs outline-none focus:border-accent" />
-                </div>
-                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                  <label class="text-[10px] text-slate-400 block mb-1">القائد 2 (ث)</label>
-                  <input id="r2" type="number" value="35" oninput="calcRally()" class="w-full bg-black/45 border border-white/10 rounded-lg px-2 py-1.5 text-white mono-num text-xs outline-none focus:border-accent" />
-                </div>
-                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                  <label class="text-[10px] text-slate-400 block mb-1">القائد 3 (ث)</label>
-                  <input id="r3" type="number" value="28" oninput="calcRally()" class="w-full bg-black/45 border border-white/10 rounded-lg px-2 py-1.5 text-white mono-num text-xs outline-none focus:border-accent" />
-                </div>
-              </div>
-              <div id="rally-result" class="p-3.5 rounded-2xl bg-white/[0.03] border border-accent/35 space-y-1.5 text-xs"></div>
-              <button onclick="copyRallyDispatch()" class="btn-molten w-full py-2.5 rounded-xl text-xs">نسخ أمر الانطلاق لواتساب وديسكورد</button>
-            </div>
-          `;
-        } else {
-          html += `
-            <div class="space-y-3 text-xs fade-up">
-              <div class="p-3.5 rounded-2xl bg-gradient-to-br from-white/[0.06] to-black/60 border border-accent/35 space-y-2">
-                <div class="flex justify-between items-center">
-                  <span class="font-bold text-white">جدول تحالف [${state.allianceTag}] — ولاية #${state.stateNum}</span>
-                  <span class="mono-num text-[10px] text-accent">AUTO CARD</span>
-                </div>
-                <div class="p-2 rounded-lg bg-black/40 flex justify-between"><span>الإثنين: تدريب الجنود</span><span class="text-accent">احفظ تسريعات ${game.baseWord}</span></div>
-                <div class="p-2 rounded-lg bg-black/40 flex justify-between"><span>الخميس: عجلة الأبطال</span><span class="text-emerald-400">اصرف الشظايا</span></div>
-              </div>
-
-              <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1.5 text-[11px]">
-                <p class="font-bold text-white mb-1">ميثاق NAP الدبلوماسي (5 لغات):</p>
-                <p><strong class="text-accent">AR:</strong> نلتزم بميثاق NAP لتوحيد الولاية قبل SvS.</p>
-                <p><strong class="text-emerald-400">EN:</strong> We uphold the NAP treaty to unite our State for SvS.</p>
-                <p><strong class="text-sky-300">KR:</strong> SvS를 위해 주의 단결을 위한 NAP 협정을 준수합니다.</p>
-                <p><strong class="text-amber-300">CN:</strong> 我们遵守NAP协议，共同备战SvS。</p>
-                <p><strong class="text-rose-300">TR:</strong> SvS öncesi eyalet birliği için NAP anlaşmasına uyuyoruz.</p>
-              </div>
-              <button onclick="copyNapTreaty()" class="btn-molten w-full py-2.5 rounded-xl text-xs">نسخ ميثاق NAP بـ 5 لغات</button>
-            </div>
-          `;
-        }
-      }
-
-      // 04. ANTI-ZERO VOICE GUARD
-      else if (state.activeIndex === 3) {
-        html += `
-          <div class="space-y-3 fade-up">
-            <p class="text-xs font-semibold text-slate-300">تفعيل مؤقت درع ${game.baseWord}:</p>
-            <div class="grid grid-cols-3 gap-2">
-              ${[8, 12, 24].map(h => `
-                <button onclick="activateShieldTimer(${h})" class="py-2.5 rounded-xl border text-xs font-bold transition-all ${state.shieldHours === h && state.shieldSecondsLeft > 0 ? 'border-accent bg-accent-soft text-white' : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25'}">${h} ساعات</button>
-              `).join('')}
-            </div>
-
-            <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-accent/35 flex items-center justify-between">
-              <span class="text-xs text-slate-300">الوقت المتبقي للدرع:</span>
-              <span id="shield-countdown" class="mono-num text-base font-bold text-accent">${formatCountdown(state.shieldSecondsLeft || state.shieldHours * 3600)}</span>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.08] text-[11px] text-slate-300 space-y-1.5">
-              <p class="font-bold text-white">خطوتا تجاوز الصامت (iOS / Android):</p>
-              <p>1. احفظ رقم طوارئ إيجيس الموحّد في جهات الاتصال.</p>
-              <p>2. فعّل خيار <span class="text-accent font-semibold">Emergency Bypass</span> ليرنّ حتى في وضع الصامت.</p>
-            </div>
-
-            <button onclick="triggerEmergencyCall()" class="btn-molten w-full py-3.5 rounded-2xl text-xs sm:text-sm">
-              اختبار مكالمة طوارئ الآن
-            </button>
-          </div>
-        `;
-      }
-
-      // 05. SMART TOP-UP & CASHBACK RADAR
-      else if (state.activeIndex === 4) {
-        const monthlySave = Math.round(state.sarBudget * 0.16);
-        const webCost = state.sarBudget - monthlySave;
-        const annualSave = monthlySave * 12;
-        html += `
-          <div class="space-y-3.5 fade-up">
-            <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-              <div class="flex justify-between items-baseline mb-2">
-                <span class="text-xs text-slate-400">ميزانية الشحن الشهرية</span>
-                <span class="mono-num text-xl font-bold text-white"><span id="sar-val">${state.sarBudget}</span> <span class="text-xs font-sans text-slate-400">ريال</span></span>
-              </div>
-              <input type="range" min="50" max="2000" step="50" value="${state.sarBudget}" oninput="updateSarCalc(this.value)" class="w-full" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="p-3 rounded-2xl bg-white/[0.02] border border-white/[0.08]">
-                <p class="text-[10px] text-slate-400">متجر Apple / Google</p>
-                <p class="mono-num text-lg font-bold text-slate-300 mt-1"><span id="sar-store">${state.sarBudget}</span> ر.س</p>
-              </div>
-              <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/35">
-                <p class="text-[10px] text-emerald-300">متجر الويب + كاش باك</p>
-                <p class="mono-num text-lg font-bold text-emerald-400 mt-1"><span id="sar-web">${webCost}</span> ر.س</p>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-2xl bg-accent-soft border border-accent/35 flex items-center justify-between">
-              <div>
-                <p class="text-[11px] text-slate-300">توفير قانوني شهري (~16%)</p>
-                <p class="mono-num text-lg font-bold text-accent"><span id="sar-month">${monthlySave}</span> ريال</p>
-              </div>
-              <div class="text-left">
-                <p class="text-[10px] text-slate-400">التوفير السنوي</p>
-                <p class="mono-num text-base font-bold text-white"><span id="sar-year">${annualSave.toLocaleString()}</span> ر.س</p>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      // 06. AUTO-PRESTIGE STUDIO
-      else if (state.activeIndex === 5) {
-        html += `
-          <div class="space-y-3.5 fade-up">
-            <!-- Live Metallic Crest & NFC Phygital Trophy Preview -->
-            <div class="p-4 rounded-2xl bg-gradient-to-br from-white/[0.08] via-[#090C12] to-[rgba(var(--accent-rgb),0.22)] border border-accent/50 shadow-[0_0_32px_-10px_rgba(var(--accent-rgb),0.5)] text-center">
-              <span class="mono-num text-[10px] px-2.5 py-0.5 rounded-full bg-accent-soft text-accent border border-accent/35">NFC PHYGITAL TROPHY</span>
-              <h4 class="font-display text-lg font-extrabold text-white mt-2">[<span id="p-tag">${state.allianceTag}</span>] • STATE #<span id="p-state">${state.stateNum}</span></h4>
-              <p id="p-title" class="text-xs text-accent font-semibold mt-0.5">${state.victoryTitle}</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div>
-                <label class="text-[10px] text-slate-400 block mb-1">وسم التحالف</label>
-                <input type="text" maxlength="5" value="${state.allianceTag}" oninput="updatePrestige('allianceTag', this.value)" class="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-white mono-num outline-none focus:border-accent" />
-              </div>
-              <div>
-                <label class="text-[10px] text-slate-400 block mb-1">رقم الولاية</label>
-                <input type="text" maxlength="5" value="${state.stateNum}" oninput="updatePrestige('stateNum', this.value)" class="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-white mono-num outline-none focus:border-accent" />
-              </div>
-            </div>
-            <div class="text-xs">
-              <label class="text-[10px] text-slate-400 block mb-1">عنوان الانتصار</label>
-              <input type="text" value="${state.victoryTitle}" oninput="updatePrestige('victoryTitle', this.value)" class="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-accent" />
-            </div>
-
-            <button onclick="queuePrestigeVideo()" class="btn-molten w-full py-3 rounded-2xl text-xs sm:text-sm">
-              توليد فيديو انتصار 30ث بالخلفية
-            </button>
-          </div>
-        `;
-      }
-
-      body.innerHTML = html;
-      if (state.activeIndex === 2 && state.allianceTab === 'rally') calcRally();
-    }
-
-    // ---------------------------------------------------------------------
-    // 8. REAL ASYNC WORKER QUEUE (3-4s LIVE PROGRESS + TOAST WITH ACTION)
-    // ---------------------------------------------------------------------
-    function enqueueAsyncJob(title, targetModuleIndex, onComplete) {
-      playSfx('tick');
-      const job = { id: 'j' + Date.now(), title, progress: 8, done: false };
-      state.jobs.unshift(job);
-      renderQueueUI();
-
-      const interval = setInterval(() => {
-        job.progress = Math.min(100, job.progress + Math.floor(Math.random() * 22 + 16));
-        if (job.progress >= 100) {
-          clearInterval(interval);
-          job.done = true;
-          renderQueueUI();
-          playSfx('chime');
-          if (onComplete) onComplete();
-          showToast(`اكتمل: ${title}`, 'success', () => openFocusStage(targetModuleIndex));
-        } else {
-          renderQueueUI();
-        }
-      }, 650);
-    }
-
-    function renderQueueUI() {
-      const activeJobs = state.jobs.filter(j => !j.done);
-      const pillText = document.getElementById('queue-pill-text');
-      const spinner = document.getElementById('queue-spinner');
-
-      if (activeJobs.length > 0) {
-        pillText.textContent = `${activeJobs[0].progress}% (${activeJobs.length})`;
-        spinner.className = 'w-2 h-2 rounded-full bg-accent animate-ping';
+      if (art.id === 'rally_sync') {
+        body.innerHTML = headerHtml + renderRallySyncTool();
+        updateRallyResultsDOM();
+      } else if (art.id === 'troop_calc') {
+        body.innerHTML = headerHtml + renderTroopCalcTool();
+        updateTroopCalcDOM();
+      } else if (art.id === 'event_card') {
+        body.innerHTML = headerHtml + renderEventCardTool();
+        drawEventCardCanvas();
+      } else if (art.id === 'hero_wheel') {
+        body.innerHTML = headerHtml + renderHeroWheelTool();
+        updateWheelCalcDOM();
       } else {
-        pillText.textContent = `${state.jobs.length} مكتمل`;
-        spinner.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        body.innerHTML = headerHtml + renderComingSoonModule(art);
       }
+    }
 
-      const list = document.getElementById('queue-items');
-      if (state.jobs.length === 0) return;
-      list.innerHTML = state.jobs.slice(0, 6).map(j => `
-        <div class="p-2.5 rounded-xl bg-white/[0.03] border ${j.done ? 'border-white/[0.07]' : 'border-accent/40'}">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-white font-medium truncate">${j.title}</span>
-            <span class="mono-num text-[10px] ${j.done ? 'text-emerald-400' : 'text-accent'}">${j.done ? 'مكتمل ✓' : j.progress + '%'}</span>
+    // =====================================================================
+    // TOOL 1: LIVE RALLY SYNC (DYNAMIC LEADERS + COUNTDOWN + WHATSAPP COPY)
+    // =====================================================================
+    function computeRallySchedule() {
+      const valid = state.rallyLeaders.map(l => ({
+        ...l,
+        march: Math.max(1, Number(l.march) || 1),
+        offset: Math.max(0, Number(l.offset) || 0)
+      }));
+      const impactBase = Math.max(...valid.map(l => l.march - l.offset));
+      const rows = valid.map(l => {
+        const launchAt = impactBase + l.offset - l.march;
+        const impactAt = launchAt + l.march;
+        return { ...l, launchAt, impactAt };
+      });
+      rows.sort((a, b) => a.launchAt - b.launchAt || a.offset - b.offset);
+      return { impactBase, maxImpact: Math.max(...rows.map(r => r.impactAt)), rows };
+    }
+
+    function renderRallySyncTool() {
+      return `
+        <div class="space-y-3.5 fade-up">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200">قادة الحشود (${state.rallyLeaders.length})</span>
+            <button onclick="addRallyLeader()" class="px-3 py-1.5 rounded-xl bg-accent-soft hover:bg-accent/25 border border-accent/40 text-accent text-xs font-bold transition-all">
+              + إضافة قائد حشد
+            </button>
           </div>
-          <div class="h-1 rounded-full bg-white/10 overflow-hidden">
-            <div class="h-full ${j.done ? 'bg-emerald-400' : 'bg-accent'} transition-all duration-300" style="width:${j.progress}%"></div>
+
+          <div class="space-y-2" id="rally-inputs-list">
+            ${state.rallyLeaders.map((l, idx) => `
+              <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] grid grid-cols-12 gap-2 items-end">
+                <div class="col-span-5">
+                  <label class="text-[10px] text-slate-400 block mb-1">اسم القائد</label>
+                  <input type="text" value="${escapeHtml(l.name)}" oninput="updateRallyField(${l.id}, 'name', this.value)" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="col-span-3">
+                  <label class="text-[10px] text-slate-400 block mb-1">المسير (ث)</label>
+                  <input type="number" min="1" max="3600" value="${l.march}" oninput="updateRallyField(${l.id}, 'march', this.value)" class="aegis-input w-full rounded-lg px-2 py-1.5 text-xs mono-num text-center" />
+                </div>
+                <div class="col-span-3">
+                  <label class="text-[10px] text-slate-400 block mb-1">فارق الضربة (+ث)</label>
+                  <input type="number" min="0" max="600" value="${l.offset}" oninput="updateRallyField(${l.id}, 'offset', this.value)" class="aegis-input w-full rounded-lg px-2 py-1.5 text-xs mono-num text-center" />
+                </div>
+                <div class="col-span-1 flex justify-center">
+                  <button onclick="removeRallyLeader(${l.id})" ${state.rallyLeaders.length <= 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs disabled:opacity-30" title="حذف">✕</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
+
+          <!-- Live Countdown Control Bar -->
+          <div class="p-4 rounded-2xl bg-gradient-to-l from-[rgba(var(--accent-rgb),0.14)] to-white/[0.02] border border-accent/40 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] text-slate-400 block">مؤقت الإطلاق الحي</span>
+              <span id="rally-clock-display" class="mono-num text-2xl font-extrabold text-white">جاهز (T-03s)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleRallyTimer()" id="rally-timer-btn" class="btn-molten px-4 py-2.5 rounded-xl text-xs">
+                ${state.rallyTimerRunning ? 'إيقاف ⏹' : 'بدء العدّ الحي ▶'}
+              </button>
+              <button onclick="resetRallyTimer()" class="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200">
+                إعادة
+              </button>
+            </div>
+          </div>
+
+          <!-- Calculated Launch Plan -->
+          <div id="rally-schedule-output" class="space-y-2"></div>
+
+          <button onclick="copyRallyPlan()" class="btn-molten w-full py-3 rounded-2xl text-xs sm:text-sm">
+            نسخ خطة الإطلاق للواتساب / ديسكورد
+          </button>
         </div>
-      `).join('');
+      `;
     }
 
-    function queueCodeRedemption() {
-      const game = GAMES[state.game];
-      enqueueAsyncJob(`تفعيل أكواد ${game.name}`, 0, () => {
-        game.codes.forEach(c => { state.redeemedCodes[`${state.game}_${c}`] = true; });
-        if (state.focusOpen && state.activeIndex === 0) renderInspector();
+    function addRallyLeader() {
+      const nextNum = state.rallyLeaders.length + 1;
+      state.rallyLeaders.push({
+        id: state.rallyNextId++,
+        name: `القائد ${nextNum}`,
+        march: 35,
+        offset: 0
       });
-    }
-
-    function queueAiAudit() {
-      enqueueAsyncJob('تحليل عيادة الحساب (Vision AI)', 1, () => {
-        state.aiAuditDone = true;
-        if (state.focusOpen && state.activeIndex === 1) renderInspector();
-      });
-    }
-
-    function queuePrestigeVideo() {
-      enqueueAsyncJob(`توليد فيديو انتصار [${state.allianceTag}]`, 5);
-    }
-
-    // ---------------------------------------------------------------------
-    // 9. MODULE HELPER FUNCTIONS
-    // ---------------------------------------------------------------------
-    function setAllianceTab(tab) {
       playSfx('tick');
-      state.allianceTab = tab;
       renderInspector();
     }
 
-    function calcRally() {
-      const vals = [1, 2, 3].map(n => parseInt(document.getElementById('r' + n)?.value) || 0);
-      const max = Math.max(...vals);
-      const out = document.getElementById('rally-result');
+    function removeRallyLeader(id) {
+      if (state.rallyLeaders.length <= 1) return;
+      state.rallyLeaders = state.rallyLeaders.filter(l => l.id !== id);
+      playSfx('tick');
+      renderInspector();
+    }
+
+    function updateRallyField(id, field, val) {
+      const leader = state.rallyLeaders.find(l => l.id === id);
+      if (!leader) return;
+      leader[field] = field === 'name' ? val : Math.max(field === 'march' ? 1 : 0, parseInt(val, 10) || 0);
+      updateRallyResultsDOM();
+    }
+
+    function updateRallyResultsDOM() {
+      const out = document.getElementById('rally-schedule-output');
+      const clock = document.getElementById('rally-clock-display');
+      const btn = document.getElementById('rally-timer-btn');
       if (!out) return;
-      out.innerHTML = vals.map((v, i) => {
-        const d = max - v;
-        return `<div class="flex justify-between"><span>القائد ${i + 1} (${v}ث):</span><strong class="mono-num ${d === 0 ? 'text-emerald-400' : 'text-accent'}">${d === 0 ? 'انطلق الآن (0s)' : `انطلق بعد +${d}s`}</strong></div>`;
+
+      const { impactBase, maxImpact, rows } = computeRallySchedule();
+      const t = state.rallyElapsed;
+
+      if (clock) {
+        if (!state.rallyTimerRunning && t === -3) {
+          clock.textContent = `جاهز • الاصطدام عند ${impactBase}ث`;
+          clock.className = 'mono-num text-lg font-extrabold text-white';
+        } else if (t < 0) {
+          clock.textContent = `استعد للإطلاق: ${Math.abs(t)}...`;
+          clock.className = 'mono-num text-xl font-extrabold text-amber-300';
+        } else if (t <= maxImpact) {
+          clock.textContent = `T + ${String(t).padStart(2, '0')}s / ${maxImpact}s`;
+          clock.className = 'mono-num text-2xl font-extrabold text-accent';
+        } else {
+          clock.textContent = `تم اصطدام جميع الحشود ✓`;
+          clock.className = 'mono-num text-lg font-extrabold text-emerald-400';
+        }
+      }
+      if (btn) btn.textContent = state.rallyTimerRunning ? 'إيقاف ⏹' : 'بدء العدّ الحي ▶';
+
+      out.innerHTML = rows.map((r, idx) => {
+        let badge = `<span class="mono-num text-xs font-bold ${r.launchAt === 0 ? 'text-emerald-400' : 'text-accent'}">${r.launchAt === 0 ? 'انطلق فوراً (0ث)' : `انطلق عند +${r.launchAt}ث`}</span>`;
+        let rowBg = 'bg-white/[0.03] border-white/[0.08]';
+
+        if (state.rallyTimerRunning || t > -3) {
+          const untilLaunch = r.launchAt - t;
+          const untilImpact = r.impactAt - t;
+          if (untilLaunch > 3) {
+            badge = `<span class="mono-num text-xs text-slate-300">انتظر ${untilLaunch}ث</span>`;
+          } else if (untilLaunch > 0) {
+            badge = `<span class="mono-num text-xs font-bold text-amber-300">استعد (${untilLaunch}ث)!</span>`;
+            rowBg = 'bg-amber-500/10 border-amber-500/40';
+          } else if (untilLaunch === 0) {
+            badge = `<span class="mono-num text-xs font-extrabold text-emerald-300">انطلق الآن! 🚀</span>`;
+            rowBg = 'bg-emerald-500/20 border-emerald-400';
+          } else if (untilImpact > 0) {
+            badge = `<span class="mono-num text-xs text-sky-300">في المسير (${untilImpact}ث للاصطدام)</span>`;
+          } else {
+            badge = `<span class="mono-num text-xs font-bold text-emerald-400">تم الاصطدام ✓</span>`;
+            rowBg = 'bg-emerald-500/10 border-emerald-500/30';
+          }
+        }
+
+        return `
+          <div class="p-3 rounded-xl border ${rowBg} flex items-center justify-between gap-2 transition-all">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">#${idx + 1}</span>
+                <strong class="text-xs text-white truncate">${escapeHtml(r.name || 'قائد')}</strong>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-0.5 mono-num">المسير: ${r.march}ث • فارق الضربة: +${r.offset}ث • الاصطدام: T+${r.impactAt}ث</p>
+            </div>
+            <div class="shrink-0 text-left">${badge}</div>
+          </div>
+        `;
       }).join('');
     }
 
-    function copyTextSafe(text, toastMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      playSfx('chime');
-      showToast(toastMsg, 'success');
-    }
+    function toggleRallyTimer() {
+      if (state.rallyTimerRunning) {
+        stopRallyTimer();
+        updateRallyResultsDOM();
+        return;
+      }
+      const { maxImpact, rows } = computeRallySchedule();
+      state.rallyTimerRunning = true;
+      if (state.rallyElapsed > maxImpact) state.rallyElapsed = -3;
+      state.rallyChimedIds = {};
+      playSfx('tick');
+      updateRallyResultsDOM();
 
-    function copyRallyDispatch() {
-      const txt = `⚔️ توقيت الحشود المتزامنة [${state.allianceTag}]:\n` + (document.getElementById('rally-result')?.innerText || '');
-      copyTextSafe(txt, 'تم نسخ أمر تزامن الحشود لواتساب وديسكورد!');
-    }
-
-    function copyNapTreaty() {
-      const txt = `AR: نلتزم بميثاق NAP لتوحيد الولاية #${state.stateNum}.\nEN: We uphold the NAP treaty for State #${state.stateNum}.\nKR: SvS를 위해 NAP 협정을 준수합니다.\nCN: 我们遵守NAP协议。\nTR: NAP anlaşmasına uyuyoruz.`;
-      copyTextSafe(txt, 'تم نسخ ميثاق NAP الدبلوماسي بـ 5 لغات!');
-    }
-
-    function copyDossierShare() {
-      copyTextSafe(`AEGIS COMMANDER DOSSIER | ${state.commanderName} [${state.allianceTag}] | UID #${state.uid} | Efficiency 94/100`, 'تم نسخ بطاقة القائد للمشاركة!');
-    }
-
-    function formatCountdown(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
-    function activateShieldTimer(hours) {
-      playSfx('chime');
-      state.shieldHours = hours;
-      state.shieldSecondsLeft = hours * 3600;
-      if (state.shieldTimerRef) clearInterval(state.shieldTimerRef);
-      state.shieldTimerRef = setInterval(() => {
-        if (state.shieldSecondsLeft > 0) {
-          state.shieldSecondsLeft--;
-          const el = document.getElementById('shield-countdown');
-          if (el) el.textContent = formatCountdown(state.shieldSecondsLeft);
+      state.rallyTimerRef = setInterval(() => {
+        state.rallyElapsed++;
+        rows.forEach(r => {
+          if (state.rallyElapsed === r.launchAt && !state.rallyChimedIds[r.id]) {
+            state.rallyChimedIds[r.id] = true;
+            playSfx('chime');
+          }
+        });
+        updateRallyResultsDOM();
+        if (state.rallyElapsed > maxImpact) {
+          stopRallyTimer();
+          playSfx('chime');
+          updateRallyResultsDOM();
         }
       }, 1000);
+    }
+
+    function stopRallyTimer() {
+      state.rallyTimerRunning = false;
+      if (state.rallyTimerRef) {
+        clearInterval(state.rallyTimerRef);
+        state.rallyTimerRef = null;
+      }
+    }
+
+    function resetRallyTimer() {
+      stopRallyTimer();
+      state.rallyElapsed = -3;
+      state.rallyChimedIds = {};
+      playSfx('tick');
+      updateRallyResultsDOM();
+    }
+
+    function copyRallyPlan() {
+      const { impactBase, rows } = computeRallySchedule();
+      const lines = [
+        `⚔️ خطة تزامن الحشود — منارة النجاة [${state.allianceTag}]`,
+        `⏱️ توقيت الاصطدام الأساسي: بعد ${impactBase} ثانية من أول انطلاق`,
+        '────────────────────',
+        ...rows.map((r, i) => {
+          const launchTxt = r.launchAt === 0 ? 'انطلق فوراً (0ث)' : `انطلق بعد +${r.launchAt}ث`;
+          const hitTxt = r.offset === 0 ? 'ضربة متزامنة' : `فارق +${r.offset}ث`;
+          return `${i + 1}. ${r.name} | مسير ${r.march}ث | ${launchTxt} (${hitTxt})`;
+        }),
+        '────────────────────',
+        'صُمم عبر AEGIS COMMAND'
+      ];
+      copyTextSafe(lines.join('\n'), 'تم نسخ خطة الإطلاق الجاهزة للواتساب وديسكورد!');
+    }
+
+    // =====================================================================
+    // TOOL 2: SPEEDUPS & TROOP TRAINING CALCULATOR (T1-T8)
+    // =====================================================================
+    function renderTroopCalcTool() {
+      const game = GAMES_CONFIG[state.game];
+      return `
+        <div class="space-y-3.5 fade-up">
+          <!-- Troop Class -->
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1.5">فئة الجنود</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${game.troopClasses.map(c => `
+                <button onclick="setTroopClass('${c.id}')" class="py-2 rounded-xl border text-xs font-bold transition-all ${state.troopClass === c.id ? 'bg-accent text-[#050608] border-accent' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-white/25'}">${c.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Tier T1-T8 -->
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1.5">المستوى (T1 – T8)</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${game.tiers.map(t => `
+                <button onclick="setTroopTier('${t.id}', ${t.defaultPts})" class="py-1.5 rounded-xl border mono-num text-xs font-bold transition-all ${state.troopTier === t.id ? 'bg-accent-soft border-accent text-accent' : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-white/25'}">${t.id}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Batch Size & Batch Time -->
+          <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">جنود الدفعة</label>
+                <input type="number" min="1" value="${state.batchSize}" oninput="state.batchSize=Math.max(1, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">وقت الدفعة (ساعات)</label>
+                <input type="number" min="0" value="${state.batchHours}" oninput="state.batchHours=Math.max(0, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">وقت الدفعة (دقائق)</label>
+                <input type="number" min="0" max="59" value="${state.batchMins}" oninput="state.batchMins=Math.max(0, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/[0.06]">
+              <label class="text-[10px] text-slate-400 block mb-1.5">إجمالي التسريعات المتاحة</label>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <span class="text-[10px] text-slate-500 block mb-0.5">أيام</span>
+                  <input type="number" min="0" value="${state.speedDays}" oninput="state.speedDays=Math.max(0, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-500 block mb-0.5">ساعات</span>
+                  <input type="number" min="0" value="${state.speedHours}" oninput="state.speedHours=Math.max(0, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-500 block mb-0.5">دقائق</span>
+                  <input type="number" min="0" value="${state.speedMins}" oninput="state.speedMins=Math.max(0, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/[0.06]">
+              <label class="text-[10px] text-slate-400 block mb-1">نقاط الجندي الواحد بالفعالية (اختياري)</label>
+              <input id="troop-pts-input" type="number" min="0" value="${state.pointsPerTroop}" oninput="state.pointsPerTroop=Math.max(0, parseInt(this.value,10)||0); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" placeholder="مثال: 1100" />
+            </div>
+          </div>
+
+          <!-- Instant Output -->
+          <div id="troop-calc-output" class="grid grid-cols-2 gap-2.5"></div>
+
+          <button onclick="copyTroopCalcResult()" class="btn-molten w-full py-3 rounded-2xl text-xs sm:text-sm">
+            نسخ نتيجة التدريب والتسريعات
+          </button>
+        </div>
+      `;
+    }
+
+    function setTroopClass(cls) {
+      state.troopClass = cls;
+      playSfx('tick');
       renderInspector();
-      showToast(`تم تفعيل مؤقت حماية الدرع (${hours} ساعات) بنجاح.`, 'success');
     }
 
-    function triggerEmergencyCall() {
-      document.getElementById('call-uid').textContent = `#${state.uid}`;
-      document.getElementById('call-base-word').textContent = GAMES[state.game].basePoss;
-      openModal('call-modal');
-      playSfx('ring');
-      state.callRingTimer = setInterval(() => playSfx('ring'), 1450);
+    function setTroopTier(tier, defaultPts) {
+      state.troopTier = tier;
+      state.pointsPerTroop = defaultPts;
+      playSfx('tick');
+      renderInspector();
     }
 
-    function endEmergencyCall() {
-      if (state.callRingTimer) clearInterval(state.callRingTimer);
-      closeModal('call-modal');
+    function computeTroopTraining() {
+      const batchTotalMins = (Number(state.batchHours) || 0) * 60 + (Number(state.batchMins) || 0);
+      const speedTotalMins = (Number(state.speedDays) || 0) * 1440 + (Number(state.speedHours) || 0) * 60 + (Number(state.speedMins) || 0);
+      if (batchTotalMins <= 0) {
+        return { valid: false, batches: 0, totalTroops: 0, leftoverMins: speedTotalMins, totalPoints: 0 };
+      }
+      const batches = Math.floor(speedTotalMins / batchTotalMins);
+      const totalTroops = batches * (Number(state.batchSize) || 0);
+      const leftoverMins = speedTotalMins % batchTotalMins;
+      const totalPoints = totalTroops * (Number(state.pointsPerTroop) || 0);
+      return { valid: true, batches, totalTroops, leftoverMins, totalPoints, batchTotalMins, speedTotalMins };
+    }
+
+    function formatMinutesAr(mins) {
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      const parts = [];
+      if (d > 0) parts.push(`${d} يوم`);
+      if (h > 0) parts.push(`${h} س`);
+      if (m > 0 || parts.length === 0) parts.push(`${m} د`);
+      return parts.join(' و ');
+    }
+
+    function updateTroopCalcDOM() {
+      const out = document.getElementById('troop-calc-output');
+      if (!out) return;
+      const res = computeTroopTraining();
+
+      if (!res.valid) {
+        out.innerHTML = `<div class="col-span-2 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-300 text-center">أدخل وقت تدريب الدفعة الواحدة (أكبر من 0 دقيقة).</div>`;
+        return;
+      }
+
+      out.innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+          <span class="text-[10px] text-slate-400 block">عدد الدفعات الكاملة</span>
+          <strong class="mono-num text-xl font-extrabold text-white mt-0.5 block">${res.batches.toLocaleString('en-US')}</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-accent-soft border border-accent/40">
+          <span class="text-[10px] text-slate-200 block">إجمالي الجنود (${state.troopTier})</span>
+          <strong class="mono-num text-xl font-extrabold text-accent mt-0.5 block">${res.totalTroops.toLocaleString('en-US')}</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+          <span class="text-[10px] text-slate-400 block">الوقت الفائض من التسريعات</span>
+          <strong class="text-xs font-bold text-sky-300 mt-1 block">${formatMinutesAr(res.leftoverMins)}</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/35">
+          <span class="text-[10px] text-emerald-300 block">إجمالي نقاط الفعالية</span>
+          <strong class="mono-num text-lg font-extrabold text-emerald-400 mt-0.5 block">${state.pointsPerTroop > 0 ? res.totalPoints.toLocaleString('en-US') : '—'}</strong>
+        </div>
+      `;
+    }
+
+    function copyTroopCalcResult() {
+      const res = computeTroopTraining();
+      if (!res.valid) return showToast('تأكد من إدخال وقت الدفعة أولاً.', 'info');
+      const clsLabel = GAMES_CONFIG[state.game].troopClasses.find(c => c.id === state.troopClass)?.label || '';
+      const lines = [
+        `🛡️ حاسبة التسريعات وتدريب الجنود — منارة النجاة`,
+        `الفئة: ${clsLabel} | المستوى: ${state.troopTier}`,
+        `التسريعات المتاحة: ${state.speedDays} يوم، ${state.speedHours} ساعة، ${state.speedMins} دقيقة`,
+        `────────────────────`,
+        `• عدد الدفعات: ${res.batches.toLocaleString('en-US')} دفعة`,
+        `• إجمالي الجنود: ${res.totalTroops.toLocaleString('en-US')} جندي`,
+        `• الوقت الفائض: ${formatMinutesAr(res.leftoverMins)}`,
+        state.pointsPerTroop > 0 ? `• نقاط الفعالية المتوقعة: ${res.totalPoints.toLocaleString('en-US')} نقطة` : null,
+        `────────────────────`,
+        'صُمم عبر AEGIS COMMAND'
+      ].filter(Boolean);
+      copyTextSafe(lines.join('\n'), 'تم نسخ نتيجة التدريب والتسريعات بنجاح!');
+    }
+
+    // =====================================================================
+    // TOOL 3: ARABIC EVENT SCHEDULE CARD GENERATOR (HIGH-RES PNG CANVAS)
+    // =====================================================================
+    function renderEventCardTool() {
+      const ec = state.eventCard;
+      return `
+        <div class="space-y-3.5 fade-up">
+          <!-- Meta Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">اسم التحالف</label>
+              <input type="text" value="${escapeHtml(ec.allianceName)}" oninput="updateEventCardMeta('allianceName', this.value)" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">رقم السيرفر</label>
+              <input type="text" value="${escapeHtml(ec.serverNum)}" oninput="updateEventCardMeta('serverNum', this.value)" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs mono-num" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">نطاق التاريخ</label>
+              <input type="text" value="${escapeHtml(ec.dateRange)}" oninput="updateEventCardMeta('dateRange', this.value)" class="aegis-input w-full rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <!-- Live High-Res Canvas Preview -->
+          <div class="rounded-2xl overflow-hidden border border-accent/40 bg-[#050608] shadow-[0_14px_40px_-10px_rgba(var(--accent-rgb),0.35)]">
+            <canvas id="event-card-canvas" width="1080" height="1440" class="w-full h-auto block"></canvas>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadEventCardPNG()" class="btn-molten py-3 rounded-xl text-xs">
+              تحميل البطاقة PNG بجودة عالية ⬇
+            </button>
+            <button onclick="copyEventCardText()" class="py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white transition-all">
+              نسخ الجدول كنص للواتساب
+            </button>
+          </div>
+
+          <!-- Editable Days Accordion/List -->
+          <div class="pt-2 border-t border-white/[0.08] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">تعديل فعاليات أيام الأسبوع ونصائح التحضير</span>
+              <button onclick="resetEventCardTemplate()" class="text-[11px] text-accent hover:underline">استعادة القالب الافتراضي</button>
+            </div>
+            <div class="space-y-2 max-h-64 overflow-y-auto pl-1">
+              ${ec.rows.map((row, idx) => `
+                <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-accent w-16 shrink-0">${row.day}</span>
+                    <input type="text" value="${escapeHtml(row.title)}" oninput="updateEventRow(${idx}, 'title', this.value)" class="aegis-input flex-1 rounded-lg px-2 py-1 text-xs" placeholder="اسم الفعالية" />
+                  </div>
+                  <input type="text" value="${escapeHtml(row.tip)}" oninput="updateEventRow(${idx}, 'tip', this.value)" class="aegis-input w-full rounded-lg px-2 py-1 text-[11px] text-slate-300" placeholder="نصيحة التحضير" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateEventCardMeta(field, val) {
+      state.eventCard[field] = val;
+      if (field === 'allianceName') persistDossier();
+      drawEventCardCanvas();
+    }
+
+    function updateEventRow(idx, field, val) {
+      state.eventCard.rows[idx][field] = val;
+      drawEventCardCanvas();
+    }
+
+    function resetEventCardTemplate() {
+      state.eventCard.rows = GAMES_CONFIG.beacon.defaultEvents.map(e => ({ ...e }));
+      playSfx('tick');
+      renderInspector();
+      showToast('تمت استعادة قالب فعاليات منارة النجاة الافتراضي.', 'info');
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function truncateCanvasText(ctx, text, maxWidth) {
+      const str = String(text || '');
+      if (ctx.measureText(str).width <= maxWidth) return str;
+      let out = str;
+      while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) {
+        out = out.slice(0, -1);
+      }
+      return out + '…';
+    }
+
+    async function drawEventCardCanvas() {
+      const canvasEl = document.getElementById('event-card-canvas');
+      if (!canvasEl) return;
+
+      try {
+        await document.fonts.ready;
+        await Promise.all([
+          document.fonts.load('800 42px "Cairo"'),
+          document.fonts.load('700 28px "Cairo"'),
+          document.fonts.load('500 22px "IBM Plex Sans Arabic"')
+        ]);
+      } catch (e) {}
+
+      const ctx = canvasEl.getContext('2d');
+      const W = canvasEl.width;
+      const H = canvasEl.height;
+      const ec = state.eventCard;
+      const game = GAMES_CONFIG[state.game];
+
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Deep Obsidian Luxury Background
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#07090F');
+      bgGrad.addColorStop(0.5, '#050608');
+      bgGrad.addColorStop(1, '#0C101A');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Top Molten Volumetric Spotlight
+      const spotGrad = ctx.createRadialGradient(W * 0.5, 80, 20, W * 0.5, 120, 620);
+      spotGrad.addColorStop(0, 'rgba(255, 107, 26, 0.30)');
+      spotGrad.addColorStop(0.5, 'rgba(255, 176, 103, 0.08)');
+      spotGrad.addColorStop(1, 'rgba(5, 6, 8, 0)');
+      ctx.fillStyle = spotGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. Architectural Outer Frame
+      drawRoundedRect(ctx, 34, 34, W - 68, H - 68, 36);
+      ctx.strokeStyle = 'rgba(255, 107, 26, 0.42)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      drawRoundedRect(ctx, 46, 46, W - 92, H - 92, 28);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // 4. RTL Text Settings
+      ctx.direction = 'rtl';
+      ctx.textBaseline = 'middle';
+
+      // Top Pill Badge
+      drawRoundedRect(ctx, W / 2 - 210, 74, 420, 46, 23);
+      ctx.fillStyle = 'rgba(255, 107, 26, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 107, 26, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 22px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillStyle = '#FFB067';
+      ctx.fillText(`جدول فعاليات ${game.name} الأسبوعي`, W / 2, 98);
+
+      // Alliance Name
+      ctx.font = '800 50px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(truncateCanvasText(ctx, ec.allianceName || 'تحالف إيجيس', W - 150), W / 2, 176);
+
+      // Server & Date Subtitle
+      ctx.font = '600 24px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillText(`السيرفر #${ec.serverNum || '402'}   •   ${ec.dateRange || ''}`, W / 2, 232);
+
+      // Glowing Divider Line
+      const divGrad = ctx.createLinearGradient(100, 272, W - 100, 272);
+      divGrad.addColorStop(0, 'rgba(255, 107, 26, 0)');
+      divGrad.addColorStop(0.5, 'rgba(255, 107, 26, 0.85)');
+      divGrad.addColorStop(1, 'rgba(255, 107, 26, 0)');
+      ctx.strokeStyle = divGrad;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(100, 272);
+      ctx.lineTo(W - 100, 272);
+      ctx.stroke();
+
+      // 5. Seven Day Event Rows (RTL Aligned)
+      const startY = 304;
+      const rowH = 136;
+      const rowGap = 14;
+      const rowX = 76;
+      const rowW = W - 152;
+
+      ec.rows.forEach((row, idx) => {
+        const y = startY + idx * (rowH + rowGap);
+
+        // Card background
+        drawRoundedRect(ctx, rowX, y, rowW, rowH, 22);
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(255, 255, 255, 0.045)' : 'rgba(255, 255, 255, 0.028)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Right-side Day Badge (RTL start)
+        const badgeW = 166;
+        const badgeH = 54;
+        const badgeX = rowX + rowW - badgeW - 22;
+        const badgeY = y + (rowH - badgeH) / 2;
+
+        drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
+        const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
+        badgeGrad.addColorStop(0, '#FF6B1A');
+        badgeGrad.addColorStop(1, '#FFB067');
+        ctx.fillStyle = badgeGrad;
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.font = '800 25px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+        ctx.fillStyle = '#050608';
+        ctx.fillText(row.day, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1);
+
+        // Event Title & Preparation Tip (Right-aligned inside RTL canvas)
+        const textRightX = badgeX - 28;
+        const maxTextW = rowW - badgeW - 76;
+
+        ctx.textAlign = 'right';
+        ctx.font = '800 29px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(truncateCanvasText(ctx, row.title, maxTextW), textRightX, y + 46);
+
+        ctx.font = '500 21px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+        ctx.fillStyle = '#FFB067';
+        ctx.fillText(truncateCanvasText(ctx, `نصيحة التحضير: ${row.tip}`, maxTextW), textRightX, y + 92);
+      });
+
+      // 6. Elegant Footer Signature
+      ctx.textAlign = 'center';
+      ctx.font = '600 21px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+      ctx.fillStyle = 'rgba(244, 246, 250, 0.58)';
+      ctx.fillText('صُمم عبر AEGIS COMMAND', W / 2, H - 64);
+
+      ctx.restore();
+    }
+
+    async function downloadEventCardPNG() {
+      await drawEventCardCanvas();
+      const canvasEl = document.getElementById('event-card-canvas');
+      if (!canvasEl) return;
+      const safeServer = (state.eventCard.serverNum || '402').replace(/[^a-zA-Z0-9_-]/g, '');
+      const link = document.createElement('a');
+      link.download = `aegis-events-S${safeServer}.png`;
+      link.href = canvasEl.toDataURL('image/png', 1.0);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       playSfx('chime');
-      showToast('تم تأكيد الاستيقاظ وإيقاف مكالمة الطوارئ.', 'success');
+      showToast('تم تحميل بطاقة الفعاليات PNG بجودة عالية (1080×1440)!', 'success');
     }
 
-    function updateSarCalc(val) {
-      state.sarBudget = parseInt(val);
-      const mSave = Math.round(state.sarBudget * 0.16);
-      document.getElementById('sar-val').textContent = state.sarBudget;
-      document.getElementById('sar-store').textContent = state.sarBudget;
-      document.getElementById('sar-web').textContent = state.sarBudget - mSave;
-      document.getElementById('sar-month').textContent = mSave;
-      document.getElementById('sar-year').textContent = (mSave * 12).toLocaleString();
+    function copyEventCardText() {
+      const ec = state.eventCard;
+      const lines = [
+        `📅 جدول فعاليات منارة النجاة — ${ec.allianceName} (سيرفر #${ec.serverNum})`,
+        `🗓️ ${ec.dateRange}`,
+        '────────────────────',
+        ...ec.rows.map(r => `• ${r.day}: ${r.title}\n  ↳ نصيحة: ${r.tip}`),
+        '────────────────────',
+        'صُمم عبر AEGIS COMMAND'
+      ];
+      copyTextSafe(lines.join('\n'), 'تم نسخ جدول الفعاليات كنص جاهز للواتساب!');
     }
 
-    function updatePrestige(field, val) {
-      state[field] = val || '—';
-      persistDossier();
-      syncDossierUI();
-      const map = { allianceTag: 'p-tag', stateNum: 'p-state', victoryTitle: 'p-title' };
-      const el = document.getElementById(map[field]);
-      if (el) el.textContent = state[field];
+    // =====================================================================
+    // TOOL 4: HERO WHEEL & GENERATIONS PLANNER (G1-G3)
+    // =====================================================================
+    function renderHeroWheelTool() {
+      const heroes = GAMES_CONFIG[state.game].heroes;
+      const filtered = state.heroGenFilter === 'ALL'
+        ? heroes
+        : heroes.filter(h => h.gen === state.heroGenFilter);
+
+      return `
+        <div class="space-y-4 fade-up">
+          <!-- Wheel Gems Calculator -->
+          <div class="p-4 rounded-2xl bg-white/[0.03] border border-accent/35 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">حاسبة جواهر عجلة الأبطال</span>
+              <span class="mono-num text-[10px] text-accent">G1 – G3 WHEEL</span>
+            </div>
+
+            <!-- Target Spins Presets -->
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1.5">عدد اللفات المستهدف</label>
+              <div class="grid grid-cols-4 gap-1.5">
+                ${[35, 70, 120].map(sp => `
+                  <button onclick="setWheelSpins(${sp})" class="py-1.5 rounded-xl border mono-num text-xs font-bold transition-all ${state.wheelTargetSpins === sp ? 'bg-accent text-[#050608] border-accent' : 'bg-white/[0.03] border-white/10 text-slate-300'}">${sp} لفة</button>
+                `).join('')}
+                <input id="wheel-spins-input" type="number" min="1" max="500" value="${state.wheelTargetSpins}" oninput="state.wheelTargetSpins=Math.max(1, parseInt(this.value,10)||1); updateWheelCalcDOM()" class="aegis-input rounded-xl px-2 py-1.5 text-xs mono-num text-center" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">تكلفة اللفة</label>
+                <input type="number" min="100" step="50" value="${state.wheelSpinCost}" oninput="state.wheelSpinCost=Math.max(0, parseInt(this.value,10)||0); updateWheelCalcDOM()" class="aegis-input w-full rounded-lg px-2 py-1.5 text-xs mono-num" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">جواهرك الحالية</label>
+                <input type="number" min="0" step="1000" value="${state.wheelCurrentGems}" oninput="state.wheelCurrentGems=Math.max(0, parseInt(this.value,10)||0); updateWheelCalcDOM()" class="aegis-input w-full rounded-lg px-2 py-1.5 text-xs mono-num" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-1">شظايا ذهبية (اختياري)</label>
+                <input type="number" min="0" value="${state.wheelGoldShards}" oninput="state.wheelGoldShards=Math.max(0, parseInt(this.value,10)||0); updateWheelCalcDOM()" class="aegis-input w-full rounded-lg px-2 py-1.5 text-xs mono-num" />
+              </div>
+            </div>
+
+            <div id="wheel-calc-output" class="space-y-2.5 pt-1"></div>
+
+            <button onclick="copyWheelPlan()" class="btn-molten w-full py-2.5 rounded-xl text-xs">
+              نسخ خطة عجلة الأبطال
+            </button>
+          </div>
+
+          <!-- Heroes by Generation (G1-G3) -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-200">دليل أبطال منارة النجاة (G1–G3)</span>
+              <div class="flex items-center gap-1">
+                ${['ALL', 'G1', 'G2', 'G3'].map(g => `
+                  <button onclick="setHeroGenFilter('${g}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${state.heroGenFilter === g ? 'bg-accent text-[#050608]' : 'bg-white/[0.04] text-slate-400 hover:text-white'}">${g === 'ALL' ? 'الكل' : g}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${filtered.map(h => `
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <strong class="text-xs text-white">${h.name}</strong>
+                      <span class="mono-num text-[10px] text-slate-400">${h.en}</span>
+                      <span class="mono-num text-[10px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-accent/35 font-bold">${h.gen}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">${h.role} • ${h.source}</p>
+                    <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${h.note}</p>
+                  </div>
+                  <span class="mono-num text-xs font-extrabold px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shrink-0">${h.tier}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setHeroGenFilter(gen) {
+      state.heroGenFilter = gen;
+      playSfx('tick');
+      renderInspector();
+    }
+
+    function setWheelSpins(sp) {
+      state.wheelTargetSpins = sp;
+      playSfx('tick');
+      renderInspector();
+    }
+
+    function computeHeroWheel() {
+      const requiredGems = state.wheelTargetSpins * state.wheelSpinCost;
+      const diff = state.wheelCurrentGems - requiredGems;
+      // Approximate expected shards from wheel spins (~0.85/spin) + milestone chests
+      let chestBonus = 0;
+      if (state.wheelTargetSpins >= 120) chestBonus = 115;
+      else if (state.wheelTargetSpins >= 70) chestBonus = 60;
+      else if (state.wheelTargetSpins >= 35) chestBonus = 25;
+      else if (state.wheelTargetSpins >= 10) chestBonus = 5;
+      const estWheelShards = Math.round(state.wheelTargetSpins * 0.72) + chestBonus;
+      const totalShards = estWheelShards + (Number(state.wheelGoldShards) || 0);
+
+      let recTitle, recText, recClass;
+      if (diff >= 0) {
+        recTitle = 'توصية: اصرف وأغلق العجلة ✅';
+        recText = `جواهرك كافية بالكامل لإغلاق ${state.wheelTargetSpins} لفة مع فائض ${diff.toLocaleString('en-US')} جوهرة.`;
+        recClass = 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300';
+      } else if (state.wheelCurrentGems >= requiredGems * 0.75) {
+        recTitle = 'توصية: قريب من الهدف ⚠️';
+        recText = `ينقصك ${Math.abs(diff).toLocaleString('en-US')} جوهرة فقط. يمكنك جمعها من فعاليات الأسبوع أو الاكتفاء بالعتبة السابقة (70 أو 35 لفة).`;
+        recClass = 'bg-amber-500/10 border-amber-500/35 text-amber-300';
+      } else {
+        recTitle = 'توصية: ادّخر للعجلة القادمة 🛡️';
+        recText = `ينقصك ${Math.abs(diff).toLocaleString('en-US')} جوهرة. الأفضل عدم الصرف العشوائي والادخار لإغلاق عتبة الصناديق كاملة.`;
+        recClass = 'bg-rose-500/10 border-rose-500/35 text-rose-300';
+      }
+
+      return { requiredGems, diff, estWheelShards, totalShards, recTitle, recText, recClass };
+    }
+
+    function updateWheelCalcDOM() {
+      const out = document.getElementById('wheel-calc-output');
+      if (!out) return;
+      const res = computeHeroWheel();
+
+      out.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-xl bg-black/40 border border-white/[0.08]">
+            <span class="text-[10px] text-slate-400 block">الجواهر المطلوبة</span>
+            <strong class="mono-num text-base font-extrabold text-white">${res.requiredGems.toLocaleString('en-US')}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-black/40 border border-white/[0.08]">
+            <span class="text-[10px] text-slate-400 block">${res.diff >= 0 ? 'الفائض المتبقي' : 'الجواهر المتبقية للهدف'}</span>
+            <strong class="mono-num text-base font-extrabold ${res.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${res.diff >= 0 ? '+' : '-'}${Math.abs(res.diff).toLocaleString('en-US')}</strong>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.08] flex items-center justify-between text-xs">
+          <span class="text-slate-300">إجمالي الشظايا التقديري (عجلة + ذهبية):</span>
+          <strong class="mono-num text-accent font-extrabold">~${res.totalShards} شظية</strong>
+        </div>
+
+        <div class="p-3.5 rounded-xl border ${res.recClass} text-xs space-y-1">
+          <p class="font-bold">${res.recTitle}</p>
+          <p class="text-slate-200 leading-relaxed text-[11px]">${res.recText}</p>
+        </div>
+      `;
+    }
+
+    function copyWheelPlan() {
+      const res = computeHeroWheel();
+      const lines = [
+        `🎡 خطة عجلة الأبطال — منارة النجاة`,
+        `• الهدف: ${state.wheelTargetSpins} لفة (تكلفة اللفة: ${state.wheelSpinCost.toLocaleString('en-US')} جوهرة)`,
+        `• المطلوب: ${res.requiredGems.toLocaleString('en-US')} جوهرة | المتاح: ${state.wheelCurrentGems.toLocaleString('en-US')} جوهرة`,
+        `• ${res.diff >= 0 ? 'الفائض' : 'العجز'}: ${Math.abs(res.diff).toLocaleString('en-US')} جوهرة`,
+        `• الشظايا التقديرية الكلية: ~${res.totalShards} شظية`,
+        `• ${res.recTitle}`,
+        'صُمم عبر AEGIS COMMAND'
+      ];
+      copyTextSafe(lines.join('\n'), 'تم نسخ خطة عجلة الأبطال بنجاح!');
+    }
+
+    // =====================================================================
+    // COMING SOON HEAVY BACKEND MODULE DRAWER (PERSISTENT VOTING)
+    // =====================================================================
+    function renderComingSoonModule(art) {
+      const voted = hasVoted('module', art.id);
+      const count = getVoteCount('module', art.id, art.baseVotes);
+      return `
+        <div class="space-y-4 fade-up">
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-xs space-y-1.5">
+            <p class="font-bold text-amber-300">قريباً — منظومة خلفية سحابية ثقيلة</p>
+            <p class="text-slate-200 leading-relaxed">${art.etaNote}</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-center space-y-3">
+            <span class="text-xs text-slate-400 block">عدد القادة المصوّتين لتفعيل هذه المنظومة أولاً</span>
+            <p class="mono-num text-4xl font-extrabold text-accent">${count.toLocaleString('en-US')}</p>
+            <button onclick="toggleVote('module', '${art.id}', '${art.title}')" class="w-full py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition-all ${voted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/45' : 'btn-molten'}">
+              ${voted ? 'تم حفظ صوتك لهذه المنظومة ✓ (اضغط للإلغاء)' : 'صوّت لتفعيل هذه المنظومة أولاً ★'}
+            </button>
+          </div>
+
+          <button onclick="copyVotesSummary()" class="w-full py-3 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white transition-all">
+            نسخ ملخص جميع تصويتاتي لإرساله للمطور
+          </button>
+        </div>
+      `;
     }
 
     // ---------------------------------------------------------------------
-    // 10. TOP BAR CONTROLS, UID SCAN, PRICING TOGGLE & TOASTS
+    // 9. TOP BAR CONTROLS, GAME CARTRIDGE SWITCHING, COPY & TOASTS
     // ---------------------------------------------------------------------
     function setGame(gameKey) {
+      if (!GAMES_CONFIG[gameKey]) return;
+      if (state.focusOpen) closeFocusStage();
       state.game = gameKey;
+      const g = GAMES_CONFIG[gameKey];
+
       document.body.setAttribute('data-game', gameKey);
       document.getElementById('mobile-game-select').value = gameKey;
-      document.getElementById('footer-game-tag').textContent = GAMES[gameKey].tag;
+      document.getElementById('footer-game-tag').textContent = g.tag;
       playSfx('tick');
 
       document.querySelectorAll('.game-pill').forEach(btn => {
         const active = btn.getAttribute('data-game-pill') === gameKey;
         btn.className = active
-          ? 'game-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-accent text-[#050608] shadow-[0_0_18px_-4px_rgba(var(--accent-rgb),0.8)] transition-all'
-          : 'game-pill px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all';
+          ? 'game-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-accent text-[#050608] shadow-[0_0_18px_-4px_rgba(var(--accent-rgb),0.8)] transition-all flex items-center gap-1.5'
+          : 'game-pill px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1.5';
       });
 
       syncDossierUI();
-      if (state.focusOpen) renderInspector();
+      renderCurrentGameStage();
     }
 
     function syncDossierUI() {
-      const g = GAMES[state.game];
+      const g = GAMES_CONFIG[state.game];
       document.getElementById('header-uid').textContent = `#${state.uid}`;
       document.getElementById('strip-alliance').textContent = `[${state.allianceTag}] • #${state.stateNum}`;
-      document.getElementById('strip-citadel').textContent = `${g.baseWord} Lv.30`;
+      document.getElementById('strip-citadel').textContent = `${g.terminology.base} Lv.30`;
       document.getElementById('card-game-name').textContent = g.name;
-      document.getElementById('card-alliance-state').textContent = `[${state.allianceTag}] • STATE #${state.stateNum}`;
+      document.getElementById('card-alliance-state').textContent = `[${state.allianceTag}] • #${state.stateNum}`;
       document.getElementById('card-uid').textContent = `#${state.uid}`;
-      document.getElementById('card-base-label').textContent = g.baseWord;
+      document.getElementById('card-base-label').textContent = g.terminology.base;
     }
 
     function cycleBlurMode() {
@@ -1778,32 +2654,55 @@
       document.getElementById('uid-popover').classList.toggle('hidden');
     }
 
-    function fillDemoUid() {
-      playSfx('tick');
-      document.getElementById('uid-input').value = '84920144';
-    }
-
     function connectUidWithScan() {
-      const clean = document.getElementById('uid-input').value.trim().replace(/^#/, '') || '84920144';
+      const cleanUid = document.getElementById('uid-input').value.trim().replace(/^#/, '') || '84920144';
+      const cleanTag = document.getElementById('alliance-input').value.trim() || 'KSA';
+      const cleanSrv = document.getElementById('server-input').value.trim().replace(/^#/, '') || '402';
       const bar = document.getElementById('uid-scan-bar');
       bar.classList.remove('hidden');
       playSfx('whoosh');
 
       setTimeout(() => {
         bar.classList.add('hidden');
-        state.uid = clean;
+        state.uid = cleanUid;
+        state.allianceTag = cleanTag;
+        state.stateNum = cleanSrv;
+        state.eventCard.serverNum = cleanSrv;
         persistDossier();
         syncDossierUI();
         document.getElementById('uid-popover').classList.add('hidden');
         playSfx('chime');
-        showToast(`تم ربط المعرّف #${state.uid} وتحديث ملف القائد بنجاح!`, 'success');
+        showToast(`تم حفظ بيانات القائد #${state.uid} [${state.allianceTag}] بنجاح!`, 'success');
         if (state.focusOpen) renderInspector();
-      }, 1100);
+      }, 650);
     }
 
-    function toggleQueueDrawer() {
-      playSfx('tick');
-      document.getElementById('queue-drawer').classList.toggle('hidden');
+    function copyTextSafe(text, toastMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          playSfx('chime');
+          showToast(toastMsg, 'success');
+        }).catch(() => fallbackCopy(text, toastMsg));
+      } else {
+        fallbackCopy(text, toastMsg);
+      }
+    }
+
+    function fallbackCopy(text, toastMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      playSfx('chime');
+      showToast(toastMsg, 'success');
+    }
+
+    function copyDossierShare() {
+      copyTextSafe(`AEGIS COMMAND OS V4 | ${state.commanderName} [${state.allianceTag}] | Server #${state.stateNum} | UID #${state.uid}`, 'تم نسخ بطاقة القائد للمشاركة!');
     }
 
     function setBilling(mode) {
@@ -1824,6 +2723,7 @@
     function openModal(id) {
       playSfx('tick');
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.remove('hidden');
       el.classList.add('flex');
     }
@@ -1836,36 +2736,31 @@
     function selectPlan(name) {
       playSfx('chime');
       closeModal('pricing-modal');
-      showToast(`تم اختيار "${name}" — جاهز للدفع عبر Apple Pay أو مدى.`, 'success');
+      showToast(`تم تسجيل اهتمامك بـ "${name}" — سيتم إشعارك فور فتح المنظومات السحابية.`, 'success');
     }
 
-    function showToast(msg, type = 'info', actionFn = null) {
+    function showToast(msg, type = 'info') {
       const stack = document.getElementById('toast-stack');
       const t = document.createElement('div');
       const border = type === 'success' ? 'border-emerald-500/45' : 'border-accent/45';
       t.className = `pointer-events-auto glass-modal ${border} rounded-2xl px-4 py-3 text-xs text-white shadow-2xl fade-up flex items-center justify-between gap-3`;
-      t.innerHTML = `<span>${msg}</span>`;
-      if (actionFn) {
-        const btn = document.createElement('button');
-        btn.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-accent text-[#050608] font-bold text-[11px]';
-        btn.textContent = 'عرض التقرير';
-        btn.onclick = () => { actionFn(); t.remove(); };
-        t.appendChild(btn);
-      }
+      t.textContent = msg;
       stack.appendChild(t);
-      setTimeout(() => t.remove(), 4600);
+      setTimeout(() => t.remove(), 4200);
     }
 
     // ---------------------------------------------------------------------
-    // 11. INITIALIZATION
+    // 10. INITIALIZATION
     // ---------------------------------------------------------------------
-    window.onload = function () {
-      resizeCanvas();
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeEmberCanvas();
       animateEmbers();
-      renderGalleryAndRail();
       document.getElementById('uid-input').value = state.uid;
+      document.getElementById('alliance-input').value = state.allianceTag;
+      document.getElementById('server-input').value = state.stateNum;
+      updateVotesPill();
       setGame('beacon');
-    };
+    });
   </script>
 </body>
 </html>
