@@ -1,6 +1,5 @@
 /* =====================================================================
-   AEGIS COMMAND OS V10 — REAL-TIME 3D VISTA ENGINE (js/data.js)
-   25 Documented Heroes Encyclopedia • Verified Seasonal Table • Shards
+   AEGIS COMMAND OS V8 — DATA & GAME CARTRIDGES (js/data.js)
    ===================================================================== */
 'use strict';
 
@@ -21,422 +20,53 @@ window.AEGIS_DATA = (() => {
 
   const TROOP_EVENT_PRESETS = [
     { id: 'seasonal', title: 'الفعاليات الموسمية', badge: 'موثّق ✓', verified: true },
-    { id: 'kots', title: 'ملك البحار', badge: 'أدخل من لعبتك', verified: false },
-    { id: 'vs', title: 'مبارزة التحالف (VS)', badge: 'أدخل من لعبتك', verified: false },
-    { id: 'custom', title: 'فعالية مخصصة', badge: 'مخصص', verified: false }
+    { id: 'kots', title: 'ملك البحار', badge: 'King of the Seas', verified: false },
+    { id: 'vs', title: 'مبارزة التحالف (VS)', badge: 'Alliance Duel', verified: false },
+    { id: 'custom', title: 'فعالية مخصصة', badge: 'Custom', verified: false }
   ];
 
-  // Star progression: 1,065 shards after unlock (+10 to unlock = 1,075 total for 5★ / Star 30)
+  // Star progression (0★ -> 5★ = 1,065 shards)
   const STAR_STEPS = [
-    { star: 0, label: '0★ (مغلق — قبل الفتح)', cumShards: 0, afterUnlock: 0 },
-    { star: 1, label: '1★ (فتح + نجمة 1)', cumShards: 20, afterUnlock: 10 },
-    { star: 2, label: '2★ (12 نجمة)', cumShards: 60, afterUnlock: 50 },
-    { star: 3, label: '3★ (18 نجمة)', cumShards: 175, afterUnlock: 165 },
-    { star: 4, label: '4★ (24 نجمة)', cumShards: 475, afterUnlock: 465 },
-    { star: 5, label: '5★ ماكس (نجمة 30)', cumShards: 1075, afterUnlock: 1065 }
+    { star: 0, label: '0★ (غير مفتوح)', cumShards: 0 },
+    { star: 1, label: '1★', cumShards: 10 },
+    { star: 2, label: '2★', cumShards: 50 },
+    { star: 3, label: '3★', cumShards: 165 },
+    { star: 4, label: '4★', cumShards: 465 },
+    { star: 5, label: '5★ (ماكس)', cumShards: 1065 }
   ];
 
-  const FACTION_BONUS_NOTE = 'تذكير بونص الفصيل: وضع 3 أبطال أو أكثر من نفس الفصيل (مدرّع / رامي / فارس) يمنح تعزيز فصيل يصل حتى +35%!';
-
-  // Complete Documented 25 Heroes Encyclopedia (G1–G4 Legendary + 8 Epic + 4 Rare)
-  const HEROES_25 = [
-    // --- G1 (4 Legendary) ---
-    {
-      id: 'noah', name: 'نوح', en: 'Noah', gen: 'G1', rarity: 'أسطوري',
-      faction: 'shielder', factionLabel: 'مدرّع', rankInGen: '#1 في G1',
-      joinerTier: 'S', categories: ['support_sa', 'rally_lead'],
-      shortBadge: 'قائد + دعم S (+25%)',
-      skills: 'مهارة Lead from Front تمنح +5% إلى +25% ضرر مضمون للجميع.',
-      whereUsed: 'أولوية G1 الأولى: قائد حشد ممتاز + أفضل بطل دعم في الخانة الأولى طوال اللعبة.',
-      joinerWarning: 'ممتاز في الخانة الأولى للدعم الهجومي (S-Tier +25% ضرر مضمون).',
-      shardPriority: 'أولوية قصوى في G1 — استثمر فيه بثقة لأنه يخدمك طوال عمر المقاطعة.'
-    },
-    {
-      id: 'dylan', name: 'ديلان', en: 'Dylan', gen: 'G1', rarity: 'أسطوري',
-      faction: 'shielder', factionLabel: 'مدرّع', rankInGen: '#2 في G1',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'تشكيلة فقط (40% تقليل ضرر)',
-      skills: 'احتمال 40% لتقليل الضرر المتلقى بنسبة 50% (مهارة احتمالية).',
-      whereUsed: 'تشكيلة أساسية / ساحة ومسيرات G1 فقط.',
-      joinerWarning: 'تحذير الخانة الأولى: لا تضعه في أول خانة دعم! مهارته لا تُحسب كدعم في الحشود.',
-      shardPriority: 'أولوية ثانية في G1 بعد نوح، ولا تستنزف شظاياك فيه مع اقتراب G2.'
-    },
-    {
-      id: 'jessica', name: 'جيسكا', en: 'Jessica', gen: 'G1', rarity: 'أسطوري',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: '#3 في G1',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'تشكيلة فقط (40% تقليل ضرر)',
-      skills: 'احتمال 40% لتقليل الضرر المتلقى بنسبة 50%.',
-      whereUsed: 'تشكيلة فرسان ومواجهات فردية في G1 فقط.',
-      joinerWarning: 'تحذير الخانة الأولى: لا تُحسب كدعم في الحشود (C-Tier).',
-      shardPriority: 'أولوية منخفضة مقارنة بنوح — ادّخر شظاياك لجيل G2.'
-    },
-    {
-      id: 'karina', name: 'كارينا', en: 'Karina', gen: 'G1', rarity: 'أسطوري',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: 'رامي / بناء',
-      joinerTier: 'B', categories: ['shelter'],
-      shortBadge: 'دعم دفاعي B + سرعة بناء ★6',
-      skills: 'دفاع +10% وصحة +15% + سرعة بناء إضافية عند الوصول لنجمة 6.',
-      whereUsed: 'دعم دفاعي وحامية (B-Tier) + تعزيز سرعة البناء في المأوى.',
-      joinerWarning: 'دعم دفاعي وبقاء فقط (لا تزيد الضرر الهجومي) + تحذير عروض يومية: لا تنفق ميزانيتك على عروضها اليومية قبل مراجعة G2/G3.',
-      shardPriority: 'كافية عند نجمة 6 لسرعة البناء؛ تجنّب إنفاق الشظايا العامة أو العروض اليومية عليها.'
-    },
-
-    // --- G2 (3 Legendary — Oasis Shop around Day 48) ---
-    {
-      id: 'colin', name: 'كولين', en: 'Colin', gen: 'G2', rarity: 'أسطوري',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: '#1 في G2',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'قائد حشد خارق (ليس للدعم!)',
-      skills: 'قائد حشد خارق + احتمال 40% لمنح +50% ضرر مضاعف.',
-      whereUsed: 'قائد الحشد الرئيسي في G2 (متوافر في متجر الواحة حول اليوم 48).',
-      joinerWarning: 'تحذير حاسم: ليس للدعم نهائياً! لا تضع كولين في الخانة الأولى لدعم حشد غيرك.',
-      shardPriority: 'أولوية G2 الأولى (#1) — خطّط لعملات متجر الواحة حول اليوم 48.'
-    },
-    {
-      id: 'zoe', name: 'زوي', en: 'Zoe', gen: 'G2', rarity: 'أسطوري',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: '#2 في G2',
-      joinerTier: 'A', categories: ['support_sa', 'rally_lead'],
-      shortBadge: 'دعم A (+15% هجوم / +10% دفاع)',
-      skills: '+15% هجوم و+10% دفاع مضمون (ثابت بدون عشوائية).',
-      whereUsed: 'قائدة فرسان G2 + خيار دعم A-Tier متوازن ومضمون عند عدم توفر S-Tier.',
-      joinerWarning: 'مسموحة وممتازة في الخانة الأولى للدعم (A-Tier مضمون).',
-      shardPriority: 'أولوية G2 الثانية بعد كولين (متجر الواحة حول اليوم 48).'
-    },
-    {
-      id: 'warren', name: 'وارن', en: 'Warren', gen: 'G2', rarity: 'أسطوري',
-      faction: 'shielder', factionLabel: 'مدرّع', rankInGen: '#3 في G2',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'تشكيلة مدرّعين (20% ضرر مستمر)',
-      skills: 'احتمال 20% لإلحاق ضرر مستمر بالعدو.',
-      whereUsed: 'صف أمامي للمدرّعين في G2 فقط.',
-      joinerWarning: 'تحذير الخانة الأولى: ليس للدعم (C-Tier).',
-      shardPriority: 'أولوية ثالثة في G2 — ركّز على كولين ثم زوي أولاً.'
-    },
-
-    // --- G3 (3 Legendary) ---
-    {
-      id: 'kaito', name: 'كايتو', en: 'Kaito', gen: 'G3', rarity: 'أسطوري',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: '#1 في G3',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'قائد حشد خارق (50% ← +50% ضرر)',
-      skills: 'قائد حشد خارق باحتمال 50% لزيادة الضرر +50%.',
-      whereUsed: 'أقوى قائد حشد هجومي في G3.',
-      joinerWarning: 'تحذير حاسم: ليس للدعم نهائياً! لا تضعه في الخانة الأولى عند الانضمام لحشد.',
-      shardPriority: 'أولوية G3 الأولى (#1) — احفظ الجواهر والشظايا له.'
-    },
-    {
-      id: 'marcello', name: 'مارسيلو', en: 'Marcello', gen: 'G3', rarity: 'أسطوري',
-      faction: 'shielder', factionLabel: 'مدرّع', rankInGen: '#2 في G3',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'صف أمامي (-20% هجوم العدو)',
-      skills: 'يخفض هجوم العدو بنسبة -20% لتعزيز صمود الصف الأمامي.',
-      whereUsed: 'قائد حامية وصف أمامي مدرّع في G3.',
-      joinerWarning: 'تحذير الخانة الأولى: ليس للدعم في الحشود (C-Tier).',
-      shardPriority: 'أولوية G3 الثانية (#2) بعد كايتو.'
-    },
-    {
-      id: 'daisy', name: 'ديزي', en: 'Daisy', gen: 'G3', rarity: 'أسطوري',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: '#3 في G3',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'احتمال 20% فقط (تحذير عروض)',
-      skills: 'نسبة تفعيل احتمالية 20% فقط — غير مستقرة مقارنة ببدائلها.',
-      whereUsed: 'استخدام ثانوي فقط لمن يملك شظاياها مجاناً.',
-      joinerWarning: 'ليس للدعم (C-Tier) + تحذير عروض يومية: لا تشترِ عروضها اليومية ووجّه ميزانيتك لكايتو/مارسيلو أو G4.',
-      shardPriority: 'أولوية منخفضة جداً — لا تنفق الشظايا العامة عليها.'
-    },
-
-    // --- G4 (3 Legendary) ---
-    {
-      id: 'adrian', name: 'أدريان', en: 'Adrian', gen: 'G4', rarity: 'أسطوري',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: 'G4 دعم S',
-      joinerTier: 'S', categories: ['support_sa', 'rally_lead'],
-      shortBadge: 'دعم S مضمون (+25%)',
-      skills: 'تعزيز مضمون +25% ضرر/هجوم في القتال والدعم.',
-      whereUsed: 'قائد فرسان G4 + بطل أساسي في الخانة الأولى للدعم (S-Tier).',
-      joinerWarning: 'من نخبة الخانة الأولى للدعم الهجومي (S-Tier مضمون +25%).',
-      shardPriority: 'أولوية عالية في G4 بفضل الجمع بين قوة الجيل ودعم S-Tier.'
-    },
-    {
-      id: 'chloe', name: 'كلوي', en: 'Chloe', gen: 'G4', rarity: 'أسطوري',
-      faction: 'shielder', factionLabel: 'مدرّع', rankInGen: 'G4 مدرّع',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'قائدة صمود G4 (ليست للدعم)',
-      skills: 'صف أمامي مدرّع متقدم لعصر اللومن L1–L5.',
-      whereUsed: 'قائدة حشد/حامية مدرّعة في G4.',
-      joinerWarning: 'تحذير الخانة الأولى: لا تُحسب كدعم (C-Tier).',
-      shardPriority: 'خيار ممتاز لمدرّعي G4 بعد تأمين أدريان.'
-    },
-    {
-      id: 'niki', name: 'نيكي', en: 'Niki', gen: 'G4', rarity: 'أسطوري',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: 'G4 رامي',
-      joinerTier: 'C', categories: ['rally_lead'],
-      shortBadge: 'قوة نارية G4 (ليست للدعم)',
-      skills: 'إخراج ضرر عالٍ للرماة في تشكيلات G4.',
-      whereUsed: 'قائدة حشد رماة في G4.',
-      joinerWarning: 'تحذير الخانة الأولى: لا تُحسب كدعم (C-Tier).',
-      shardPriority: 'خيار ممتاز للرماة في G4.'
-    },
-
-    // --- 8 Epic Heroes (الملحميون) ---
-    {
-      id: 'edith', name: 'إديث', en: 'Edith', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: 'ملحمي • دعم S',
-      joinerTier: 'S', categories: ['support_sa'],
-      shortBadge: 'دعم S مضمون (+25%)',
-      skills: '+25% ضرر/هجوم مضمون كبطل دعم في الحشود.',
-      whereUsed: 'الخانة الأولى لدعم الحشود الهجومية (أساسية لكل لاعب مجاني ومدفوع).',
-      joinerWarning: 'بطلة S-Tier أساسية للخانة الأولى — ارفع مهارتها للحد الأقصى أولاً.',
-      shardPriority: 'أولوية قصوى من الشظايا الملحمية (البنفسجية).'
-    },
-    {
-      id: 'aoi', name: 'آوي', en: 'Aoi', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: 'ملحمي • دعم S',
-      joinerTier: 'S', categories: ['support_sa', 'shelter'],
-      shortBadge: 'دعم S (+25% هجوم) + علاج 50% ★6',
-      skills: '+25% هجوم في الدعم + 50% سرعة علاج في المأوى عند نجمة 6.',
-      whereUsed: 'الخانة الأولى لدعم الحشود (S-Tier) + تسريع علاج الجرحى في الحروب.',
-      joinerWarning: 'بطلة S-Tier أساسية في الخانة الأولى للدعم الهجومي.',
-      shardPriority: 'أولوية قصوى من الشظايا الملحمية (قيمة مزدوجة: دعم + علاج).'
-    },
-    {
-      id: 'nayeon', name: 'نايون', en: 'Nayeon', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: 'ملحمي • دعم S',
-      joinerTier: 'S', categories: ['support_sa', 'shelter'],
-      shortBadge: 'دعم S (+25% ضرر) + أبحاث 15% ★6',
-      skills: '+25% ضرر في الدعم + 15% سرعة أبحاث عند نجمة 6.',
-      whereUsed: 'الخانة الأولى لدعم الحشود (S-Tier) + تسريع أبحاث الأكاديمية.',
-      joinerWarning: 'بطلة S-Tier أساسية في الخانة الأولى للدعم الهجومي.',
-      shardPriority: 'أولوية قصوى من الشظايا الملحمية (دعم S + سرعة أبحاث).'
-    },
-    {
-      id: 'ernest', name: 'إرنست', en: 'Ernest', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: 'ملحمي • دعم B',
-      joinerTier: 'B', categories: ['shelter'],
-      shortBadge: 'دعم بقاء ودفاع B (+25% HP)',
-      skills: '+25% صحة (HP) فقط لتعزيز البقاء والدفاع.',
-      whereUsed: 'دعم الحاميات والدفاع عن المبنى/الأبراج عند الحاجة للصمود فقط.',
-      joinerWarning: 'دعم دفاعي فقط (B-Tier) — لا تضعه في حشود الهجوم إذا كان لديك S-Tier.',
-      shardPriority: 'أولوية متوسطة من الشظايا الملحمية بعد إديث وآوي ونايون.'
-    },
-    {
-      id: 'michelle', name: 'ميشيل', en: 'Michelle', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: 'ملحمي • صيد وحوش',
-      joinerTier: 'PVE', categories: ['shelter'],
-      shortBadge: 'صيد وحوش (-20% طاقة +100% سرعة)',
-      skills: 'تخفيض استهلاك الطاقة -20% + زيادة سرعة مسير الصيد +100%.',
-      whereUsed: 'صيد الوحوش والزعماء اليوميين وتوفير الطاقة.',
-      joinerWarning: 'مخصصة لصيد الوحوش (PvE) وليست لدعم حشود اللاعبين.',
-      shardPriority: 'مهمة يومياً لتوفير الطاقة — ارفعها بالشظايا الملحمية الفائضة.'
-    },
-    {
-      id: 'tariq', name: 'طارق', en: 'Tariq', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'rider', factionLabel: 'فارس', rankInGen: 'ملحمي • صيد وحوش',
-      joinerTier: 'PVE', categories: ['shelter'],
-      shortBadge: 'صيد (-20% ضرر العدو +75% سرعة)',
-      skills: 'يخفض ضرر الوحش/العدو -20% + يرفع سرعة المسير +75%.',
-      whereUsed: 'مسيرات صيد الوحوش والحشود السريعة ضد الوحوش.',
-      joinerWarning: 'مخصص لصيد الوحوش (PvE) وليس لخانة دعم حشود PvP.',
-      shardPriority: 'يرفع بالشظايا الملحمية بعد أبطال دعم S-Tier.'
-    },
-    {
-      id: 'vera', name: 'فيرا', en: 'Vera', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'ranger', factionLabel: 'رامي', rankInGen: 'ملحمي • رامي',
-      joinerTier: 'PVE', categories: ['shelter'],
-      shortBadge: 'رامي ملحمي (بدايات ومأوى)',
-      skills: 'بطلة رماة ملحمية للمراحل المبكرة وتكميل الفصيل.',
-      whereUsed: 'تشكيلات البداية وتكميل بونص فصيل الرماة (3+).',
-      joinerWarning: 'ليست من أولويات خانة الدعم الأولى مقارنة بـ S-Tier.',
-      shardPriority: 'أولوية منخفضة — لا تستثمر فيها قبل إديث وآوي ونايون.'
-    },
-    {
-      id: 'nicholas', name: 'نيكولاس', en: 'Nicholas', gen: 'ملحمي', rarity: 'ملحمي',
-      faction: 'shielder', factionLabel: 'مدرّع', rankInGen: 'ملحمي • مدرّع',
-      joinerTier: 'PVE', categories: ['shelter'],
-      shortBadge: 'مدرّع ملحمي (دفاع وحامية)',
-      skills: 'بطل مدرّع ملحمي للخط الأمامي في البدايات وتكميل فصيل المدرّعين.',
-      whereUsed: 'تشكيلة بداية وتكميل بونص فصيل المدرّعين (3+).',
-      joinerWarning: 'ليس لدعم الحشود الهجومية.',
-      shardPriority: 'أولوية منخفضة بعد أبطال دعم S-Tier.'
-    },
-
-    // --- 4 Rare Heroes (النادرون — موارد عند نجمة 6: +25% إنتاج +25% جمع) ---
-    {
-      id: 'allen', name: 'ألن', en: 'Allen', gen: 'نادر', rarity: 'نادر',
-      faction: 'shielder', factionLabel: 'موارد • خشب', rankInGen: 'نادر • خشب',
-      joinerTier: 'RES', categories: ['shelter'],
-      shortBadge: 'خشب: +25% إنتاج +25% جمع (★6)',
-      skills: 'عند نجمة 6: +25% إنتاج خشب داخل المأوى + +25% سرعة جمع خشب.',
-      whereUsed: 'مسيرات جمع الخشب وإدارة موارد المأوى.',
-      joinerWarning: 'مخصص للموارد فقط — لا يُرسل في حشود القتال.',
-      shardPriority: 'ارفع نجومه إلى نجمة 6 بالشظايا الزرقاء لتفعيل كامل البونص.'
-    },
-    {
-      id: 'lief', name: 'ليف', en: 'Lief', gen: 'نادر', rarity: 'نادر',
-      faction: 'ranger', factionLabel: 'موارد • طعام', rankInGen: 'نادر • طعام',
-      joinerTier: 'RES', categories: ['shelter'],
-      shortBadge: 'طعام: +25% إنتاج +25% جمع (★6)',
-      skills: 'عند نجمة 6: +25% إنتاج طعام داخل المأوى + +25% سرعة جمع طعام.',
-      whereUsed: 'مسيرات جمع الطعام وإدارة موارد المأوى.',
-      joinerWarning: 'مخصص للموارد فقط — لا يُرسل في حشود القتال.',
-      shardPriority: 'ارفع نجومه إلى نجمة 6 بالشظايا الزرقاء.'
-    },
-    {
-      id: 'luke', name: 'لوك', en: 'Luke', gen: 'نادر', rarity: 'نادر',
-      faction: 'rider', factionLabel: 'موارد • نفط', rankInGen: 'نادر • نفط',
-      joinerTier: 'RES', categories: ['shelter'],
-      shortBadge: 'نفط: +25% إنتاج +25% جمع (★6)',
-      skills: 'عند نجمة 6: +25% إنتاج نفط داخل المأوى + +25% سرعة جمع نفط.',
-      whereUsed: 'مسيرات جمع النفط وإدارة موارد المأوى.',
-      joinerWarning: 'مخصص للموارد فقط — لا يُرسل في حشود القتال.',
-      shardPriority: 'ارفع نجومه إلى نجمة 6 بالشظايا الزرقاء.'
-    },
-    {
-      id: 'wade', name: 'وايد', en: 'Wade', gen: 'نادر', rarity: 'نادر',
-      faction: 'shielder', factionLabel: 'موارد • حديد', rankInGen: 'نادر • حديد',
-      joinerTier: 'RES', categories: ['shelter'],
-      shortBadge: 'حديد: +25% إنتاج +25% جمع (★6)',
-      skills: 'عند نجمة 6: +25% إنتاج حديد داخل المأوى + +25% سرعة جمع حديد.',
-      whereUsed: 'مسيرات جمع الحديد وإدارة موارد المأوى.',
-      joinerWarning: 'مخصص للموارد فقط — لا يُرسل في حشود القتال.',
-      shardPriority: 'ارفع نجومه إلى نجمة 6 بالشظايا الزرقاء.'
-    }
-  ];
-
-  // Support / Joiner Heroes Tier Summary (Synced with HEROES_25 & Card Studio PNG)
-  const JOINER_HERO_TIERS = {
-    ruleTitle: 'قاعدة اختيار مهارات الدعم في الحشد',
-    ruleText: 'تُحسب مهارات أعلى 4 قادة دعم حسب مستوى المهارة أولاً (وعند التعادل تكون الأولوية للأسبق انضماماً للحشد).',
-    warningText: 'تحذير حاسم: لا تضع كولين أو كايتو أو ديلان في أول خانة دعم — مهاراتهم لا تُحسب كدعم في الحشود!',
-    tiers: [
-      {
-        id: 'S',
-        label: 'S-Tier',
-        badge: 'ضرر / هجوم +25% مضمون',
-        color: '#F59E0B',
-        summary: 'الأولوية القصوى للخانة الأولى في الدعم الهجومي (ضرر/هجوم +25%).',
-        heroes: [
-          { name: 'نوح', en: 'Noah', gen: 'G1', effect: '+25% ضرر' },
-          { name: 'أدريان', en: 'Adrian', gen: 'G4', effect: '+25% ضرر' },
-          { name: 'إديث', en: 'Edith', gen: 'ملحمي', effect: '+25% ضرر' },
-          { name: 'آوي', en: 'Aoi', gen: 'ملحمي', effect: '+25% هجوم' },
-          { name: 'نايون', en: 'Nayeon', gen: 'ملحمي', effect: '+25% ضرر' }
-        ]
-      },
-      {
-        id: 'A',
-        label: 'A-Tier',
-        badge: '+15% هجوم • +10% دفاع',
-        color: '#38BDF8',
-        summary: 'خيار دعم متوازن ومضمون عند عدم توفر أبطال S-Tier.',
-        heroes: [
-          { name: 'زوي', en: 'Zoe', gen: 'G2', effect: '+15% هجوم، +10% دفاع' }
-        ]
-      },
-      {
-        id: 'B',
-        label: 'B-Tier',
-        badge: 'دفاع وبقاء فقط',
-        color: '#22C55E',
-        summary: 'ممتاز للدفاع والحاميات والبقاء فقط بدون زيادة في الضرر الهجومي.',
-        heroes: [
-          { name: 'إرنست', en: 'Ernest', gen: 'ملحمي', effect: '+25% HP' },
-          { name: 'كارينا', en: 'Karina', gen: 'G1', effect: '+10% دفاع، +15% HP' }
-        ]
-      },
-      {
-        id: 'C',
-        label: 'C-Tier',
-        badge: 'لا تُحسب كدعم ⛔',
-        color: '#F43F5E',
-        summary: 'لا تُحسب مهاراتهم في خانة الدعم الأولى — تجنّب إرسالهم كقائد أول في الدعم.',
-        heroes: [
-          { name: 'ديلان', en: 'Dylan', gen: 'G1', effect: 'لا يُحسب' },
-          { name: 'جيسكا', en: 'Jessica', gen: 'G1', effect: 'لا تُحسب' },
-          { name: 'كولين', en: 'Colin', gen: 'G2', effect: 'لا يُحسب' },
-          { name: 'وارن', en: 'Warren', gen: 'G2', effect: 'لا يُحسب' },
-          { name: 'كايتو', en: 'Kaito', gen: 'G3', effect: 'لا يُحسب' },
-          { name: 'مارسيلو', en: 'Marcello', gen: 'G3', effect: 'لا يُحسب' },
-          { name: 'ديزي', en: 'Daisy', gen: 'G3', effect: 'لا تُحسب' },
-          { name: 'كلوي', en: 'Chloe', gen: 'G4', effect: 'لا تُحسب' },
-          { name: 'نيكي', en: 'Niki', gen: 'G4', effect: 'لا تُحسب' }
-        ]
-      }
-    ]
-  };
-
-  // Generation Priorities & Oasis Shop Guide
-  const GEN_PRIORITIES = {
-    title: 'أولويات الأجيال ومتجر الواحة',
-    oasisNote: 'تتوافر شظايا أبطال G2 في متجر الواحة حول اليوم 48 من عمر المقاطعة — خطّط لعملاتك مبكراً.',
-    dailyDealWarning: 'تنبيه العروض اليومية: راجع أولوياتك قبل شراء عروض كارينا وديزي اليومية، لأن انتقال الجيل يرفع قيمة أبطال G2/G3 سريعاً.',
-    gens: [
-      {
-        gen: 'G1',
-        ageRange: 'أقل من 45 يوماً',
-        priority: 'نوح ← ديلان',
-        note: 'نوح (#1 مدرّع) أساسي في دعم S-Tier طوال اللعبة، وديلان (#2 مدرّع) لتشكيلة البداية فقط.'
-      },
-      {
-        gen: 'G2',
-        ageRange: '45–134 يوماً',
-        priority: 'كولين ← زوي',
-        note: 'متجر الواحة حول اليوم 48: كولين (#1 رامي) قائد حشد خارق (ليس للدعم)، وزوي (#2 فارس) دعم A-Tier مضمون.'
-      },
-      {
-        gen: 'G3',
-        ageRange: '135–224 يوماً',
-        priority: 'كايتو ← مارسيلو',
-        note: 'كايتو (#1 فارس) قائد حشد خارق ومارسيلو (#2 مدرّع) يخفض هجوم العدو -20%؛ تجنّب عروض ديزي اليومية.'
-      },
-      {
-        gen: 'G4',
-        ageRange: '225+ يوماً',
-        priority: 'أدريان ← كلوي / نيكي',
-        note: 'أدريان يعزّز دعم S-Tier (+25% مضمون) مع كلوي للمدرّعين ونيكي للرماة في عصر اللومن.'
-      }
-    ]
-  };
-
-  const DEFAULT_UPGRADE_REF = [
-    { level: 'L1 (لومن 1)', lumenCost: '320 نواة لومن', speedReq: '18 يوم', note: 'بداية ترقية ثكنات T10' },
-    { level: 'L2 (لومن 2)', lumenCost: '540 نواة لومن', speedReq: '26 يوم', note: 'فتح تعزيز الهجوم البحري' },
-    { level: 'L3 (لومن 3)', lumenCost: '820 نواة لومن', speedReq: '38 يوم', note: 'نقطة التحوّل لحشود المبنى' },
-    { level: 'L4 (لومن 4)', lumenCost: '1,180 نواة لومن', speedReq: '52 يوم', note: 'مضاعفة صمود المدرّعين' },
-    { level: 'L5 (لومن 5)', lumenCost: '1,650 نواة لومن', speedReq: '70 يوم', note: 'أقصى فئة في عصر اللومن' },
-    { level: 'VIP 9 / 10', lumenCost: 'شظية ذهبية يومياً', speedReq: 'أولوية قصوى', note: 'لا تتوقف قبل VIP 10 للثبات' },
-    { level: 'VIP 11 / 12', lumenCost: 'شظيتان إلى 3 يومياً', speedReq: 'متوسط–متقدم', note: 'تخفيض زمن التدريب والبناء' }
-  ];
-
-  function estimateDaysFromDistrict(districtNum) {
+  // Infer Hero Generation (G1-G4) from District/Server number (with manual override supported)
+  function inferGenFromDistrict(districtNum) {
     const n = parseInt(String(districtNum || '').replace(/\D/g, ''), 10);
-    if (!Number.isFinite(n) || n <= 0) return 90;
-    if (n >= 550) return 25;
-    if (n >= 360) return 85;
-    if (n >= 200) return 170;
-    return 260;
+    if (!Number.isFinite(n) || n <= 0) return 'G2';
+    if (n <= 180) return 'G4';
+    if (n <= 340) return 'G3';
+    if (n <= 520) return 'G2';
+    return 'G1';
   }
 
-  function inferGenFromAge(days) {
-    const d = Number(days);
-    if (!Number.isFinite(d) || d < 45) return 'G1';
-    if (d < 135) return 'G2';
-    if (d < 225) return 'G3';
-    return 'G4';
-  }
-
-  function inferGenFromDistrict(districtNum, customDays = null) {
-    const days = (customDays !== null && customDays !== '' && Number.isFinite(Number(customDays)))
-      ? Math.max(1, Number(customDays))
-      : estimateDaysFromDistrict(districtNum);
-    return inferGenFromAge(days);
-  }
-
+  // Daily District Directives by Hero Generation
   const DAILY_DIRECTIVES = {
-    G1: { doToday: 'ارفع نوح كأول بطل دعم S-Tier (+25%) وأغلق عتبة العجلة المضمونة' },
-    G2: { doToday: 'ادّخر عملات الواحة لكولين وزوي (اليوم 48) ولا تضع كولين في أول خانة دعم' },
-    G3: { doToday: 'احفظ الجواهر لكايتو ومارسيلو وفعّل إديث/آوي/نايون في الدعم' },
-    G4: { doToday: 'فعّل أدريان في دعم S-Tier ورقّ دفعات T10 إلى عصر اللومن L1–L5' }
+    G1: {
+      save: 'احفظ تسريعات التدريب والجوهر ليوم التدريب والعتاد',
+      doToday: 'أغلق عتبة عجلة كارينا / جيسكا (35 أو 70 لفة)',
+      train: 'ركّز على رفع الثكنات وتدريب أعلى فئة متاحة'
+    },
+    G2: {
+      save: 'احفظ الشظايا الذهبية لوارن وزوي وتجنّب التشتيت',
+      doToday: 'نسّق حشود المبنى وفعّل درع 24 ساعة قبل النوم',
+      train: 'ابدأ دفعة التدريب يوم 4 وأنهِها بالتسريعات يوم 5 أو 6'
+    },
+    G3: {
+      save: 'احفظ الجواهر لعتبة 120 لفة (مارسيلو / كايتو)',
+      doToday: 'ارفع عتاد بطل الصف الأول وراقب متجر الواحة',
+      train: 'استثمر تسريعاتك في الترقية إلى T10 وبداية اللومن'
+    },
+    G4: {
+      save: 'احفظ التسريعات العامة واللومن لمبارزة التحالف (VS)',
+      doToday: 'ركّز التطوير على كلوي / نيكي وعتاد الحشد الأساسي',
+      train: 'رقّ دفعات T10 إلى L1–L5 يوم 5 أو 6 مع بوف التدريب'
+    }
   };
 
   const GAMES_CONFIG = {
@@ -445,12 +75,20 @@ window.AEGIS_DATA = (() => {
       status: 'live',
       name: 'منارة النجاة',
       enName: 'Last Beacon: Survival',
-      tag: 'LAST_BEACON_3D_VISTA',
-      worldStyle: 'living-ocean-3d',
-      worldBadge: 'عالم 3D حي — حصري لمنارة النجاة',
+      tag: 'LAST_BEACON_SURVIVAL',
+      rgb: [255, 107, 26],
       baseVotes: 312,
+      terminology: {
+        base: 'القلعة',
+        basePoss: 'قلعتك',
+        server: 'المقاطعة',
+        alliance: 'التحالف',
+        currency: 'الجواهر',
+        shard: 'شظية ذهبية',
+        rally: 'حشد المبنى'
+      },
       troopClasses: [
-        { id: 'shielder', label: 'مدرّعون', en: 'Shielder', img: ASSETS.shielder },
+        { id: 'shielder', label: 'مدرّعون / مشاة', en: 'Shielder', img: ASSETS.shielder },
         { id: 'ranger', label: 'رماة', en: 'Ranger', img: ASSETS.ranger },
         { id: 'rider', label: 'فرسان', en: 'Rider', img: ASSETS.rider }
       ],
@@ -472,40 +110,129 @@ window.AEGIS_DATA = (() => {
         { id: 'T10-L5', label: 'T10-L5', group: 'lumen' },
         { id: 'CUSTOM', label: 'مخصص', group: 'custom' }
       ],
-      defaultEvents: [
-        { day: 'اليوم 1', badge: 'جمع موارد ⛏️', badgeColor: '#38BDF8', direct: 'جمع الموارد والرادار ⛏️ | احفظ تسريعات التدريب ⛔', title: 'مبارزة التحالف — المرحلة 1: جمع الموارد', tip: 'أرسل مسيرات الجمع مبكراً مع مهام الرادار؛ لا تصرف تسريعات البناء أو التدريب' },
-        { day: 'اليوم 2', badge: 'بناء وأبحاث 🏗️', badgeColor: '#818CF8', direct: 'تطوير البناء والأبحاث 🏗️ | احفظ تسريعات التدريب ⛔', title: 'مبارزة التحالف — المرحلة 2: البناء والعتاد', tip: 'اصرف تسريعات البناء والأبحاث وتطوير القاعدة، وأبقِ تسريعات التدريب ليوم 5 و6' },
-        { day: 'اليوم 3', badge: 'أبطال وتجنيد 🎡', badgeColor: '#22C55E', direct: 'عجلة الأبطال والشظايا 🎡 | اصرف الجواهر اليوم ✅', title: 'مبارزة التحالف — المرحلة 3: الأبطال والتجنيد', tip: 'أغلق عتبة عجلة الأبطال (70/120) واصرف شظايا الأبطال وتذاكر التجنيد اليوم' },
-        { day: 'اليوم 4', badge: 'تجهيز التدريب ⏳', badgeColor: '#F59E0B', direct: 'ابدأ دفعات التدريب بدون تسريع ⏳ | أنهِها يوم 5 أو 6', title: 'مبارزة التحالف — المرحلة 4: تجهيز المعسكرات', tip: 'ابدأ دفعات تدريب/ترقية طويلة يوم 4 ولا تنهِها إلا بعد دخول يوم 5 أو 6' },
-        { day: 'اليوم 5', badge: 'تفجير التدريب 🔥', badgeColor: '#FB923C', direct: 'درّب ورقّ الجنود 🔥 | أنهِ دفعات يوم 4 بالتسريعات', title: 'مبارزة التحالف — المرحلة 5: تدريب الجنود', tip: 'أنهِ دفعات يوم 4 الجاهزة واصرف تسريعات التدريب والترقية مع بوف التدريب لأعلى نقاط' },
-        { day: 'اليوم 6', badge: 'القتال والدرع 🛡️', badgeColor: '#F43F5E', direct: 'حرب المقاطعة والدرع 🛡️ | نسّق حشود المبنى', title: 'مبارزة التحالف — المرحلة 6: القتال الحاسم', tip: 'فعّل درع 24 ساعة قبل النوم، نسّق حشود المبنى بأبطال S-Tier، واستكمل التدريب' },
-        { day: 'اليوم 7', badge: 'راحة وتجهيز 🔄', badgeColor: '#94A3B8', direct: 'احفظ الموارد والتسريعات 🔄 | تجهيز لمبارزة الأسبوع', title: 'تجهيز المخزون لمبارزة التحالف القادمة', tip: 'أرسل مسيرات جمع لتعود بعد التصفير مباشرة وجهّز مهام الرادار ليوم 1' }
+      heroes: [
+        { name: 'نوح', en: 'Noah', gen: 'G1', role: 'مدرّعون / مشاة (Shielder)', roleId: 'shielder', source: 'التجنيد / الفعاليات', tier: 'S+', note: '#1 في G1 • قائد + دعم S مضمون (+25% ضرر للجميع)؛ ممتاز للخانة الأولى طوال اللعبة.' },
+        { name: 'ديلان', en: 'Dylan', gen: 'G1', role: 'مدرّعون / مشاة (Shielder)', roleId: 'shielder', source: 'قاعة الأساطير / التجنيد', tier: 'A', note: '#2 في G1 • تشكيلة فقط (40% لتقليل الضرر 50%) — تحذير: لا يُوضع في أول خانة دعم (C-Tier).' },
+        { name: 'جيسكا', en: 'Jessica', gen: 'G1', role: 'فرسان (Rider)', roleId: 'rider', source: 'عجلة الأبطال', tier: 'A', note: '#3 في G1 • تشكيلة فرسان ومواجهات فردية — تحذير: لا تُحسب كدعم في الحشود (C-Tier).' },
+        { name: 'كارينا', en: 'Karina', gen: 'G1', role: 'رماة (Ranger)', roleId: 'ranger', source: 'عجلة الأبطال', tier: 'B', note: 'دعم دفاعي B (+10% دفاع / +15% صحة) + سرعة بناء عند ★6؛ تجنّب العروض اليومية.' },
+        { name: 'كولين', en: 'Colin', gen: 'G2', role: 'رماة (Ranger)', roleId: 'ranger', source: 'متجر الواحة (~يوم 48)', tier: 'S+', note: '#1 في G2 • قائد حشد خارق (+50% ضرر مضاعف باحتمال 40%) — تحذير حاسم: ليس للدعم!' },
+        { name: 'زوي', en: 'Zoe', gen: 'G2', role: 'فرسان (Rider)', roleId: 'rider', source: 'متجر الواحة (~يوم 48)', tier: 'S', note: '#2 في G2 • قائدة فرسان + دعم A مضمون (+15% هجوم / +10% دفاع ثابت بدون عشوائية).' },
+        { name: 'وارن', en: 'Warren', gen: 'G2', role: 'مدرّعون / مشاة (Shielder)', roleId: 'shielder', source: 'عجلة الأبطال', tier: 'A', note: '#3 في G2 • صف أمامي للمدرّعين (20% ضرر مستمر) — ليس للخانة الأولى للدعم (C-Tier).' },
+        { name: 'كايتو', en: 'Kaito', gen: 'G3', role: 'فرسان (Rider)', roleId: 'rider', source: 'عجلة الأبطال', tier: 'S+', note: '#1 في G3 • أقوى قائد حشد هجومي (50% ← +50% ضرر) — تحذير حاسم: ليس للدعم!' },
+        { name: 'مارسيلو', en: 'Marcello', gen: 'G3', role: 'مدرّعون / مشاة (Shielder)', roleId: 'shielder', source: 'عجلة الأبطال', tier: 'S', note: '#2 في G3 • صف أمامي وحامية (يخفض هجوم العدو -20%) — ليس للدعم في الحشود (C-Tier).' },
+        { name: 'ديزي', en: 'Daisy', gen: 'G3', role: 'رماة (Ranger)', roleId: 'ranger', source: 'قاعة الأساطير', tier: 'B', note: '#3 في G3 • نسبة تفعيل 20% فقط — ليست للدعم، وتجنّب شراء عروضها اليومية.' },
+        { name: 'أدريان', en: 'Adrian', gen: 'G4', role: 'فرسان (Rider)', roleId: 'rider', source: 'عجلة الأبطال', tier: 'S+', note: 'قائد فرسان G4 + دعم S مضمون (+25% ضرر/هجوم)؛ من نخبة الخانة الأولى للدعم.' },
+        { name: 'كلوي', en: 'Chloe', gen: 'G4', role: 'مدرّعون / مشاة (Shielder)', roleId: 'shielder', source: 'عجلة الأبطال', tier: 'S+', note: 'قائدة صمود G4 لعصر اللومن L1–L5 — ليست للخانة الأولى للدعم (C-Tier).' },
+        { name: 'نيكي', en: 'Niki', gen: 'G4', role: 'رماة (Ranger)', roleId: 'ranger', source: 'عجلة الأبطال', tier: 'S+', note: 'قوة نارية فائقة للرماة في حروب المقاطعات المتقدمة وعصر اللومن.' }
       ],
-      stations: [
-        { id: 'rally_sync', num: '01', icon: '🎯', shortTitle: 'مسرح الحشود', title: 'مسرح الحشود ثلاثي الأبعاد' },
-        { id: 'joiner_heroes', num: '02', icon: '🛡️', shortTitle: 'الأبطال (25)', title: 'موسوعة الـ 25 بطل والدعم' },
-        { id: 'troop_calc', num: '03', icon: '⚔️', shortTitle: 'التدريب والترقية', title: 'حاسبة التدريب والترقية' },
-        { id: 'hero_wheel', num: '04', icon: '🎡', shortTitle: 'عجلة الأبطال', title: 'عجلة الأبطال والشظايا' },
-        { id: 'event_card', num: '05', icon: '🖼️', shortTitle: 'بطاقات التحالف', title: 'بطاقات ديسكورد (4 قوالب PNG)' }
+      defaultEvents: [
+        { day: 'اليوم 1', icon: 'chest', badge: 'جمع موارد ⛏️', badgeColor: '#38BDF8', direct: 'جمع الموارد والرادار ⛏️ | احفظ تسريعات التدريب ⛔', title: 'مبارزة التحالف — المرحلة 1: جمع الموارد', time: 'الإثنين', tip: 'أرسل مسيرات الجمع مبكراً مع مهام الرادار؛ لا تصرف تسريعات البناء أو التدريب' },
+        { day: 'اليوم 2', icon: 'gem', badge: 'بناء وأبحاث 🏗️', badgeColor: '#A855F7', direct: 'تطوير البناء والأبحاث 🏗️ | احفظ تسريعات التدريب ⛔', title: 'مبارزة التحالف — المرحلة 2: البناء والعتاد', time: 'الثلاثاء', tip: 'اصرف تسريعات البناء والأبحاث وتطوير القاعدة، وأبقِ تسريعات التدريب ليوم 5 و6' },
+        { day: 'اليوم 3', icon: 'wheel', badge: 'أبطال وتجنيد 🎡', badgeColor: '#22C55E', direct: 'عجلة الأبطال والشظايا 🎡 | اصرف الجواهر اليوم ✅', title: 'مبارزة التحالف — المرحلة 3: الأبطال والتجنيد', time: 'الأربعاء', tip: 'أغلق عتبة عجلة الأبطال (70/120) واصرف شظايا الأبطال وتذاكر التجنيد اليوم' },
+        { day: 'اليوم 4', icon: 'troop', badge: 'تجهيز التدريب ⏳', badgeColor: '#F59E0B', direct: 'ابدأ دفعات التدريب بدون تسريع ⏳ | أنهِها يوم 5 أو 6', title: 'مبارزة التحالف — المرحلة 4: تجهيز المعسكرات', time: 'الخميس', tip: 'تكتيك ذهبي: ابدأ دفعات تدريب/ترقية طويلة يوم 4 ولا تنهِها إلا بعد دخول يوم 5 أو 6' },
+        { day: 'اليوم 5', icon: 'troop', badge: 'تفجير التدريب 🔥', badgeColor: '#FF6B1A', direct: 'درّب ورقّ الجنود 🔥 | أنهِ دفعات يوم 4 بالتسريعات', title: 'مبارزة التحالف — المرحلة 5: تدريب الجنود', time: 'الجمعة', tip: 'أنهِ دفعات يوم 4 الجاهزة واصرف تسريعات التدريب والترقية مع بوف التدريب لأعلى نقاط' },
+        { day: 'اليوم 6', icon: 'shield', badge: 'القتال والدرع 🛡️', badgeColor: '#EF4444', direct: 'حرب المقاطعة والدرع 🛡️ | نسّق حشود المبنى', title: 'مبارزة التحالف — المرحلة 6: القتال الحاسم', time: 'السبت', tip: 'فعّل درع 24 ساعة قبل النوم، نسّق حشود المبنى، واستكمل أي تدريب متبقٍ للنقاط' },
+        { day: 'اليوم 7', icon: 'sword', badge: 'راحة وتجهيز 🔄', badgeColor: '#64748B', direct: 'احفظ الموارد والتسريعات 🔄 | تجهيز لمبارزة الأسبوع', title: 'تجهيز المخزون لمبارزة التحالف القادمة', time: 'الأحد', tip: 'أرسل مسيرات جمع لتعود بعد التصفير مباشرة وجهّز مهام الرادار ليوم 1' }
+      ],
+      modules: [
+        {
+          id: 'rally_sync',
+          num: '01 / 08',
+          en: 'BUILDING_RALLY_STAGE',
+          title: 'مسرح «المبنى» وتزامن الحشود',
+          subtitle: 'مسرح بحري بتركيز سينمائي، اختيار الهدف، ومحاكاة الانطلاق والاصطدام بـ GSAP',
+          status: 'live',
+          thumb: ASSETS.building
+        },
+        {
+          id: 'troop_calc',
+          num: '02 / 08',
+          en: 'TROOP_TRAINING_PRO',
+          title: 'حاسبة تدريب وتطوير الجنود',
+          subtitle: 'بطاقات الوحدات الحقيقية، T1–T10 وعصر اللومن L1–L5، الترقية وقوالب الفعاليات',
+          status: 'live',
+          thumb: ASSETS.shielder
+        },
+        {
+          id: 'hero_wheel',
+          num: '03 / 08',
+          en: 'HERO_WHEEL_STUDIO',
+          title: 'مجسم عجلة الأبطال (G1–G4)',
+          subtitle: 'قرص عجلة حقيقي يدور بفيزياء GSAP، صناديق 10/35/70/120، ومعادلة 1065 شظية',
+          status: 'live',
+          thumb: ASSETS.wheel
+        },
+        {
+          id: 'event_card',
+          num: '04 / 08',
+          en: 'EVENT_CARD_STUDIO',
+          title: 'مولّد بطاقات الفعاليات (PNG)',
+          subtitle: 'أوضح من جداول ديسكورد — 3 أنماط عرض ومراحل مبارزة التحالف الـ 6 بدقة عالية',
+          status: 'live',
+          thumb: ASSETS.ranger
+        },
+        {
+          id: 'voice_guard',
+          num: '05 / 08',
+          en: 'ANTI_ZERO_VOICE_GUARD',
+          title: 'صفارة الإنذار الهاتفية',
+          subtitle: 'مكالمة طوارئ حقيقية تخترق وضع الصامت قبل انتهاء درع القلعة',
+          status: 'soon',
+          baseVotes: 184,
+          etaNote: 'تتطلب ربط خادم اتصالات صوتية (VoIP) ومراقب دروع سحابي 24/7.'
+        },
+        {
+          id: 'account_clinic',
+          num: '06 / 08',
+          en: 'SMART_TECH_CLINIC',
+          title: 'عيادة الحساب التقنية الذكية',
+          subtitle: 'تحليل تقني ذكي لكشف نزيف القوة وأولويات ترقية العتاد والأبطال',
+          status: 'soon',
+          baseVotes: 162,
+          etaNote: 'تتطلب محرك فحص تقني ذكي سحابي لقراءة لقطات الشاشة وتقارير المعارك بدقة.'
+        },
+        {
+          id: 'code_sniper',
+          num: '07 / 08',
+          en: 'AUTO_CODE_SNIPER',
+          title: 'قنّاص الأكواد التلقائي',
+          subtitle: 'رصد وتفعيل أكواد الهدايا تلقائياً لجميع أعضاء التحالف بالمعرّف',
+          status: 'soon',
+          baseVotes: 209,
+          etaNote: 'تتطلب خادم خلفي يعمل 24/7 لمتابعة قنوات الأكواد الرسمية وإرسالها للـ UID.'
+        },
+        {
+          id: 'prestige_studio',
+          num: '08 / 08',
+          en: 'AUTO_PRESTIGE_STUDIO',
+          title: 'استوديو الهيبة الآلي',
+          subtitle: 'توليد فيديوهات انتصار 30 ثانية وشعارات فخر للتحالف تلقائياً',
+          status: 'soon',
+          baseVotes: 127,
+          etaNote: 'تتطلب خادم رندر فيديو سحابي لإنتاج مقاطع 1080p آلياً.'
+        }
       ]
     },
     whiteout: {
-      id: 'whiteout', status: 'coming_soon', name: 'النجاة في الصقيع', enName: 'Whiteout Survival',
-      tag: 'WHITEOUT_FROST_WORLD', worldStyle: 'frost-tundra', worldBadge: 'قريباً — عالم مستقل خاص',
-      baseVotes: 148,
-      plannedTools: ['عالم عاصفة الصقيع الحصري', 'مسرح تزامن حشود SvS وفخ الدب', 'حاسبة بلورات النار FC1–FC8', 'بطاقات التحالف وأجيال الأبطال']
+      id: 'whiteout', status: 'coming_soon', name: 'النجاة في الصقيع', enName: 'Whiteout Survival', tag: 'WHITEOUT_SURVIVAL',
+      rgb: [56, 189, 248], baseVotes: 148,
+      terminology: { base: 'الفرن (Furnace)', server: 'الولاية (State)', currency: 'الجواهر' },
+      troopClasses: ['مشاة', 'رماة', 'رماحة'],
+      plannedTools: ['مسرح تزامن حشود SvS وفخ الدب', 'حاسبة بلورات النار FC1–FC8', 'مولّد بطاقة فعاليات الولاية', 'عجلة الحظ وأجيال الأبطال (Gen 1–8)']
     },
     lastwar: {
-      id: 'lastwar', status: 'coming_soon', name: 'Last War', enName: 'Last War: Survival',
-      tag: 'LAST_WAR_TACTICAL_WORLD', worldStyle: 'tactical-grid', worldBadge: 'قريباً — عالم مستقل خاص',
-      baseVotes: 112,
-      plannedTools: ['عالم الرادار العسكري الحصري', 'مسرح تزامن حشود VS Duel', 'حاسبة التطوير وتدريب T1–T10', 'بطاقات أيام VS الأسبوعية']
+      id: 'lastwar', status: 'coming_soon', name: 'Last War', enName: 'Last War: Survival', tag: 'LAST_WAR_SURVIVAL',
+      rgb: [34, 197, 94], baseVotes: 112,
+      terminology: { base: 'القاعدة (HQ)', server: 'السيرفر', currency: 'الماس' },
+      troopClasses: ['دبابات', 'طائرات', 'صواريخ'],
+      plannedTools: ['مسرح تزامن حشود VS Duel', 'حاسبة التطوير وتدريب T1–T10', 'مولّد بطاقة أيام VS الأسبوعية', 'مخطط أبطال UR وتشكيلات الفرق']
     },
     rok: {
-      id: 'rok', status: 'coming_soon', name: 'Rise of Kingdoms', enName: 'Rise of Kingdoms',
-      tag: 'ROK_IMPERIAL_WORLD', worldStyle: 'imperial-parchment', worldBadge: 'قريباً — عالم مستقل خاص',
-      baseVotes: 96,
-      plannedTools: ['عالم الخرائط الإمبراطورية الحصري', 'مسرح تزامن حشود KvK', 'حاسبة تدريب T4/T5 ونقاط MGE', 'مخطط عجلة القادة الأسطوريين']
+      id: 'rok', status: 'coming_soon', name: 'Rise of Kingdoms', enName: 'Rise of Kingdoms', tag: 'RISE_OF_KINGDOMS',
+      rgb: [245, 158, 11], baseVotes: 96,
+      terminology: { base: 'قاعة المدينة', server: 'المملكة', currency: 'الجواهر' },
+      troopClasses: ['مشاة', 'فرسان', 'رماة', 'حصار'],
+      plannedTools: ['مسرح تزامن حشود KvK', 'حاسبة تدريب T4/T5 ونقاط MGE', 'مولّد بطاقة فعاليات المملكة', 'مخطط عجلة القادة الأسطوريين']
     }
   };
 
@@ -514,15 +241,8 @@ window.AEGIS_DATA = (() => {
     VERIFIED_SEASONAL_POINTS,
     TROOP_EVENT_PRESETS,
     STAR_STEPS,
-    FACTION_BONUS_NOTE,
-    HEROES_25,
-    JOINER_HERO_TIERS,
-    GEN_PRIORITIES,
-    DEFAULT_UPGRADE_REF,
     DAILY_DIRECTIVES,
     GAMES_CONFIG,
-    estimateDaysFromDistrict,
-    inferGenFromAge,
     inferGenFromDistrict
   };
 })();
