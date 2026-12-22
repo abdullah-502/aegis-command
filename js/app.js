@@ -1,7 +1,7 @@
 /* =====================================================================
-   AEGIS COMMAND OS V10 — REAL-TIME 3D VISTA EDITION (js/app.js)
-   GSAP 3D Camera Flights • 25-Hero Encyclopedia • Compact + '? تفصيل'
-   Strict #04101c Cyan Contrast • Zero Audio • Full localStorage Save
+   AEGIS COMMAND OS — CLEAN STUDIO EDITION (js/app.js)
+   Ultra-Fast Studio Workspace • Crisp Tactical Rally Stage (GSAP)
+   25-Hero Encyclopedia • Strict #04101c Cyan Contrast • Zero Audio
    ===================================================================== */
 'use strict';
 
@@ -27,6 +27,15 @@ const {
 const STORAGE_STATE = 'aegis_v10_state';
 const STORAGE_VOTES = 'aegis_v10_votes';
 
+// Exact percentage coordinates on assets/building-stage.jpg (x: left->right, y: top->bottom)
+const RALLY_STRUCTURES = [
+  { key: 'building', label: 'المبنى', icon: '🏛️', x: 50.0, y: 47.5 },
+  { key: 'tower_nw', label: 'برج الشمال الغربي', icon: '🗼', x: 27.0, y: 26.5 },
+  { key: 'tower_ne', label: 'برج الشمال الشرقي', icon: '🗼', x: 73.2, y: 26.5 },
+  { key: 'tower_sw', label: 'برج الجنوب الغربي', icon: '🗼', x: 23.6, y: 74.5 },
+  { key: 'tower_se', label: 'برج الجنوب الشرقي', icon: '🗼', x: 76.4, y: 74.5 }
+];
+
 function createDefaultState() {
   return {
     game: 'beacon',
@@ -34,14 +43,12 @@ function createDefaultState() {
     districtAgeDays: 85,
     allianceTag: 'TAG',
     manualGen: null,
-    renderQuality: 'balanced', // 'smooth' | 'balanced' | 'ultra'
 
-    sheetOpen: false,
-    sheetExpanded: false,
     activeStationId: 'rally_sync',
-    detailsOpen: false, // Always closed by default ("مختصر وفوري")
+    detailsOpen: false, // Compact by default
 
     // Station 1: Rally Stage
+    rallyTargetKey: 'building',
     rallyTargetType: 'المبنى',
     rallyLeaders: [
       { id: 1, name: 'فريق ألفا', march: 48, offset: 0 },
@@ -52,9 +59,9 @@ function createDefaultState() {
     selectedRallyLeaderId: 1,
 
     // Station 2: 25 Heroes Encyclopedia Filters
-    heroCategory: 'ALL', // 'ALL' | 'support_sa' | 'rally_lead' | 'shelter'
-    heroGen: 'ALL',      // 'ALL' | 'G1' | 'G2' | 'G3' | 'G4' | 'ملحمي' | 'نادر'
-    heroFaction: 'ALL',  // 'ALL' | 'shielder' | 'ranger' | 'rider'
+    heroCategory: 'ALL',
+    heroGen: 'ALL',
+    heroFaction: 'ALL',
 
     // Station 3: Troop Training & Promotion
     troopMode: 'new',
@@ -92,7 +99,7 @@ function createDefaultState() {
     starFrom: 0,
     starTo: 5,
     starOwnedShards: 85,
-    starIncludeUnlock: true, // 1,075 total (1,065 + 10 unlock)
+    starIncludeUnlock: true,
 
     // Station 5: Alliance Card Studio (4 Ready Templates)
     cardStudio: {
@@ -116,7 +123,7 @@ function loadPersistedState() {
     return {
       ...defaults,
       ...p,
-      detailsOpen: false, // Keep compact mode on fresh load
+      detailsOpen: false,
       buffs: {
         state: { ...defaults.buffs.state, ...(p.buffs?.state || {}) },
         alliance: { ...defaults.buffs.alliance, ...(p.buffs?.alliance || {}) },
@@ -149,11 +156,10 @@ function loadPersistedState() {
 
 const runtime = {
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  world3dBound: false,
-  vistaMode: false,
   rallyTimerRunning: false,
   rallyElapsed: -3,
   rallyTimerRef: null,
+  rallySimTween: null,
   wheelRotation: 0,
   wheelSpinTween: null,
   votes: (() => { try { return JSON.parse(localStorage.getItem(STORAGE_VOTES) || '{}'); } catch { return {}; } })()
@@ -172,9 +178,7 @@ function resetAllSavedSession() {
   try { localStorage.removeItem(STORAGE_STATE); } catch {}
   state = createDefaultState();
   autoSave();
-  closeToolDrawer(true);
   syncTopEntryInputs();
-  setRenderQuality(state.renderQuality, true);
   setGame('beacon', true);
   showToast('تمت إعادة ضبط جميع الإعدادات للافتراضي.', 'info');
 }
@@ -186,186 +190,36 @@ function escapeHtml(str) {
 }
 
 // ---------------------------------------------------------------------
-// 2. 3D ENGINE INTEGRATION + VISTA MODE + QUALITY CONTROL
+// 2. STATION NAVIGATION & COMPACT DETAILS TOGGLE
 // ---------------------------------------------------------------------
-function bindWorld3DEngine() {
-  if (runtime.world3dBound || !window.AegisWorld3D) return;
-  const container = document.getElementById('world3d-container');
-  if (!container) return;
-
-  runtime.world3dBound = true;
-  window.AegisWorld3D.init(container, {
-    quality: state.renderQuality || 'balanced',
-    onObjectClick: (info) => {
-      if (!info) return;
-      if (info.clickType === 'building' || info.clickType === 'tower') {
-        state.rallyTargetType = info.label || 'المبنى';
-        autoSave();
-        if (state.sheetOpen && state.activeStationId === 'rally_sync') {
-          renderToolDrawer();
-        }
-        showToast(`تم توجيه الكاميرا 3D نحو: ${state.rallyTargetType}`, 'info');
-      } else if (info.clickType === 'leader' && info.leaderId) {
-        selectRallyLeader(info.leaderId, true);
-      }
-    },
-    onProjectedMarkers: (markers) => {
-      renderProjectedRallyMarkers(markers);
-    }
-  });
-
-  // Apply initial camera preset
-  if (state.sheetOpen && GAMES_CONFIG[state.game]?.status === 'live') {
-    syncWorld3DForStation(state.activeStationId, true);
-  } else {
-    window.AegisWorld3D.setRallyMode(false);
-    window.AegisWorld3D.flyToPreset('vista', true);
-  }
-}
-
-window.addEventListener('aegis-world3d-ready', bindWorld3DEngine);
-
-function syncWorld3DForStation(stationId, instant = false) {
-  const isRally = state.sheetOpen && stationId === 'rally_sync' && GAMES_CONFIG[state.game]?.status === 'live';
-  const markersLayer = document.getElementById('rally-3d-markers');
-
-  if (markersLayer) {
-    markersLayer.classList.toggle('hidden', !isRally);
-    markersLayer.setAttribute('aria-hidden', isRally ? 'false' : 'true');
-    if (!isRally) markersLayer.innerHTML = '';
-  }
-
-  if (!window.AegisWorld3D) return;
-  window.AegisWorld3D.setRallyMode(isRally);
-  if (isRally) {
-    const { rows } = computeRallySchedule();
-    window.AegisWorld3D.syncRallyLeaders(rows, state.selectedRallyLeaderId);
-  }
-  window.AegisWorld3D.flyToPreset(state.sheetOpen ? stationId : 'vista', instant);
-}
-
-function renderProjectedRallyMarkers(markers) {
-  const layer = document.getElementById('rally-3d-markers');
-  if (!layer || layer.classList.contains('hidden')) return;
-  const maxY = window.innerHeight * 0.54; // Keep markers above the bottom drawer
-
-  layer.innerHTML = markers
-    .filter(m => m.x > 30 && m.x < window.innerWidth - 30 && m.y > 68 && m.y < maxY)
-    .map(m => {
-      if (m.type === 'building') {
-        return `<button type="button" onclick="focusRallyStructure('building', 'المبنى')" style="left:${m.x.toFixed(1)}px;top:${m.y.toFixed(1)}px" class="rally-3d-pill is-building">${m.label}</button>`;
-      }
-      return `<button type="button" onclick="selectRallyLeader(${m.id}, true)" style="left:${m.x.toFixed(1)}px;top:${m.y.toFixed(1)}px" class="rally-3d-pill ${m.selected ? 'is-selected' : ''}">#${m.order} ${escapeHtml(m.label)} • ${m.march}ث</button>`;
-    })
-    .join('');
-}
-
-function toggleVistaMode(enable) {
-  runtime.vistaMode = typeof enable === 'boolean' ? enable : !runtime.vistaMode;
-  if (runtime.vistaMode && state.sheetOpen) {
-    closeToolDrawer(true);
-  }
-  document.body.classList.toggle('vista-mode', runtime.vistaMode);
-  if (runtime.vistaMode && window.AegisWorld3D) {
-    window.AegisWorld3D.flyToPreset('vista', false);
-  }
-}
-
-function setRenderQuality(mode, isInit = false) {
-  state.renderQuality = mode;
-  if (!isInit) autoSave();
-  const labels = { smooth: '120Hz', balanced: 'متوازن', ultra: 'فائق' };
-  const mobBtn = document.getElementById('mobile-quality-btn');
-  if (mobBtn) mobBtn.textContent = labels[mode] || 'متوازن';
-  document.querySelectorAll('.quality-btn').forEach(btn => {
-    const active = btn.getAttribute('data-quality') === mode;
-    btn.className = active
-      ? 'quality-btn px-2.5 py-1 rounded-full text-xs is-active-cyan'
-      : 'quality-btn px-2.5 py-1 rounded-full text-xs font-semibold text-slate-300 hover:text-white';
-  });
-  if (window.AegisWorld3D) {
-    window.AegisWorld3D.setQuality(mode);
-  }
-}
-
-function cycleRenderQuality() {
-  const order = ['smooth', 'balanced', 'ultra'];
-  const next = order[(order.indexOf(state.renderQuality) + 1) % order.length];
-  setRenderQuality(next);
-  const names = { smooth: 'سلس 120Hz', balanced: 'متوازن', ultra: 'فائق' };
-  showToast(`جودة العرض: ${names[next]}`, 'info');
-}
-
-// ---------------------------------------------------------------------
-// 3. TOOL DRAWER & OPTIONAL DETAILS TOGGLE
-// ---------------------------------------------------------------------
-function openStation(stationId, instant = false) {
+function openStation(stationId) {
   const stations = GAMES_CONFIG[state.game]?.stations || [];
   const st = stations.find(s => s.id === stationId) || stations[0];
   if (!st) return;
 
-  if (runtime.vistaMode) toggleVistaMode(false);
   if (state.activeStationId !== st.id) {
-    state.detailsOpen = false; // Always open compact on station switch
+    stopRallyLoops();
+    state.detailsOpen = false;
   }
-
   state.activeStationId = st.id;
-  state.sheetOpen = true;
   autoSave();
 
-  document.body.classList.add('sheet-open');
-  document.body.classList.toggle('sheet-expanded', !!state.sheetExpanded);
-  document.getElementById('tool-drawer')?.setAttribute('aria-hidden', 'false');
-
-  syncWorld3DForStation(st.id, instant);
-  renderToolDrawer();
-  renderBottomDock();
-}
-
-function closeToolDrawer(instant = false) {
-  state.sheetOpen = false;
-  state.sheetExpanded = false;
-  state.detailsOpen = false;
-  autoSave();
-
-  document.body.classList.remove('sheet-open', 'sheet-expanded');
-  document.getElementById('tool-drawer')?.setAttribute('aria-hidden', 'true');
-  const expBtn = document.getElementById('sheet-expand-btn');
-  if (expBtn) expBtn.textContent = 'توسيع ⤢';
-
-  syncWorld3DForStation('vista', instant);
-  renderBottomDock();
-}
-
-function toggleSheetExpand() {
-  state.sheetExpanded = !state.sheetExpanded;
-  autoSave();
-  document.body.classList.toggle('sheet-expanded', state.sheetExpanded);
-  const btn = document.getElementById('sheet-expand-btn');
-  if (btn) btn.textContent = state.sheetExpanded ? 'مدمج ⤡' : 'توسيع ⤢';
+  renderStationNav();
+  renderActiveTool();
 }
 
 function toggleToolDetails() {
   state.detailsOpen = !state.detailsOpen;
-  renderToolDrawer();
+  renderActiveTool();
 }
 
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-  if (e.key === 'Escape') {
-    const modal = document.getElementById('hero-detail-modal');
-    if (modal && !modal.classList.contains('hidden')) {
-      closeHeroDetailModal();
-    } else if (runtime.vistaMode) {
-      toggleVistaMode(false);
-    } else if (state.sheetOpen) {
-      closeToolDrawer();
-    }
-  }
+  if (e.key === 'Escape') closeHeroDetailModal();
 });
 
 // ---------------------------------------------------------------------
-// 4. TOP ENTRY BAR (DISTRICT -> AUTO GEN + BOTTOM DOCK)
+// 3. TOP DISTRICT BAR & 5-STATION NAV
 // ---------------------------------------------------------------------
 function getEffectiveGen() {
   return state.manualGen || inferGenFromDistrict(state.stateNum, state.districtAgeDays);
@@ -437,15 +291,15 @@ function renderTopGenBar() {
   }
 }
 
-function renderBottomDock() {
-  const grid = document.getElementById('floating-stations-grid');
+function renderStationNav() {
+  const grid = document.getElementById('station-nav-grid');
   const stations = GAMES_CONFIG[state.game]?.stations || [];
   if (!grid) return;
 
   grid.innerHTML = stations.map(st => {
-    const active = state.sheetOpen && state.activeStationId === st.id;
+    const active = state.activeStationId === st.id;
     return `
-      <button type="button" onclick="openStation('${st.id}')" class="station-dock-btn ${active ? 'is-active' : ''}">
+      <button type="button" onclick="openStation('${st.id}')" class="station-nav-btn ${active ? 'is-active' : ''}">
         <span class="flex items-center gap-2 truncate">
           <span class="text-base">${st.icon}</span>
           <span class="truncate">${st.shortTitle}</span>
@@ -456,35 +310,23 @@ function renderBottomDock() {
   }).join('');
 }
 
-// ---------------------------------------------------------------------
-// 5. TOOL DRAWER RENDERER (5 STATIONS — COMPACT + OPTIONAL "? تفصيل")
-// ---------------------------------------------------------------------
-function renderToolDrawer() {
+function renderActiveTool() {
   const stations = GAMES_CONFIG[state.game]?.stations || [];
   const st = stations.find(s => s.id === state.activeStationId) || stations[0];
   if (!st) return;
 
-  const numEl = document.getElementById('sheet-station-num');
-  const titleEl = document.getElementById('sheet-station-title');
-  const tabsEl = document.getElementById('sheet-station-tabs');
-  const bodyEl = document.getElementById('sheet-body');
-  const detBtn = document.getElementById('sheet-details-btn');
+  const numEl = document.getElementById('tool-num');
+  const titleEl = document.getElementById('tool-title');
+  const detBtn = document.getElementById('tool-details-btn');
+  const bodyEl = document.getElementById('tool-body');
 
   if (numEl) numEl.textContent = st.num;
-  if (titleEl) titleEl.textContent = st.title;
+  if (titleEl) titleEl.textContent = st.id === 'rally_sync' ? 'مسرح الحشود وتزامن الإطلاق' : st.title;
   if (detBtn) {
     detBtn.className = state.detailsOpen
-      ? 'px-3 py-1.5 rounded-full text-xs sm:text-sm is-active-amber'
-      : 'px-3 py-1.5 rounded-full bg-[#0d1c33] hover:bg-[#142b4d] border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold transition-colors';
+      ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm is-active-amber shrink-0'
+      : 'px-3.5 py-1.5 rounded-full bg-[#0d1c33] hover:bg-[#142b4d] border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold transition-colors shrink-0';
     detBtn.textContent = state.detailsOpen ? 'إخفاء التفصيل ✕' : '؟ تفصيل';
-  }
-
-  if (tabsEl) {
-    tabsEl.innerHTML = stations.map(s => `
-      <button type="button" onclick="openStation('${s.id}')" class="px-3.5 py-1.5 rounded-full text-sm whitespace-nowrap transition-colors shrink-0 ${s.id === st.id ? 'is-active-cyan' : 'bg-[#0b1629] text-slate-200 hover:text-white border border-slate-700 font-semibold'}">
-        ${s.icon} ${s.shortTitle}
-      </button>
-    `).join('');
   }
 
   if (!bodyEl) return;
@@ -506,7 +348,7 @@ function renderToolDrawer() {
 }
 
 // =====================================================================
-// STATION 1: 3D RALLY STAGE (CAMERA ZOOM + 3D ARCS + SHADER SHOCKWAVE)
+// STATION 1: CRISP TACTICAL RALLY STAGE (SHOWN ONLY HERE — GSAP ARCS)
 // =====================================================================
 function computeRallySchedule() {
   const valid = state.rallyLeaders.map(l => ({
@@ -524,39 +366,89 @@ function computeRallySchedule() {
   return { impactBase, maxImpact: Math.max(...rows.map(r => r.impactAt)), rows };
 }
 
+function getLeaderStageCoords(rows) {
+  return rows.map((r, idx) => {
+    const ang = -Math.PI * 0.5 + (idx * Math.PI * 2) / Math.max(1, rows.length);
+    const x = Math.max(11, Math.min(89, 50 + Math.cos(ang) * 35));
+    const y = Math.max(14, Math.min(86, 49 + Math.sin(ang) * 33));
+    return { ...r, order: idx + 1, x, y };
+  });
+}
+
+function getActiveRallyTarget() {
+  return RALLY_STRUCTURES.find(s => s.key === state.rallyTargetKey) || RALLY_STRUCTURES[0];
+}
+
 function renderRallySheet() {
   const { impactBase, rows } = computeRallySchedule();
-  const structures = [
-    { key: 'building', label: 'المبنى', icon: '🏛️' },
-    { key: 'tower_nw', label: 'برج الشمال الغربي', icon: '🗼' },
-    { key: 'tower_ne', label: 'برج الشمال الشرقي', icon: '🗼' },
-    { key: 'tower_sw', label: 'برج الجنوب الغربي', icon: '🗼' },
-    { key: 'tower_se', label: 'برج الجنوب الشرقي', icon: '🗼' }
-  ];
+  const target = getActiveRallyTarget();
+  const leaderNodes = getLeaderStageCoords(rows);
 
   return `
-    <div class="space-y-3.5">
+    <div class="space-y-4">
       <!-- Optional Details (Closed by Default) -->
       ${state.detailsOpen ? `
         <div class="p-3.5 rounded-xl bg-[#08172b] border border-sky-400/45 text-sm space-y-1.5">
           <p class="font-bold text-sky-200">🛡️ ${JOINER_HERO_TIERS.ruleText}</p>
           <p class="text-rose-300 font-bold">⛔ ${JOINER_HERO_TIERS.warningText}</p>
-          <p class="text-slate-300">انقر على المبنى أو أي برج دفاعي أو علامة قائد في المشهد 3D أعلاه لتقريب الكاميرا نحوه، ثم اضغط «محاكاة الإطلاق» لرؤية أقواس الطاقة 3D ونبضة الدرع.</p>
+          <p class="text-slate-300">اختر الهدف (المبنى أو أحد الأبراج الـ 4)، عدّل أزمنة المسير للقادة، ثم اضغط «محاكاة الإطلاق» لمعاينة المسارات المتزامنة بـ GSAP.</p>
         </div>
       ` : ''}
 
-      <!-- Quick 3D Camera Targets + 3D Launch Action -->
+      <!-- Crisp Key-Art Tactical Stage (Original assets/building-stage.jpg — Zero Distortion) -->
+      <div class="rally-stage-frame" id="rally-stage-frame">
+        <img src="${ASSETS.building}" alt="مسرح المبنى والأبراج الـ 4" class="rally-stage-img" />
+
+        <!-- Crisp SVG Launch Vectors & GSAP Projectiles -->
+        <svg class="rally-stage-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          ${leaderNodes.map(n => {
+            const isSel = n.id === state.selectedRallyLeaderId;
+            return `
+              <line x1="${n.x}" y1="${n.y}" x2="${target.x}" y2="${target.y}"
+                stroke="${isSel ? '#38bdf8' : '#f59e0b'}"
+                stroke-width="${isSel ? '0.65' : '0.4'}"
+                stroke-dasharray="${isSel ? '' : '1.4 1.1'}"
+                stroke-opacity="${isSel ? '0.92' : '0.68'}" />
+              <circle id="rally-orb-${n.id}" cx="${n.x}" cy="${n.y}" r="1.35"
+                fill="${isSel ? '#e0f2fe' : '#fde047'}"
+                stroke="${isSel ? '#38bdf8' : '#f59e0b'}" stroke-width="0.45" opacity="0" />
+            `;
+          }).join('')}
+          <circle id="rally-shock-ring" cx="${target.x}" cy="${target.y}" r="2"
+            fill="none" stroke="#fbbf24" stroke-width="0.7" opacity="0" />
+        </svg>
+
+        <!-- Building & 4 Defense Tower Pins -->
+        ${RALLY_STRUCTURES.map(s => `
+          <button type="button" onclick="selectRallyStructure('${s.key}', '${s.label}')"
+            style="left:${s.x}%;top:${s.y}%"
+            class="rally-pin ${state.rallyTargetKey === s.key ? 'is-target' : ''}">
+            ${s.icon} ${s.key === 'building' ? s.label : s.label.replace('برج ', '')}
+          </button>
+        `).join('')}
+
+        <!-- Rally Leader Pins -->
+        ${leaderNodes.map(n => `
+          <button type="button" onclick="selectRallyLeader(${n.id})"
+            style="left:${n.x}%;top:${n.y}%"
+            class="rally-pin is-leader ${n.id === state.selectedRallyLeaderId ? 'is-selected' : ''}">
+            #${n.order} ${escapeHtml(n.name)} • ${n.march}ث
+          </button>
+        `).join('')}
+      </div>
+
+      <!-- Quick Target Selector + GSAP Launch Simulation -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          ${structures.map(t => `
-            <button type="button" onclick="focusRallyStructure('${t.key}', '${t.label}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-colors ${state.rallyTargetType === t.label ? 'is-active-amber' : 'bg-[#0b1629] border border-slate-700 text-slate-200 hover:text-white font-semibold'}">
+          ${RALLY_STRUCTURES.map(t => `
+            <button type="button" onclick="selectRallyStructure('${t.key}', '${t.label}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-colors ${state.rallyTargetKey === t.key ? 'is-active-amber' : 'bg-[#0b1629] border border-slate-700 text-slate-200 hover:text-white font-semibold'}">
               ${t.icon} ${t.label}
             </button>
           `).join('')}
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="triggerRally3DSimulation()" id="rally-sim-btn" class="btn-ocean px-4 py-2 rounded-xl text-sm flex items-center gap-1.5">
+          <button type="button" onclick="triggerRallyGSAPSimulation()" id="rally-sim-btn" class="btn-ocean px-4 py-2 rounded-xl text-sm flex items-center gap-1.5">
             <span>⚡</span><span>محاكاة الإطلاق</span>
           </button>
           <button type="button" onclick="toggleRallyTimer()" id="rally-timer-btn" class="px-3 py-2 rounded-xl bg-[#0d1c33] hover:bg-[#142b4d] border border-slate-600 text-sm font-bold text-white">
@@ -566,7 +458,7 @@ function renderRallySheet() {
         </div>
       </div>
 
-      <!-- Compact Summary Strip -->
+      <!-- Summary Strip -->
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="p-2.5 rounded-xl aegis-card">
           <span class="text-xs text-slate-300 block">وقت الاصطدام</span>
@@ -577,14 +469,14 @@ function renderRallySheet() {
           <strong class="mono-num text-base text-white">${rows.length}</strong>
         </div>
         <div class="p-2.5 rounded-xl aegis-card border-amber-400/40">
-          <span class="text-xs text-amber-200 block">الهدف</span>
+          <span class="text-xs text-amber-200 block">الهدف النشط</span>
           <strong class="text-sm text-amber-300 truncate block">${escapeHtml(state.rallyTargetType)}</strong>
         </div>
       </div>
 
       <!-- Leaders Editor -->
       <div class="flex items-center justify-between">
-        <span class="text-sm font-bold text-white">قادة الحشد (اضغط على قائد لتوجيه الكاميرا)</span>
+        <span class="text-sm font-bold text-white">قادة الحشد</span>
         <button type="button" onclick="addRallyLeader()" class="btn-cyan px-3 py-1 rounded-xl text-xs">+ إضافة قائد</button>
       </div>
 
@@ -592,7 +484,7 @@ function renderRallySheet() {
         ${state.rallyLeaders.map(l => {
           const isSel = state.selectedRallyLeaderId === l.id;
           return `
-            <div onclick="selectRallyLeader(${l.id}, true)" class="p-3 rounded-xl border cursor-pointer space-y-2 transition-colors ${isSel ? 'bg-[#0b223d] border-sky-400' : 'aegis-card hover:border-slate-500'}">
+            <div onclick="selectRallyLeader(${l.id})" class="p-3 rounded-xl border cursor-pointer space-y-2 transition-colors ${isSel ? 'bg-[#0b223d] border-sky-400' : 'aegis-card hover:border-slate-500'}">
               <div class="flex items-center justify-between gap-2">
                 <input type="text" value="${escapeHtml(l.name)}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'name', this.value)" class="aegis-input flex-1 rounded-lg px-2 py-1 text-sm" />
                 <button type="button" onclick="event.stopPropagation(); removeRallyLeader(${l.id})" ${state.rallyLeaders.length <= 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-rose-950 text-rose-200 border border-rose-500/40 text-xs font-bold disabled:opacity-30">✕</button>
@@ -629,24 +521,18 @@ function renderRallySheet() {
   `;
 }
 
-function focusRallyStructure(key, label) {
+function selectRallyStructure(key, label) {
+  stopRallyLoops();
+  state.rallyTargetKey = key;
   state.rallyTargetType = label;
   autoSave();
-  if (window.AegisWorld3D) window.AegisWorld3D.focusBuildingOrTower(key);
-  renderToolDrawer();
+  renderActiveTool();
 }
 
-function selectRallyLeader(id, flyCam = false) {
+function selectRallyLeader(id) {
   state.selectedRallyLeaderId = id;
   autoSave();
-  if (window.AegisWorld3D) {
-    const { rows } = computeRallySchedule();
-    window.AegisWorld3D.syncRallyLeaders(rows, id);
-    if (flyCam) window.AegisWorld3D.focusLeaderById(id);
-  }
-  if (state.sheetOpen && state.activeStationId === 'rally_sync') {
-    renderToolDrawer();
-  }
+  renderActiveTool();
 }
 
 function addRallyLeader() {
@@ -654,8 +540,7 @@ function addRallyLeader() {
   state.rallyLeaders.push({ id, name: `فريق ${state.rallyLeaders.length + 1}`, march: 35, offset: 0 });
   state.selectedRallyLeaderId = id;
   autoSave();
-  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, id);
-  renderToolDrawer();
+  renderActiveTool();
 }
 
 function removeRallyLeader(id) {
@@ -663,8 +548,7 @@ function removeRallyLeader(id) {
   state.rallyLeaders = state.rallyLeaders.filter(l => l.id !== id);
   if (state.selectedRallyLeaderId === id) state.selectedRallyLeaderId = state.rallyLeaders[0].id;
   autoSave();
-  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, state.selectedRallyLeaderId);
-  renderToolDrawer();
+  renderActiveTool();
 }
 
 function updateRallyField(id, field, val) {
@@ -672,7 +556,6 @@ function updateRallyField(id, field, val) {
   if (!l) return;
   l[field] = field === 'name' ? val : Math.max(field === 'march' ? 1 : 0, parseInt(val, 10) || 0);
   autoSave();
-  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, state.selectedRallyLeaderId);
   updateRallyResultsDOM();
 }
 
@@ -683,22 +566,52 @@ function stepRallyField(id, field, delta) {
   const inp = document.getElementById(`rally-${field}-${id}`);
   if (inp) inp.value = l[field];
   autoSave();
-  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, state.selectedRallyLeaderId);
   updateRallyResultsDOM();
 }
 
-function triggerRally3DSimulation() {
-  stopRallyTimer();
-  const { rows } = computeRallySchedule();
-  if (window.AegisWorld3D) {
-    window.AegisWorld3D.flyToPreset('rally_sync');
-    window.AegisWorld3D.syncRallyLeaders(rows, state.selectedRallyLeaderId);
-    window.AegisWorld3D.fireRallyArcs(3.8, () => {
-      showToast(`اصطدام متزامن بـ «${state.rallyTargetType}» مع موجة نبض الدرع!`, 'success');
-    });
-  } else {
-    showToast(`تمت محاكاة إطلاق ${rows.length} قادة نحو «${state.rallyTargetType}»!`, 'success');
+function triggerRallyGSAPSimulation() {
+  stopRallyLoops();
+  const { maxImpact, rows } = computeRallySchedule();
+  const target = getActiveRallyTarget();
+  const nodes = getLeaderStageCoords(rows);
+  const totalDur = 3.2;
+
+  if (!window.gsap || runtime.reducedMotion) {
+    showToast(`اصطدام متزامن بـ «${state.rallyTargetType}»!`, 'success');
+    return;
   }
+
+  const tl = gsap.timeline({
+    onComplete: () => {
+      runtime.rallySimTween = null;
+      showToast(`اصطدام متزامن بـ «${state.rallyTargetType}»!`, 'success');
+    }
+  });
+
+  nodes.forEach(n => {
+    const orb = document.getElementById(`rally-orb-${n.id}`);
+    if (!orb) return;
+    const startSec = (n.launchAt / Math.max(1, maxImpact)) * totalDur;
+    const moveDur = Math.max(0.45, (n.march / Math.max(1, maxImpact)) * totalDur);
+    tl.fromTo(
+      orb,
+      { attr: { cx: n.x, cy: n.y }, opacity: 1 },
+      { attr: { cx: target.x, cy: target.y }, opacity: 1, duration: moveDur, ease: 'none' },
+      startSec
+    ).to(orb, { opacity: 0, duration: 0.2 }, startSec + moveDur);
+  });
+
+  const ring = document.getElementById('rally-shock-ring');
+  if (ring) {
+    tl.fromTo(
+      ring,
+      { attr: { r: 2 }, opacity: 0.95 },
+      { attr: { r: 16 }, opacity: 0, duration: 0.75, ease: 'power2.out' },
+      totalDur
+    );
+  }
+
+  runtime.rallySimTween = tl;
 }
 
 function stopRallyTimer() {
@@ -708,7 +621,10 @@ function stopRallyTimer() {
 
 function stopRallyLoops() {
   stopRallyTimer();
-  if (window.AegisWorld3D) window.AegisWorld3D.clearRallyArcs();
+  if (runtime.rallySimTween) {
+    runtime.rallySimTween.kill();
+    runtime.rallySimTween = null;
+  }
 }
 
 function toggleRallyTimer() {
@@ -720,9 +636,6 @@ function toggleRallyTimer() {
   runtime.rallyTimerRef = setInterval(() => {
     runtime.rallyElapsed++;
     updateRallyResultsDOM();
-    if (runtime.rallyElapsed === maxImpact && window.AegisWorld3D) {
-      window.AegisWorld3D.triggerShieldShockwave();
-    }
     if (runtime.rallyElapsed > maxImpact) { stopRallyTimer(); updateRallyResultsDOM(); }
   }, 1000);
 }
@@ -749,7 +662,7 @@ function updateRallyResultsDOM() {
   if (btn) btn.textContent = runtime.rallyTimerRunning ? 'إيقاف ⏹' : 'عدّ حي ▶';
 
   out.innerHTML = rows.map((r, idx) => `
-    <div onclick="selectRallyLeader(${r.id}, true)" class="p-2.5 rounded-xl aegis-card flex items-center justify-between gap-2 cursor-pointer hover:border-sky-400">
+    <div onclick="selectRallyLeader(${r.id})" class="p-2.5 rounded-xl aegis-card flex items-center justify-between gap-2 cursor-pointer hover:border-sky-400">
       <div>
         <strong class="text-sm text-white">#${idx + 1} ${escapeHtml(r.name)}</strong>
         <span class="text-xs text-slate-300 mono-num mr-2">مسير ${r.march}ث • فارق +${r.offset}ث</span>
@@ -771,7 +684,7 @@ function copyRallyPlan() {
     '────────────────────',
     ...rows.map((r, i) => `${i + 1}. ${r.name} | مسير ${r.march}ث | ${r.launchAt === 0 ? 'انطلق فوراً (0ث)' : `بعد +${r.launchAt}ث`} (فارق +${r.offset}ث)`),
     '────────────────────',
-    'AEGIS COMMAND V10'
+    'AEGIS COMMAND STUDIO'
   ];
   copyTextSafe(lines.join('\n'), 'تم نسخ خطة الإطلاق!');
 }
@@ -825,7 +738,6 @@ function renderHeroesEncyclopediaSheet() {
 
   return `
     <div class="space-y-3.5">
-      <!-- Optional Details Panel (Closed by Default) -->
       ${state.detailsOpen ? `
         <div class="p-4 rounded-xl bg-[#08172b] border border-sky-400/45 space-y-2.5 text-sm">
           <p class="font-bold text-sky-200">🛡️ ${JOINER_HERO_TIERS.ruleText}</p>
@@ -840,7 +752,6 @@ function renderHeroesEncyclopediaSheet() {
         </div>
       ` : ''}
 
-      <!-- Quick Filters Row 1: Category -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           ${catFilters.map(f => `
@@ -850,7 +761,6 @@ function renderHeroesEncyclopediaSheet() {
         <span class="mono-num text-xs font-bold text-sky-300">النتائج: ${list.length} / 25</span>
       </div>
 
-      <!-- Quick Filters Row 2: Gen & Faction -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1">
           ${genFilters.map(g => `
@@ -865,7 +775,6 @@ function renderHeroesEncyclopediaSheet() {
         </div>
       </div>
 
-      <!-- Compact 25-Hero Cards Grid (Click Any Card for Full Detail Modal) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         ${list.map(h => `
           <button type="button" onclick="openHeroDetailModal('${h.id}')" class="aegis-card hover:border-sky-400 rounded-xl p-3 text-right transition-colors flex flex-col justify-between gap-2">
@@ -890,7 +799,7 @@ function renderHeroesEncyclopediaSheet() {
 function setHeroFilter(key, val) {
   state[key] = val;
   autoSave();
-  renderToolDrawer();
+  renderActiveTool();
 }
 
 function openHeroDetailModal(heroId) {
@@ -918,22 +827,18 @@ function openHeroDetailModal(heroId) {
         <span class="text-xs font-bold text-sky-300 block mb-1">المهارات والأرقام الموثّقة</span>
         <p class="text-white font-semibold">${h.skills}</p>
       </div>
-
       <div class="p-3 rounded-xl aegis-card">
         <span class="text-xs font-bold text-emerald-300 block mb-1">أين يُستخدم البطل؟</span>
         <p class="text-slate-100">${h.whereUsed}</p>
       </div>
-
       <div class="p-3 rounded-xl border ${isWarning ? 'bg-rose-950/60 border-rose-500/60' : 'bg-sky-950/50 border-sky-400/45'}">
         <span class="text-xs font-bold ${isWarning ? 'text-rose-300' : 'text-sky-300'} block mb-1">حالة الخانة الأولى للدعم والتنبيهات</span>
         <p class="${isWarning ? 'text-rose-100 font-bold' : 'text-sky-100 font-semibold'}">${h.joinerWarning}</p>
       </div>
-
       <div class="p-3 rounded-xl aegis-card">
         <span class="text-xs font-bold text-amber-300 block mb-1">أولوية الشظايا والاستثمار</span>
         <p class="text-slate-100">${h.shardPriority}</p>
       </div>
-
       <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/45 text-amber-100 font-semibold">
         ⭐ ${FACTION_BONUS_NOTE}
       </div>
@@ -941,7 +846,6 @@ function openHeroDetailModal(heroId) {
 
     <button type="button" onclick="closeHeroDetailModal()" class="btn-cyan w-full py-2.5 rounded-xl text-sm">إغلاق بطاقة البطل</button>
   `;
-
   modal.classList.remove('hidden');
 }
 
@@ -1003,7 +907,7 @@ function renderTroopCalcSheet() {
         <button type="button" onclick="setTroopMode('promote')" class="py-2 rounded-lg text-sm transition-colors ${isPromote ? 'is-active-cyan' : 'text-slate-200 font-bold'}">ترقية (Promotion)</button>
       </div>
 
-      <!-- 3 Full Uncropped Unit Cards (object-fit: contain, ZERO rally overlays) -->
+      <!-- 3 Full Uncropped Unit Cards (object-fit: contain) -->
       <div class="grid grid-cols-3 gap-2.5">
         ${game.troopClasses.map(c => `
           <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card text-center ${state.troopClass === c.id ? 'is-selected' : ''}">
@@ -1018,7 +922,6 @@ function renderTroopCalcSheet() {
         `).join('')}
       </div>
 
-      <!-- Event Preset Selector -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         ${TROOP_EVENT_PRESETS.map(p => `
           <button type="button" onclick="setTroopEventPreset('${p.id}')" class="p-2 rounded-xl border text-right transition-colors ${state.troopEventPreset === p.id ? 'is-active-cyan' : 'aegis-card text-slate-200'}">
@@ -1028,7 +931,6 @@ function renderTroopCalcSheet() {
         `).join('')}
       </div>
 
-      <!-- Tiers (New vs Promotion) -->
       ${!isPromote ? `
         <div class="space-y-2">
           <div class="grid grid-cols-5 gap-1.5">
@@ -1064,7 +966,6 @@ function renderTroopCalcSheet() {
         </div>
       `}
 
-      <!-- Batch & Speedups -->
       <div class="p-3 rounded-xl aegis-card grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div>
           <label class="text-xs text-slate-300 font-semibold block mb-1">جنود الدفعة</label>
@@ -1087,7 +988,6 @@ function renderTroopCalcSheet() {
         </div>
       </div>
 
-      <!-- Optional Buffs -->
       <div class="rounded-xl aegis-card overflow-hidden">
         <button type="button" onclick="toggleBuffsSection()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-sm font-bold text-slate-100">
           <span>⚡ تعزيزات سرعة التدريب (اختياري)</span>
@@ -1112,13 +1012,13 @@ function renderTroopCalcSheet() {
   `;
 }
 
-function setTroopMode(m) { state.troopMode = m; autoSave(); renderToolDrawer(); }
-function setTroopClass(c) { state.troopClass = c; autoSave(); renderToolDrawer(); }
-function setTroopTier(t) { state.troopTier = t; autoSave(); renderToolDrawer(); }
-function setTroopEventPreset(p) { state.troopEventPreset = p; autoSave(); renderToolDrawer(); }
-function setPromoteTiers(f, t) { state.promoteFromTier = f; state.promoteToTier = t; autoSave(); renderToolDrawer(); }
-function toggleBuffsSection() { state.buffsOpen = !state.buffsOpen; autoSave(); renderToolDrawer(); }
-function toggleBuff(k, ch) { state.buffs[k].enabled = ch; autoSave(); renderToolDrawer(); }
+function setTroopMode(m) { state.troopMode = m; autoSave(); renderActiveTool(); }
+function setTroopClass(c) { state.troopClass = c; autoSave(); renderActiveTool(); }
+function setTroopTier(t) { state.troopTier = t; autoSave(); renderActiveTool(); }
+function setTroopEventPreset(p) { state.troopEventPreset = p; autoSave(); renderActiveTool(); }
+function setPromoteTiers(f, t) { state.promoteFromTier = f; state.promoteToTier = t; autoSave(); renderActiveTool(); }
+function toggleBuffsSection() { state.buffsOpen = !state.buffsOpen; autoSave(); renderActiveTool(); }
+function toggleBuff(k, ch) { state.buffs[k].enabled = ch; autoSave(); renderActiveTool(); }
 function updateBuffPct(k, v) { state.buffs[k].pct = Math.max(0, parseFloat(v) || 0); autoSave(); updateTroopCalcDOM(); }
 
 function computeTroopTraining() {
@@ -1178,7 +1078,7 @@ function updateTroopCalcDOM() {
 function copyTroopCalcResult() {
   const res = computeTroopTraining();
   if (!res.valid) return;
-  copyTextSafe(`🛡️ تدريب/ترقية منارة النجاة:\n• الدفعات: ${res.batches}\n• الجنود: ${res.totalTroops.toLocaleString('en-US')}\n• النقاط: ${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : 'غير محدد'}\nAEGIS COMMAND V10`, 'تم نسخ نتيجة التدريب!');
+  copyTextSafe(`🛡️ تدريب/ترقية منارة النجاة:\n• الدفعات: ${res.batches}\n• الجنود: ${res.totalTroops.toLocaleString('en-US')}\n• النقاط: ${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : 'غير محدد'}\nAEGIS COMMAND STUDIO`, 'تم نسخ نتيجة التدريب!');
 }
 
 // =====================================================================
@@ -1202,9 +1102,9 @@ function renderHeroWheelSheet() {
         </div>
       ` : ''}
 
-      <div class="p-3.5 rounded-xl aegis-card flex flex-col sm:flex-row items-center gap-4">
-        <div class="relative shrink-0 w-32 h-32 flex items-center justify-center">
-          <img id="wheel-disc-img" src="${ASSETS.wheel}" alt="عجلة الأبطال" class="w-32 h-32 object-contain rounded-full cursor-pointer" onclick="spinWheelWithGSAP(true)" />
+      <div class="p-4 rounded-xl aegis-card flex flex-col sm:flex-row items-center gap-4">
+        <div class="relative shrink-0 w-36 h-36 flex items-center justify-center">
+          <img id="wheel-disc-img" src="${ASSETS.wheel}" alt="عجلة الأبطال" class="w-36 h-36 object-contain rounded-full cursor-pointer" onclick="spinWheelWithGSAP(true)" />
           <div id="wheel-pointer" class="wheel-pointer-wrap absolute -top-2 left-1/2 -translate-x-1/2 z-20 w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[13px] border-t-amber-400"></div>
         </div>
         <div class="flex-1 w-full space-y-2.5">
@@ -1232,7 +1132,7 @@ function renderHeroWheelSheet() {
   `;
 }
 
-function setWheelGoalMode(m) { state.wheelGoalMode = m; autoSave(); renderToolDrawer(); }
+function setWheelGoalMode(m) { state.wheelGoalMode = m; autoSave(); renderActiveTool(); }
 function getChestBonus(sp) { return sp >= 120 ? 115 : sp >= 70 ? 60 : sp >= 35 ? 25 : sp >= 10 ? 5 : 0; }
 
 function spinWheelWithGSAP(manualTrigger = false) {
@@ -1437,8 +1337,8 @@ function renderCardStudioSheet() {
   `;
 }
 
-function setCardTemplate(tpl) { state.cardStudio.template = tpl; autoSave(); renderToolDrawer(); }
-function setCardEventStyle(st) { state.cardStudio.eventStyle = st; autoSave(); renderToolDrawer(); }
+function setCardTemplate(tpl) { state.cardStudio.template = tpl; autoSave(); renderActiveTool(); }
+function setCardEventStyle(st) { state.cardStudio.eventStyle = st; autoSave(); renderActiveTool(); }
 function updateCardMeta(f, v) { state.cardStudio[f] = v; autoSave(); drawAllianceCardCanvas(); }
 function updateUpgradeRow(idx, field, val) {
   if (!state.cardStudio.upgradeRows[idx]) return;
@@ -1649,7 +1549,7 @@ async function drawAllianceCardCanvas() {
   ctx.textAlign = 'center';
   ctx.font = '600 21px "IBM Plex Sans Arabic", sans-serif';
   ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
-  ctx.fillText('AEGIS COMMAND OS V10 — Last Beacon 3D Vista', W / 2, H - 62);
+  ctx.fillText('AEGIS COMMAND OS — Last Beacon Studio', W / 2, H - 62);
   ctx.restore();
 }
 
@@ -1658,7 +1558,7 @@ async function downloadAllianceCardPNG() {
   const cv = document.getElementById('alliance-card-canvas');
   if (!cv) return;
   const a = document.createElement('a');
-  a.download = `aegis-v10-${state.cardStudio.template}-S${state.cardStudio.serverNum || '402'}.png`;
+  a.download = `aegis-${state.cardStudio.template}-S${state.cardStudio.serverNum || '402'}.png`;
   a.href = cv.toDataURL('image/png', 1.0);
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   showToast('تم تحميل البطاقة PNG بجودة عالية!', 'success');
@@ -1689,12 +1589,12 @@ function copyAllianceCardText() {
       ...cs.upgradeRows.map(r => `• ${r.level}: ${r.lumenCost} | ${r.speedReq} — ${r.note}`)
     ];
   }
-  lines.push('— AEGIS COMMAND V10');
+  lines.push('— AEGIS COMMAND STUDIO');
   copyTextSafe(lines.join('\n'), 'تم نسخ نص البطاقة!');
 }
 
 // ---------------------------------------------------------------------
-// 6. WORLD-PER-GAME SWITCHING & UTILITIES
+// 4. WORLD-PER-GAME SWITCHING & UTILITIES
 // ---------------------------------------------------------------------
 function hasVoted(id) { return !!runtime.votes[id]; }
 function toggleGameVote(id, name) {
@@ -1728,7 +1628,7 @@ function renderComingSoonWorld(game) {
         </button>
       </div>
       <button type="button" onclick="setGame('beacon')" class="btn-cyan px-6 py-2.5 rounded-xl text-sm">
-        → العودة إلى عالم منارة النجاة 3D
+        → العودة إلى منارة النجاة
       </button>
     </div>
   `;
@@ -1743,8 +1643,10 @@ function renderCurrentGameWorld() {
     liveView?.classList.remove('hidden');
     soonView?.classList.add('hidden');
     renderTopGenBar();
-    renderBottomDock();
+    renderStationNav();
+    renderActiveTool();
   } else {
+    stopRallyLoops();
     liveView?.classList.add('hidden');
     soonView?.classList.remove('hidden');
     renderComingSoonWorld(game);
@@ -1753,18 +1655,16 @@ function renderCurrentGameWorld() {
 
 function setGame(gameKey, isRestore = false) {
   if (!GAMES_CONFIG[gameKey]) return;
-  if (!isRestore && state.sheetOpen) closeToolDrawer(true);
   state.game = gameKey;
   if (!isRestore) autoSave();
   const g = GAMES_CONFIG[gameKey];
 
   document.body.setAttribute('data-game', gameKey);
-  document.body.setAttribute('data-world', g.worldStyle);
 
   const sel = document.getElementById('mobile-game-select');
   if (sel) sel.value = gameKey;
   const fTag = document.getElementById('footer-game-tag');
-  if (fTag) fTag.textContent = g.tag;
+  if (fTag) fTag.textContent = gameKey === 'beacon' ? 'LAST_BEACON_STUDIO' : g.tag;
 
   document.querySelectorAll('.game-pill').forEach(btn => {
     const active = btn.getAttribute('data-game-pill') === gameKey;
@@ -1802,15 +1702,9 @@ function showToast(msg, type = 'info') {
 }
 
 // ---------------------------------------------------------------------
-// 7. INIT
+// 5. INIT
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
   syncTopEntryInputs();
-  setRenderQuality(state.renderQuality || 'balanced', true);
   setGame(state.game || 'beacon', true);
-  bindWorld3DEngine();
-
-  if (state.sheetOpen && GAMES_CONFIG[state.game]?.status === 'live') {
-    openStation(state.activeStationId || 'rally_sync', true);
-  }
 });
