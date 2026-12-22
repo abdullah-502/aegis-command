@@ -1,0 +1,27 @@
+{
+  "name": "إيجيس | رفيق منارة النجاة — حاسبة الجنود الذكية",
+  "short_name": "إيجيس",
+  "description": "حاسبة الجنود الذكية لمنارة النجاة: احسب نقاط الفعالية والتسريعات والدفعات وترقية الجنود بدقة 100%.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050608",
+  "theme_color": "#FF6B1A",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/unit-shielder.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

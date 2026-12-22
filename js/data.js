@@ -1,10 +1,15 @@
 /* =====================================================================
-   AEGIS COMMAND OS — FOCUSED LAUNCH DATA (js/data.js)
-   Verified Seasonal Points • Locked Upcoming Modules • Game Cartridges
+   AEGIS — CLEAN FOCUSED DATA (js/data.js)
+   Verified Seasonal Points • 3 Wizard Modes • 2 Upcoming Tools
+   Private Silent Voting Endpoint (Empty by default = 0 network errors)
    ===================================================================== */
 'use strict';
 
 window.AEGIS_DATA = (() => {
+  // Single private endpoint for silent POST (Google Sheet / Webhook).
+  // Leave as '' until connected; when empty, no network call is made.
+  const PRIVATE_VOTE_ENDPOINT = '';
+
   const ASSETS = {
     building: 'assets/building-stage.jpg',
     wheel: 'assets/wheel-disc.jpg',
@@ -27,7 +32,7 @@ window.AEGIS_DATA = (() => {
     T10: 118
   };
 
-  // Relative base training time weights (used strictly to compare Promotion vs Fresh at player's calibrated speed)
+  // Relative base training time weights for Promotion vs Fresh comparison
   const TIER_BASE_TIME_WEIGHT = {
     T1: 12,
     T2: 17,
@@ -43,14 +48,60 @@ window.AEGIS_DATA = (() => {
 
   const TROOP_TIERS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
 
-  const TROOP_EVENT_PRESETS = [
-    { id: 'seasonal', title: 'الفعالية الموسمية', badge: 'موثّق 100% ✓', verified: true },
-    { id: 'vs', title: 'مبارزة التحالف (VS)', badge: 'مخصص للسيرفر', verified: false },
-    { id: 'kots', title: 'ملك البحار', badge: 'مخصص للسيرفر', verified: false },
-    { id: 'custom', title: 'فعالية مخصصة', badge: 'مخصص', verified: false }
+  const TROOP_CLASSES = [
+    { id: 'shielder', label: 'مدرّعون', en: 'Shielder', img: ASSETS.shielder },
+    { id: 'ranger', label: 'رماة', en: 'Ranger', img: ASSETS.ranger },
+    { id: 'rider', label: 'فرسان', en: 'Rider', img: ASSETS.rider }
   ];
 
-  // Infer Hero Generation (G1-G4) from District/Server number (with manual override supported)
+  const CALC_MODES = [
+    {
+      id: 'by_count',
+      num: '01',
+      title: 'تدريب أو ترقية عدد معيّن',
+      desc: 'أدخل عدد الجنود المطلوب لتعرف التسريعات والدفعات والنقاط بالضبط.',
+      tag: 'حسب العدد'
+    },
+    {
+      id: 'by_speedups',
+      num: '02',
+      title: 'عندي تسريعات وأبي أعرف كم تجيب',
+      desc: 'أدخل رصيد التسريعات المتاح لديك لنحسب لك عدد الجنود والنقاط.',
+      tag: 'حسب التسريعات'
+    },
+    {
+      id: 'by_target_points',
+      num: '03',
+      title: 'عندي هدف نقاط صندوق',
+      desc: 'أدخل هدف النقاط المطلوب لتعرف أقل عدد جنود وتسريعات بدون هدر.',
+      tag: 'هدف النقاط'
+    }
+  ];
+
+  const TROOP_EVENT_PRESETS = [
+    { id: 'seasonal', title: 'الفعالية الموسمية', badge: 'موثّق 100% ✓', verified: true },
+    { id: 'vs', title: 'مبارزة التحالف (VS)', badge: 'خانتان محفوظتان', verified: false },
+    { id: 'kots', title: 'ملك البحار', badge: 'خانتان محفوظتان', verified: false },
+    { id: 'custom', title: 'فعالية مخصصة', badge: 'خانتان محفوظتان', verified: false }
+  ];
+
+  // Exactly 2 upcoming tools for quiet private voting (zero public counters)
+  const UPCOMING_TOOLS = [
+    {
+      id: 'rally_sync',
+      title: 'مسرح الحشود وتزامن المبنى',
+      subtitle: 'تنسيق وصول الحشود على المبنى والأبراج بدقة الثانية.',
+      thumb: ASSETS.building
+    },
+    {
+      id: 'alliance_codex',
+      title: 'مولّد بطاقات التحالف وموسوعة الأبطال',
+      subtitle: 'بطاقات PNG جاهزة لديسكورد + دليل الـ 25 بطل ودعم الحشد.',
+      thumb: ASSETS.wheel
+    }
+  ];
+
+  // Infer Hero Generation (G1-G4) from District/Server number
   function inferGenFromDistrict(districtNum) {
     const n = parseInt(String(districtNum || '').replace(/\D/g, ''), 10);
     if (!Number.isFinite(n) || n <= 0) return 'G2';
@@ -60,114 +111,16 @@ window.AEGIS_DATA = (() => {
     return 'G1';
   }
 
-  const GAMES_CONFIG = {
-    beacon: {
-      id: 'beacon',
-      status: 'live',
-      name: 'منارة النجاة',
-      enName: 'Last Beacon: Survival',
-      tag: 'LAST_BEACON_SURVIVAL',
-      rgb: [255, 107, 26],
-      troopClasses: [
-        { id: 'shielder', label: 'مدرّعون', en: 'Shielder', img: ASSETS.shielder },
-        { id: 'ranger', label: 'رماة', en: 'Ranger', img: ASSETS.ranger },
-        { id: 'rider', label: 'فرسان', en: 'Rider', img: ASSETS.rider }
-      ]
-    },
-    whiteout: {
-      id: 'whiteout',
-      status: 'coming_soon',
-      name: 'النجاة في الصقيع',
-      enName: 'Whiteout Survival',
-      tag: 'WHITEOUT_SURVIVAL',
-      rgb: [255, 107, 26]
-    },
-    lastwar: {
-      id: 'lastwar',
-      status: 'coming_soon',
-      name: 'Last War',
-      enName: 'Last War: Survival',
-      tag: 'LAST_WAR_SURVIVAL',
-      rgb: [255, 107, 26]
-    },
-    rok: {
-      id: 'rok',
-      status: 'coming_soon',
-      name: 'Rise of Kingdoms',
-      enName: 'Rise of Kingdoms',
-      tag: 'RISE_OF_KINGDOMS',
-      rgb: [255, 107, 26]
-    }
-  };
-
-  // All other tools locked cleanly with "قريباً" until verified 100%
-  const LOCKED_MODULES = [
-    {
-      id: 'rally_sync',
-      tag: 'BUILDING_RALLY',
-      title: 'مسرح «المبنى» وتزامن الحشود',
-      subtitle: 'توقيت انطلاق الحشود والاصطدام المتزامن للمباني والأبراج.',
-      thumb: ASSETS.building
-    },
-    {
-      id: 'hero_wheel',
-      tag: 'HERO_WHEEL',
-      title: 'عجلة الأبطال (G1–G4)',
-      subtitle: 'حساب الجواهر وعتبات الصناديق 10 / 35 / 70 / 120 لفة.',
-      thumb: ASSETS.wheel
-    },
-    {
-      id: 'event_card',
-      tag: 'EVENT_CARDS',
-      title: 'مولّد بطاقات الفعاليات (PNG)',
-      subtitle: 'تصميم جداول أسبوعية واضحة جاهزة لديسكورد والتحالف.',
-      thumb: ASSETS.ranger
-    },
-    {
-      id: 'gear_scan',
-      tag: 'GEAR_INSPECTOR',
-      title: 'فحص العتاد بالصور',
-      subtitle: 'قراءة قطع العتاد وترتيب أولويات التطوير حسب جيل المقاطعة.',
-      thumb: ASSETS.shielder
-    },
-    {
-      id: 'hero_wiki',
-      tag: 'HERO_CODEX',
-      title: 'موسوعة الأبطال',
-      subtitle: 'دليل أبطال G1–G4 وأفضل قادة الحشد والدعم المضمون.',
-      thumb: ASSETS.rider
-    },
-    {
-      id: 'voice_guard',
-      tag: 'SHIELD_GUARD',
-      title: 'صفارة إنذار الدرع',
-      subtitle: 'تنبيه فوري قبل انتهاء درع القلعة لحماية جيشك.',
-      thumb: null
-    },
-    {
-      id: 'code_sniper',
-      tag: 'GIFT_CODES',
-      title: 'راصد أكواد الهدايا',
-      subtitle: 'متابعة وتفعيل أكواد الهدايا الرسمية لجميع أعضاء التحالف.',
-      thumb: null
-    },
-    {
-      id: 'other_games',
-      tag: 'MULTI_GAME',
-      title: 'بقية الألعاب (الصقيع • Last War • RoK)',
-      subtitle: 'حاسبات موثّقة بنفس الدقة لألعاب الاستراتيجية الأخرى.',
-      thumb: null
-    }
-  ];
-
   return {
+    PRIVATE_VOTE_ENDPOINT,
     ASSETS,
     VERIFIED_SEASONAL_POINTS,
     TIER_BASE_TIME_WEIGHT,
     TROOP_TIERS,
+    TROOP_CLASSES,
+    CALC_MODES,
     TROOP_EVENT_PRESETS,
-    GAMES_CONFIG,
-    LOCKED_MODULES,
+    UPCOMING_TOOLS,
     inferGenFromDistrict
   };
 })();
