@@ -1,7 +1,7 @@
 /* =====================================================================
-   AEGIS COMMAND OS V9 — LAST BEACON LIVING OCEAN EDITION (js/app.js)
-   Silent Strategic Tool • Living Ocean Canvas • GSAP Pan & Zoom
-   Bottom Sheet Drawer • Water Dive Bubbles • 4 RTL PNG Card Templates
+   AEGIS COMMAND OS V10 — REAL-TIME 3D VISTA EDITION (js/app.js)
+   GSAP 3D Camera Flights • 25-Hero Encyclopedia • Compact + '? تفصيل'
+   Strict #04101c Cyan Contrast • Zero Audio • Full localStorage Save
    ===================================================================== */
 'use strict';
 
@@ -10,10 +10,11 @@ const {
   VERIFIED_SEASONAL_POINTS,
   TROOP_EVENT_PRESETS,
   STAR_STEPS,
+  FACTION_BONUS_NOTE,
+  HEROES_25,
   JOINER_HERO_TIERS,
   GEN_PRIORITIES,
   DEFAULT_UPGRADE_REF,
-  DAILY_DIRECTIVES,
   GAMES_CONFIG,
   estimateDaysFromDistrict,
   inferGenFromAge,
@@ -21,10 +22,10 @@ const {
 } = window.AEGIS_DATA;
 
 // ---------------------------------------------------------------------
-// 1. AUTO-SAVE STATE ENGINE (localStorage: aegis_v9_state)
+// 1. AUTO-SAVE STATE ENGINE (localStorage: aegis_v10_state)
 // ---------------------------------------------------------------------
-const STORAGE_STATE = 'aegis_v9_state';
-const STORAGE_VOTES = 'aegis_v9_votes';
+const STORAGE_STATE = 'aegis_v10_state';
+const STORAGE_VOTES = 'aegis_v10_votes';
 
 function createDefaultState() {
   return {
@@ -32,12 +33,13 @@ function createDefaultState() {
     stateNum: '402',
     districtAgeDays: 85,
     allianceTag: 'TAG',
-    manualGen: null, // null => auto-inferred from districtAgeDays (<45 G1, >=45 G2, >=135 G3, >=225 G4)
+    manualGen: null,
+    renderQuality: 'balanced', // 'smooth' | 'balanced' | 'ultra'
 
     sheetOpen: false,
     sheetExpanded: false,
     activeStationId: 'rally_sync',
-    focusedTarget: { type: 'building', label: 'المبنى', x: 50, y: 48 },
+    detailsOpen: false, // Always closed by default ("مختصر وفوري")
 
     // Station 1: Rally Stage
     rallyTargetType: 'المبنى',
@@ -49,8 +51,10 @@ function createDefaultState() {
     rallyNextId: 4,
     selectedRallyLeaderId: 1,
 
-    // Station 2: Joiner Heroes Filter
-    joinerTierFilter: 'ALL',
+    // Station 2: 25 Heroes Encyclopedia Filters
+    heroCategory: 'ALL', // 'ALL' | 'support_sa' | 'rally_lead' | 'shelter'
+    heroGen: 'ALL',      // 'ALL' | 'G1' | 'G2' | 'G3' | 'G4' | 'ملحمي' | 'نادر'
+    heroFaction: 'ALL',  // 'ALL' | 'shielder' | 'ranger' | 'rider'
 
     // Station 3: Troop Training & Promotion
     troopMode: 'new',
@@ -88,12 +92,12 @@ function createDefaultState() {
     starFrom: 0,
     starTo: 5,
     starOwnedShards: 85,
-    starIncludeUnlock: true, // true => 1,075 total (1,065 + 10 unlock)
+    starIncludeUnlock: true, // 1,075 total (1,065 + 10 unlock)
 
     // Station 5: Alliance Card Studio (4 Ready Templates)
     cardStudio: {
-      template: 'events', // 'events' | 'joiners' | 'priorities' | 'upgrades'
-      eventStyle: 'visual', // 'visual' | 'direct' | 'detailed'
+      template: 'events',
+      eventStyle: 'visual',
       allianceName: '[TAG] قيادة المنارة',
       serverNum: '402',
       dateRange: '22 – 28 ديسمبر 2026',
@@ -112,7 +116,7 @@ function loadPersistedState() {
     return {
       ...defaults,
       ...p,
-      focusedTarget: { ...defaults.focusedTarget, ...(p.focusedTarget || {}) },
+      detailsOpen: false, // Keep compact mode on fresh load
       buffs: {
         state: { ...defaults.buffs.state, ...(p.buffs?.state || {}) },
         alliance: { ...defaults.buffs.alliance, ...(p.buffs?.alliance || {}) },
@@ -145,25 +149,13 @@ function loadPersistedState() {
 
 const runtime = {
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  oceanRafId: null,
-  heroRafId: null,
+  world3dBound: false,
+  vistaMode: false,
   rallyTimerRunning: false,
   rallyElapsed: -3,
   rallyTimerRef: null,
-  rallySimTween: null,
-  rallySimTime: null,
-  rallySimShock: 0,
-  stageRipples: [],
   wheelRotation: 0,
   wheelSpinTween: null,
-  numCache: {},
-  indPrev: {},
-  mouseTargetX: 0,
-  mouseTargetY: 0,
-  mouseX: 0,
-  mouseY: 0,
-  diveLock: false,
-  loopObserver: null,
   votes: (() => { try { return JSON.parse(localStorage.getItem(STORAGE_VOTES) || '{}'); } catch { return {}; } })()
 };
 
@@ -172,20 +164,17 @@ let state = loadPersistedState();
 function autoSave() {
   try {
     localStorage.setItem(STORAGE_STATE, JSON.stringify(state));
-    const dot = document.getElementById('autosave-dot');
-    if (dot && window.gsap && !runtime.reducedMotion) {
-      gsap.fromTo(dot, { scale: 1.75 }, { scale: 1, duration: 0.4, ease: 'power2.out' });
-    }
   } catch {}
 }
 
 function resetAllSavedSession() {
-  stopRallyLoops(true);
+  stopRallyLoops();
   try { localStorage.removeItem(STORAGE_STATE); } catch {}
   state = createDefaultState();
   autoSave();
-  closeBottomSheet(true);
+  closeToolDrawer(true);
   syncTopEntryInputs();
+  setRenderQuality(state.renderQuality, true);
   setGame('beacon', true);
   showToast('تمت إعادة ضبط جميع الإعدادات للافتراضي.', 'info');
 }
@@ -197,340 +186,155 @@ function escapeHtml(str) {
 }
 
 // ---------------------------------------------------------------------
-// 2. FULL-VIEWPORT LIVING OCEAN CANVAS (WAVES + CAUSTICS + SILHOUETTES)
+// 2. 3D ENGINE INTEGRATION + VISTA MODE + QUALITY CONTROL
 // ---------------------------------------------------------------------
-const oceanCanvas = document.getElementById('ocean-canvas');
-const oceanCtx = oceanCanvas ? oceanCanvas.getContext('2d') : null;
-const oceanBackdropEl = document.querySelector('.ocean-backdrop');
+function bindWorld3DEngine() {
+  if (runtime.world3dBound || !window.AegisWorld3D) return;
+  const container = document.getElementById('world3d-container');
+  if (!container) return;
 
-let oceanSilhouettes = [];
-let oceanMotes = [];
-let oceanCaustics = [];
-
-function initOceanEntities(W, H) {
-  oceanCaustics = [
-    { bx: 0.24, by: 0.26, rx: 0.32, ry: 0.16, sx: 0.00032, sy: 0.00024, ph: 0.5, tone: 'cyan', a: 0.09 },
-    { bx: 0.74, by: 0.34, rx: 0.36, ry: 0.18, sx: 0.00025, sy: 0.0003, ph: 2.1, tone: 'cyan', a: 0.075 },
-    { bx: 0.52, by: 0.72, rx: 0.4, ry: 0.19, sx: 0.00022, sy: 0.00018, ph: 4.0, tone: 'amber', a: 0.045 }
-  ];
-
-  oceanSilhouettes = [
-    { x: W * 0.15, y: H * 0.64, speed: 0.22, size: 68, phase: 0.2, alpha: 0.085 },
-    { x: W * 0.78, y: H * 0.36, speed: -0.17, size: 52, phase: 2.4, alpha: 0.07 },
-    { x: W * 0.45, y: H * 0.82, speed: 0.14, size: 84, phase: 4.1, alpha: 0.06 }
-  ];
-
-  const count = W < 768 ? 18 : 34;
-  oceanMotes = [];
-  for (let i = 0; i < count; i++) {
-    const z = 0.4 + Math.random() * 0.6;
-    oceanMotes.push({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      z,
-      r: (Math.random() * 1.8 + 0.7) * z,
-      vy: -(Math.random() * 0.22 + 0.06) * z,
-      vx: (Math.random() - 0.5) * 0.12,
-      alpha: 0.14 + Math.random() * 0.28,
-      phase: Math.random() * Math.PI * 2
-    });
-  }
-}
-
-function resizeOceanCanvas() {
-  if (!oceanCanvas) return;
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  oceanCanvas.width = W;
-  oceanCanvas.height = H;
-  if (!oceanSilhouettes.length) initOceanEntities(W, H);
-  if (runtime.reducedMotion) drawOceanFrame(performance.now());
-}
-
-function drawAbstractSilhouette(ctx, s, now, W) {
-  ctx.save();
-  const sway = Math.sin(now * 0.0009 + s.phase) * 9;
-  const dir = s.speed >= 0 ? 1 : -1;
-  ctx.translate(s.x - runtime.mouseX * 16, s.y + sway - runtime.mouseY * 12);
-  ctx.scale(dir, 1);
-
-  // Smooth abstract manta/deep-sea shadow (purely geometric Bézier curves)
-  const sz = s.size;
-  const wing = Math.sin(now * 0.0018 + s.phase) * (sz * 0.12);
-  ctx.beginPath();
-  ctx.moveTo(sz * 0.65, 0);
-  ctx.bezierCurveTo(sz * 0.25, -sz * 0.55 - wing, -sz * 0.2, -sz * 0.35 - wing, -sz * 0.55, -sz * 0.06);
-  ctx.lineTo(-sz * 1.05, 0);
-  ctx.lineTo(-sz * 0.55, sz * 0.06);
-  ctx.bezierCurveTo(-sz * 0.2, sz * 0.35 + wing, sz * 0.25, sz * 0.55 + wing, sz * 0.65, 0);
-  ctx.closePath();
-
-  const grad = ctx.createLinearGradient(-sz, 0, sz * 0.65, 0);
-  grad.addColorStop(0, 'rgba(2, 10, 24, 0)');
-  grad.addColorStop(0.5, `rgba(12, 54, 88, ${s.alpha})`);
-  grad.addColorStop(1, `rgba(56, 189, 248, ${(s.alpha * 0.65).toFixed(3)})`);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.restore();
-
-  if (!runtime.reducedMotion) {
-    s.x += s.speed;
-    if (s.speed > 0 && s.x > W + sz * 1.4) s.x = -sz * 1.4;
-    if (s.speed < 0 && s.x < -sz * 1.4) s.x = W + sz * 1.4;
-  }
-}
-
-function drawOceanFrame(now = 0) {
-  if (!oceanCtx || !oceanCanvas) return;
-  const W = oceanCanvas.width;
-  const H = oceanCanvas.height;
-  oceanCtx.clearRect(0, 0, W, H);
-
-  runtime.mouseX += (runtime.mouseTargetX - runtime.mouseX) * 0.04;
-  runtime.mouseY += (runtime.mouseTargetY - runtime.mouseY) * 0.04;
-
-  if (oceanBackdropEl && !runtime.reducedMotion) {
-    oceanBackdropEl.style.transform = `translate3d(${(-runtime.mouseX * 12).toFixed(2)}px, ${(-runtime.mouseY * 9).toFixed(2)}px, 0)`;
-  }
-
-  // 1. Layered Luminous Ocean Caustics
-  const baseDim = Math.max(W, H);
-  for (const c of oceanCaustics) {
-    const cx = W * c.bx + Math.sin(now * c.sx + c.ph) * (W * 0.065) - runtime.mouseX * 16;
-    const cy = H * c.by + Math.cos(now * c.sy + c.ph) * (H * 0.045) - runtime.mouseY * 12;
-    const r = baseDim * c.rx;
-    const g = oceanCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    const col = c.tone === 'amber' ? '245,158,11' : '56,189,248';
-    g.addColorStop(0, `rgba(${col},${c.a})`);
-    g.addColorStop(0.55, `rgba(${col},${(c.a * 0.35).toFixed(3)})`);
-    g.addColorStop(1, `rgba(${col},0)`);
-    oceanCtx.fillStyle = g;
-    oceanCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
-  }
-
-  // 2. Abstract Underwater Silhouettes Gliding Slowly Below Surface
-  for (const s of oceanSilhouettes) {
-    drawAbstractSilhouette(oceanCtx, s, now, W);
-  }
-
-  // 3. Soft Animated Ocean Wave Ribbons
-  const waveConfigs = [
-    { yFrac: 0.28, amp: 14, freq: 0.0022, speed: 0.00055, alpha: 0.08 },
-    { yFrac: 0.56, amp: 18, freq: 0.0017, speed: -0.00042, alpha: 0.07 },
-    { yFrac: 0.80, amp: 12, freq: 0.0026, speed: 0.00048, alpha: 0.06 }
-  ];
-  for (const w of waveConfigs) {
-    oceanCtx.beginPath();
-    const baseY = H * w.yFrac - runtime.mouseY * 8;
-    for (let x = 0; x <= W; x += 28) {
-      const y = baseY + Math.sin(x * w.freq + now * w.speed) * w.amp + Math.cos(x * w.freq * 0.6 - now * w.speed * 0.8) * (w.amp * 0.45);
-      if (x === 0) oceanCtx.moveTo(x, y);
-      else oceanCtx.lineTo(x, y);
+  runtime.world3dBound = true;
+  window.AegisWorld3D.init(container, {
+    quality: state.renderQuality || 'balanced',
+    onObjectClick: (info) => {
+      if (!info) return;
+      if (info.clickType === 'building' || info.clickType === 'tower') {
+        state.rallyTargetType = info.label || 'المبنى';
+        autoSave();
+        if (state.sheetOpen && state.activeStationId === 'rally_sync') {
+          renderToolDrawer();
+        }
+        showToast(`تم توجيه الكاميرا 3D نحو: ${state.rallyTargetType}`, 'info');
+      } else if (info.clickType === 'leader' && info.leaderId) {
+        selectRallyLeader(info.leaderId, true);
+      }
+    },
+    onProjectedMarkers: (markers) => {
+      renderProjectedRallyMarkers(markers);
     }
-    oceanCtx.strokeStyle = `rgba(125, 211, 252, ${w.alpha})`;
-    oceanCtx.lineWidth = 1.4;
-    oceanCtx.stroke();
-  }
-
-  // 4. Gentle Rising Micro-Bubbles / Sea Plankton
-  for (const m of oceanMotes) {
-    if (!runtime.reducedMotion) {
-      m.y += m.vy;
-      m.x += m.vx + Math.sin(now * 0.0007 + m.phase) * 0.08;
-    }
-    if (m.y < -10) { m.y = H + 10; m.x = Math.random() * W; }
-    if (m.x < -10) m.x = W + 10;
-    if (m.x > W + 10) m.x = -10;
-
-    const px = m.x - runtime.mouseX * 20 * m.z;
-    const py = m.y - runtime.mouseY * 14 * m.z;
-    const twinkle = 0.65 + 0.35 * Math.sin(now * 0.0014 + m.phase);
-
-    oceanCtx.beginPath();
-    oceanCtx.arc(px, py, m.r, 0, Math.PI * 2);
-    oceanCtx.fillStyle = `rgba(186, 230, 253, ${(m.alpha * twinkle).toFixed(3)})`;
-    oceanCtx.fill();
-  }
-}
-
-function animateOcean(now = 0) {
-  if (document.hidden || runtime.reducedMotion) {
-    runtime.oceanRafId = null;
-    return;
-  }
-  drawOceanFrame(now);
-  runtime.oceanRafId = requestAnimationFrame(animateOcean);
-}
-
-function startOceanLoop() {
-  if (runtime.oceanRafId || document.hidden) return;
-  if (runtime.reducedMotion) {
-    drawOceanFrame(performance.now());
-    return;
-  }
-  runtime.oceanRafId = requestAnimationFrame(animateOcean);
-}
-
-function stopOceanLoop() {
-  if (runtime.oceanRafId) {
-    cancelAnimationFrame(runtime.oceanRafId);
-    runtime.oceanRafId = null;
-  }
-}
-
-// Visibilitychange pauses all loops cleanly
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    stopOceanLoop();
-    stopHeroBuildingLoop();
-    pauseAllLoopVideos();
-  } else {
-    startOceanLoop();
-    if (GAMES_CONFIG[state.game]?.status === 'live') startHeroBuildingLoop();
-  }
-});
-
-window.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || runtime.reducedMotion) return;
-  runtime.mouseTargetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-  runtime.mouseTargetY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-}, { passive: true });
-
-window.addEventListener('resize', () => {
-  resizeOceanCanvas();
-  updateSlidingIndicator('game-switcher-bar', 'game-switcher-indicator', `[data-game-pill="${state.game}"]`, true);
-});
-
-// ---------------------------------------------------------------------
-// 3. WATER DIVE & RISING BUBBLES TRANSITION (~550ms, TRANSFORM/OPACITY)
-// ---------------------------------------------------------------------
-function triggerWaterDiveTransition(onMidpoint) {
-  const game = GAMES_CONFIG[state.game];
-  const overlay = document.getElementById('ocean-dive-transition');
-  if (!overlay || runtime.reducedMotion || game?.transitionType !== 'water-bubbles') {
-    if (typeof onMidpoint === 'function') onMidpoint();
-    return;
-  }
-  if (runtime.diveLock) {
-    if (typeof onMidpoint === 'function') onMidpoint();
-    return;
-  }
-  runtime.diveLock = true;
-  overlay.classList.remove('is-diving');
-  void overlay.offsetWidth; // trigger reflow for clean restart
-  overlay.classList.add('is-diving');
-
-  setTimeout(() => {
-    if (typeof onMidpoint === 'function') onMidpoint();
-  }, 190);
-
-  setTimeout(() => {
-    overlay.classList.remove('is-diving');
-    runtime.diveLock = false;
-  }, 560);
-}
-
-// ---------------------------------------------------------------------
-// 4. GSAP PAN & ZOOM CAMERA + BOTTOM SHEET DRAWER
-// ---------------------------------------------------------------------
-function applyCameraPanZoom(spotX = 50, spotY = 48, isOpen = true, instant = false) {
-  const rig = document.getElementById('ocean-camera-rig');
-  document.documentElement.style.setProperty('--spot-x', `${spotX}%`);
-  document.documentElement.style.setProperty('--spot-y', `${Math.max(22, Math.min(48, spotY - 12))}%`);
-  if (!rig) return;
-
-  const isMobile = window.innerWidth < 640;
-  const zoomScale = isOpen ? (isMobile ? 1.15 : 1.24) : 1;
-  // Pan horizontally toward target and lift target into upper ~58% above bottom sheet
-  const panX = isOpen ? (50 - spotX) * (isMobile ? 2.4 : 4.2) : 0;
-  const panY = isOpen ? (isMobile ? -78 : -96) + (50 - spotY) * 1.4 : 0;
-
-  if (!window.gsap || runtime.reducedMotion || instant) {
-    rig.style.transform = isOpen
-      ? `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`
-      : 'translate3d(0px, 0px, 0) scale(1)';
-    return;
-  }
-
-  gsap.to(rig, {
-    x: panX,
-    y: panY,
-    scale: zoomScale,
-    duration: 0.62,
-    ease: 'power3.out',
-    overwrite: 'auto'
   });
-}
 
-function focusCameraOnTarget(type, label, spotX = 50, spotY = 48, leaderId = null) {
-  if (type === 'building' || type === 'tower' || type === 'fortress') {
-    state.rallyTargetType = label;
-  }
-  if (leaderId !== null) {
-    state.selectedRallyLeaderId = leaderId;
-  }
-  state.focusedTarget = { type, label, x: spotX, y: spotY };
-  const wasOpen = state.sheetOpen;
-  const prevStation = state.activeStationId;
-  state.activeStationId = 'rally_sync';
-  state.sheetOpen = true;
-  autoSave();
-
-  const cv = document.getElementById('hero-building-canvas');
-  if (cv) spawnStageRipple(cv.width * (spotX / 100), cv.height * (spotY / 100), '56, 189, 248', 135);
-
-  const runOpen = () => {
-    document.body.classList.add('sheet-open');
-    document.body.classList.toggle('sheet-expanded', !!state.sheetExpanded);
-    document.getElementById('bottom-sheet-drawer')?.setAttribute('aria-hidden', 'false');
-    applyCameraPanZoom(spotX, spotY, true);
-    renderBottomSheet();
-    updateFloatingStationHighlights();
-  };
-
-  if (wasOpen && prevStation !== 'rally_sync') {
-    triggerWaterDiveTransition(runOpen);
+  // Apply initial camera preset
+  if (state.sheetOpen && GAMES_CONFIG[state.game]?.status === 'live') {
+    syncWorld3DForStation(state.activeStationId, true);
   } else {
-    runOpen();
+    window.AegisWorld3D.setRallyMode(false);
+    window.AegisWorld3D.flyToPreset('vista', true);
   }
 }
 
+window.addEventListener('aegis-world3d-ready', bindWorld3DEngine);
+
+function syncWorld3DForStation(stationId, instant = false) {
+  const isRally = state.sheetOpen && stationId === 'rally_sync' && GAMES_CONFIG[state.game]?.status === 'live';
+  const markersLayer = document.getElementById('rally-3d-markers');
+
+  if (markersLayer) {
+    markersLayer.classList.toggle('hidden', !isRally);
+    markersLayer.setAttribute('aria-hidden', isRally ? 'false' : 'true');
+    if (!isRally) markersLayer.innerHTML = '';
+  }
+
+  if (!window.AegisWorld3D) return;
+  window.AegisWorld3D.setRallyMode(isRally);
+  if (isRally) {
+    const { rows } = computeRallySchedule();
+    window.AegisWorld3D.syncRallyLeaders(rows, state.selectedRallyLeaderId);
+  }
+  window.AegisWorld3D.flyToPreset(state.sheetOpen ? stationId : 'vista', instant);
+}
+
+function renderProjectedRallyMarkers(markers) {
+  const layer = document.getElementById('rally-3d-markers');
+  if (!layer || layer.classList.contains('hidden')) return;
+  const maxY = window.innerHeight * 0.54; // Keep markers above the bottom drawer
+
+  layer.innerHTML = markers
+    .filter(m => m.x > 30 && m.x < window.innerWidth - 30 && m.y > 68 && m.y < maxY)
+    .map(m => {
+      if (m.type === 'building') {
+        return `<button type="button" onclick="focusRallyStructure('building', 'المبنى')" style="left:${m.x.toFixed(1)}px;top:${m.y.toFixed(1)}px" class="rally-3d-pill is-building">${m.label}</button>`;
+      }
+      return `<button type="button" onclick="selectRallyLeader(${m.id}, true)" style="left:${m.x.toFixed(1)}px;top:${m.y.toFixed(1)}px" class="rally-3d-pill ${m.selected ? 'is-selected' : ''}">#${m.order} ${escapeHtml(m.label)} • ${m.march}ث</button>`;
+    })
+    .join('');
+}
+
+function toggleVistaMode(enable) {
+  runtime.vistaMode = typeof enable === 'boolean' ? enable : !runtime.vistaMode;
+  if (runtime.vistaMode && state.sheetOpen) {
+    closeToolDrawer(true);
+  }
+  document.body.classList.toggle('vista-mode', runtime.vistaMode);
+  if (runtime.vistaMode && window.AegisWorld3D) {
+    window.AegisWorld3D.flyToPreset('vista', false);
+  }
+}
+
+function setRenderQuality(mode, isInit = false) {
+  state.renderQuality = mode;
+  if (!isInit) autoSave();
+  const labels = { smooth: '120Hz', balanced: 'متوازن', ultra: 'فائق' };
+  const mobBtn = document.getElementById('mobile-quality-btn');
+  if (mobBtn) mobBtn.textContent = labels[mode] || 'متوازن';
+  document.querySelectorAll('.quality-btn').forEach(btn => {
+    const active = btn.getAttribute('data-quality') === mode;
+    btn.className = active
+      ? 'quality-btn px-2.5 py-1 rounded-full text-xs is-active-cyan'
+      : 'quality-btn px-2.5 py-1 rounded-full text-xs font-semibold text-slate-300 hover:text-white';
+  });
+  if (window.AegisWorld3D) {
+    window.AegisWorld3D.setQuality(mode);
+  }
+}
+
+function cycleRenderQuality() {
+  const order = ['smooth', 'balanced', 'ultra'];
+  const next = order[(order.indexOf(state.renderQuality) + 1) % order.length];
+  setRenderQuality(next);
+  const names = { smooth: 'سلس 120Hz', balanced: 'متوازن', ultra: 'فائق' };
+  showToast(`جودة العرض: ${names[next]}`, 'info');
+}
+
+// ---------------------------------------------------------------------
+// 3. TOOL DRAWER & OPTIONAL DETAILS TOGGLE
+// ---------------------------------------------------------------------
 function openStation(stationId, instant = false) {
   const stations = GAMES_CONFIG[state.game]?.stations || [];
   const st = stations.find(s => s.id === stationId) || stations[0];
   if (!st) return;
 
-  const shouldDive = !instant && (state.sheetOpen && state.activeStationId !== st.id || !state.sheetOpen);
-  const spot = st.focusSpot || { x: 50, y: 48 };
+  if (runtime.vistaMode) toggleVistaMode(false);
+  if (state.activeStationId !== st.id) {
+    state.detailsOpen = false; // Always open compact on station switch
+  }
 
-  const applyOpen = () => {
-    state.activeStationId = st.id;
-    state.sheetOpen = true;
-    state.focusedTarget = { type: 'station', label: st.shortTitle, x: spot.x, y: spot.y };
-    autoSave();
-    document.body.classList.add('sheet-open');
-    document.body.classList.toggle('sheet-expanded', !!state.sheetExpanded);
-    document.getElementById('bottom-sheet-drawer')?.setAttribute('aria-hidden', 'false');
-    applyCameraPanZoom(spot.x, spot.y, true, instant);
-    renderBottomSheet();
-    updateFloatingStationHighlights();
-  };
+  state.activeStationId = st.id;
+  state.sheetOpen = true;
+  autoSave();
 
-  if (shouldDive) triggerWaterDiveTransition(applyOpen);
-  else applyOpen();
+  document.body.classList.add('sheet-open');
+  document.body.classList.toggle('sheet-expanded', !!state.sheetExpanded);
+  document.getElementById('tool-drawer')?.setAttribute('aria-hidden', 'false');
+
+  syncWorld3DForStation(st.id, instant);
+  renderToolDrawer();
+  renderBottomDock();
 }
 
-function closeBottomSheet(instant = false) {
-  if (!state.sheetOpen && !document.body.classList.contains('sheet-open')) return;
+function closeToolDrawer(instant = false) {
   state.sheetOpen = false;
   state.sheetExpanded = false;
+  state.detailsOpen = false;
   autoSave();
+
   document.body.classList.remove('sheet-open', 'sheet-expanded');
-  document.getElementById('bottom-sheet-drawer')?.setAttribute('aria-hidden', 'true');
+  document.getElementById('tool-drawer')?.setAttribute('aria-hidden', 'true');
   const expBtn = document.getElementById('sheet-expand-btn');
   if (expBtn) expBtn.textContent = 'توسيع ⤢';
-  applyCameraPanZoom(50, 48, false, instant);
-  updateFloatingStationHighlights();
+
+  syncWorld3DForStation('vista', instant);
+  renderBottomDock();
 }
 
 function toggleSheetExpand() {
@@ -538,24 +342,30 @@ function toggleSheetExpand() {
   autoSave();
   document.body.classList.toggle('sheet-expanded', state.sheetExpanded);
   const btn = document.getElementById('sheet-expand-btn');
-  if (btn) btn.textContent = state.sheetExpanded ? 'عرض مدمج ⤡' : 'توسيع ⤢';
+  if (btn) btn.textContent = state.sheetExpanded ? 'مدمج ⤡' : 'توسيع ⤢';
 }
 
-function handleOceanBackdropClick(e) {
-  if (!state.sheetOpen) return;
-  // Clicking empty ocean area outside the building stage closes the drawer smoothly
-  if (e.target.id === 'ocean-camera-viewport' || e.target.id === 'ocean-camera-rig') {
-    closeBottomSheet();
-  }
+function toggleToolDetails() {
+  state.detailsOpen = !state.detailsOpen;
+  renderToolDrawer();
 }
 
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', (e) => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-  if (e.key === 'Escape') closeBottomSheet();
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('hero-detail-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      closeHeroDetailModal();
+    } else if (runtime.vistaMode) {
+      toggleVistaMode(false);
+    } else if (state.sheetOpen) {
+      closeToolDrawer();
+    }
+  }
 });
 
 // ---------------------------------------------------------------------
-// 5. SINGLE TOP ENTRY BAR (DISTRICT -> AUTO GEN BY AGE + LOCALSTORAGE)
+// 4. TOP ENTRY BAR (DISTRICT -> AUTO GEN + BOTTOM DOCK)
 // ---------------------------------------------------------------------
 function getEffectiveGen() {
   return state.manualGen || inferGenFromDistrict(state.stateNum, state.districtAgeDays);
@@ -618,24 +428,16 @@ function renderTopGenBar() {
   const gen = getEffectiveGen();
   const pillsBox = document.getElementById('gen-override-pills');
   const hintEl = document.getElementById('gen-age-hint');
-  const dirPill = document.getElementById('stage-directive-pill');
 
   if (hintEl) hintEl.textContent = getGenAgeLabel(gen);
   if (pillsBox) {
     pillsBox.innerHTML = ['G1', 'G2', 'G3', 'G4'].map(g => `
-      <button type="button" onclick="setManualGen('${g}')" class="px-2 py-1 rounded-lg mono-num text-[11px] font-bold transition-all ${gen === g ? 'bg-sky-400 text-[#030A16] shadow-[0_0_12px_rgba(56,189,248,0.5)]' : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.08]'}">${g}</button>
+      <button type="button" onclick="setManualGen('${g}')" class="px-2.5 py-1 rounded-lg mono-num text-xs transition-colors ${gen === g ? 'is-active-cyan' : 'bg-[#0b1629] text-slate-300 hover:text-white border border-slate-700 font-bold'}">${g}</button>
     `).join('');
-  }
-  if (dirPill) {
-    const d = DAILY_DIRECTIVES[gen] || DAILY_DIRECTIVES.G2;
-    dirPill.textContent = `توجيه ${gen}: ${d.doToday}`;
   }
 }
 
-// ---------------------------------------------------------------------
-// 6. FLOATING 5 STATIONS + SILENT VIDEO LOOP READINESS (0 404 ERRORS)
-// ---------------------------------------------------------------------
-function renderFloatingStations() {
+function renderBottomDock() {
   const grid = document.getElementById('floating-stations-grid');
   const stations = GAMES_CONFIG[state.game]?.stations || [];
   if (!grid) return;
@@ -643,102 +445,69 @@ function renderFloatingStations() {
   grid.innerHTML = stations.map(st => {
     const active = state.sheetOpen && state.activeStationId === st.id;
     return `
-      <article onclick="openStation('${st.id}')" data-station-card="${st.id}" class="station-card p-3 flex flex-col justify-between gap-2.5 group ${active ? 'is-active' : ''}">
-        <div class="flex items-center justify-between text-[10px]">
-          <span class="mono-num text-sky-300 font-bold">${st.num}</span>
-          <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-200 border border-sky-400/25 font-semibold">${st.shortTitle}</span>
-        </div>
-        <div class="media-loop-shell rounded-xl" data-loop-key="${st.id}">
-          <img src="${st.thumb}" alt="${escapeHtml(st.title)}" class="station-thumb" />
-        </div>
-        <div>
-          <h2 class="font-display text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 transition-colors leading-snug">${st.shortTitle}</h2>
-          <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed line-clamp-2">${st.subtitle}</p>
-        </div>
-      </article>
+      <button type="button" onclick="openStation('${st.id}')" class="station-dock-btn ${active ? 'is-active' : ''}">
+        <span class="flex items-center gap-2 truncate">
+          <span class="text-base">${st.icon}</span>
+          <span class="truncate">${st.shortTitle}</span>
+        </span>
+        <span class="mono-num text-xs opacity-75 shrink-0">${st.num}</span>
+      </button>
     `;
   }).join('');
-
-  initVideoLoopControllers();
 }
 
-function updateFloatingStationHighlights() {
-  document.querySelectorAll('[data-station-card]').forEach(el => {
-    const isAct = state.sheetOpen && el.getAttribute('data-station-card') === state.activeStationId;
-    el.classList.toggle('is-active', isAct);
-  });
-}
+// ---------------------------------------------------------------------
+// 5. TOOL DRAWER RENDERER (5 STATIONS — COMPACT + OPTIONAL "? تفصيل")
+// ---------------------------------------------------------------------
+function renderToolDrawer() {
+  const stations = GAMES_CONFIG[state.game]?.stations || [];
+  const st = stations.find(s => s.id === state.activeStationId) || stations[0];
+  if (!st) return;
 
-// Mounts silent autoplay/muted/loop/playsinline videos ONLY when ASSETS.loopsAvailable is enabled
-// Keeps static images as instant fallback with zero 404 network errors
-function initVideoLoopControllers() {
-  if (!ASSETS.loopsAvailable || runtime.reducedMotion) return;
-  const shells = document.querySelectorAll('.media-loop-shell[data-loop-key]');
-  const isTouch = window.matchMedia('(hover: none)').matches;
+  const numEl = document.getElementById('sheet-station-num');
+  const titleEl = document.getElementById('sheet-station-title');
+  const tabsEl = document.getElementById('sheet-station-tabs');
+  const bodyEl = document.getElementById('sheet-body');
+  const detBtn = document.getElementById('sheet-details-btn');
 
-  const ensureVideo = shell => {
-    let vid = shell.querySelector('video.loop-video-el');
-    if (vid) return vid;
-    const key = shell.getAttribute('data-loop-key');
-    const cfg = ASSETS.loops[key];
-    if (!cfg) return null;
-    vid = document.createElement('video');
-    vid.className = 'loop-video-el';
-    vid.muted = true;
-    vid.loop = true;
-    vid.playsInline = true;
-    vid.autoplay = true;
-    vid.preload = 'none';
-    const srcMp4 = document.createElement('source');
-    srcMp4.src = cfg.mp4;
-    srcMp4.type = 'video/mp4';
-    const srcWebm = document.createElement('source');
-    srcWebm.src = cfg.webm;
-    srcWebm.type = 'video/webm';
-    vid.appendChild(srcWebm);
-    vid.appendChild(srcMp4);
-    vid.addEventListener('playing', () => vid.classList.add('is-playing'));
-    vid.addEventListener('error', () => vid.remove());
-    shell.appendChild(vid);
-    return vid;
-  };
+  if (numEl) numEl.textContent = st.num;
+  if (titleEl) titleEl.textContent = st.title;
+  if (detBtn) {
+    detBtn.className = state.detailsOpen
+      ? 'px-3 py-1.5 rounded-full text-xs sm:text-sm is-active-amber'
+      : 'px-3 py-1.5 rounded-full bg-[#0d1c33] hover:bg-[#142b4d] border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold transition-colors';
+    detBtn.textContent = state.detailsOpen ? 'إخفاء التفصيل ✕' : '؟ تفصيل';
+  }
 
-  if (runtime.loopObserver) runtime.loopObserver.disconnect();
-  if (isTouch && 'IntersectionObserver' in window) {
-    runtime.loopObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        const vid = ensureVideo(entry.target);
-        if (!vid) return;
-        if (entry.isIntersecting && !document.hidden) vid.play().catch(() => {});
-        else { vid.pause(); vid.classList.remove('is-playing'); }
-      });
-    }, { threshold: 0.55 });
-    shells.forEach(s => runtime.loopObserver.observe(s));
-  } else {
-    shells.forEach(shell => {
-      const card = shell.closest('.station-card') || shell;
-      card.addEventListener('pointerenter', () => {
-        const vid = ensureVideo(shell);
-        if (vid && !document.hidden) vid.play().catch(() => {});
-      });
-      card.addEventListener('pointerleave', () => {
-        const vid = shell.querySelector('video.loop-video-el');
-        if (vid) { vid.pause(); vid.classList.remove('is-playing'); }
-      });
-    });
+  if (tabsEl) {
+    tabsEl.innerHTML = stations.map(s => `
+      <button type="button" onclick="openStation('${s.id}')" class="px-3.5 py-1.5 rounded-full text-sm whitespace-nowrap transition-colors shrink-0 ${s.id === st.id ? 'is-active-cyan' : 'bg-[#0b1629] text-slate-200 hover:text-white border border-slate-700 font-semibold'}">
+        ${s.icon} ${s.shortTitle}
+      </button>
+    `).join('');
+  }
+
+  if (!bodyEl) return;
+  if (st.id === 'rally_sync') {
+    bodyEl.innerHTML = renderRallySheet();
+    updateRallyResultsDOM();
+  } else if (st.id === 'joiner_heroes') {
+    bodyEl.innerHTML = renderHeroesEncyclopediaSheet();
+  } else if (st.id === 'troop_calc') {
+    bodyEl.innerHTML = renderTroopCalcSheet();
+    updateTroopCalcDOM();
+  } else if (st.id === 'hero_wheel') {
+    bodyEl.innerHTML = renderHeroWheelSheet();
+    updateHeroWheelViewDOM(false);
+  } else if (st.id === 'event_card') {
+    bodyEl.innerHTML = renderCardStudioSheet();
+    drawAllianceCardCanvas();
   }
 }
 
-function pauseAllLoopVideos() {
-  document.querySelectorAll('video.loop-video-el').forEach(v => {
-    v.pause();
-    v.classList.remove('is-playing');
-  });
-}
-
-// ---------------------------------------------------------------------
-// 7. HERO BUILDING RADAR & RALLY TRAJECTORY CANVAS
-// ---------------------------------------------------------------------
+// =====================================================================
+// STATION 1: 3D RALLY STAGE (CAMERA ZOOM + 3D ARCS + SHADER SHOCKWAVE)
+// =====================================================================
 function computeRallySchedule() {
   const valid = state.rallyLeaders.map(l => ({
     ...l,
@@ -755,304 +524,94 @@ function computeRallySchedule() {
   return { impactBase, maxImpact: Math.max(...rows.map(r => r.impactAt)), rows };
 }
 
-function getLeaderPositions(W, H, rows) {
-  const cx = W / 2, cy = H * 0.52;
-  const rx = W * 0.34, ry = H * 0.27;
-  return rows.map((r, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI * 2) / Math.max(1, rows.length);
-    return { ...r, order: i + 1, x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry };
-  });
-}
-
-function spawnStageRipple(x, y, rgb = '56, 189, 248', maxR = 110) {
-  runtime.stageRipples.push({ x, y, rgb, maxR, born: performance.now(), dur: 900 });
-  if (runtime.stageRipples.length > 10) runtime.stageRipples.shift();
-}
-
-function handleHeroBuildingClick(e) {
-  const cv = document.getElementById('hero-building-canvas');
-  if (!cv) return;
-  const rect = cv.getBoundingClientRect();
-  const mx = (e.clientX - rect.left) * (cv.width / rect.width);
-  const my = (e.clientY - rect.top) * (cv.height / rect.height);
-  const { rows } = computeRallySchedule();
-
-  for (const n of getLeaderPositions(cv.width, cv.height, rows)) {
-    if (Math.hypot(mx - n.x, my - n.y) < 34) {
-      focusCameraOnTarget('leader', n.name, (n.x / cv.width) * 100, (n.y / cv.height) * 100, n.id);
-      return;
-    }
-  }
-  // Clicking the center Building area zooms onto the Building
-  focusCameraOnTarget('building', state.rallyTargetType || 'المبنى', 50, 48);
-}
-
-function drawHeroBuildingOverlay(shockProgress = 0, now = performance.now()) {
-  const cv = document.getElementById('hero-building-canvas');
-  if (!cv) return;
-  const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height, cx = W / 2, cy = H * 0.52;
-  const { rows } = computeRallySchedule();
-  const nodes = getLeaderPositions(W, H, rows);
-
-  ctx.clearRect(0, 0, W, H);
-  ctx.save();
-  ctx.direction = 'rtl';
-
-  // 1. Pulsing Maritime Shield Dome
-  const pulse = 0.5 + 0.5 * Math.sin(now * 0.0022);
-  const domeR = 58 + pulse * 10;
-  const domeGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, domeR + 30);
-  domeGrad.addColorStop(0, `rgba(56, 189, 248, ${(0.20 + pulse * 0.1).toFixed(3)})`);
-  domeGrad.addColorStop(0.65, `rgba(56, 189, 248, ${(0.08 + pulse * 0.05).toFixed(3)})`);
-  domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.fillStyle = domeGrad;
-  ctx.beginPath(); ctx.arc(cx, cy, domeR + 30, 0, Math.PI * 2); ctx.fill();
-
-  ctx.beginPath(); ctx.arc(cx, cy, domeR, 0, Math.PI * 2);
-  ctx.strokeStyle = `rgba(125, 211, 252, ${(0.24 + pulse * 0.22).toFixed(3)})`;
-  ctx.lineWidth = 1.6; ctx.stroke();
-
-  // 2. Rotating Radar Sweep
-  ctx.save();
-  [102, 158].forEach(r => {
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.09)'; ctx.lineWidth = 1; ctx.stroke();
-  });
-  const sweepAngle = (now * 0.0006) % (Math.PI * 2);
-  ctx.translate(cx, cy);
-  ctx.rotate(sweepAngle);
-  const wedgeGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 175);
-  wedgeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-  wedgeGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.06)');
-  wedgeGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 175, -0.72, 0); ctx.closePath();
-  ctx.fillStyle = wedgeGrad; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(170, 0);
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.restore();
-
-  // 3. Sonar Ripples
-  runtime.stageRipples = runtime.stageRipples.filter(rp => (now - rp.born) < rp.dur);
-  for (const rp of runtime.stageRipples) {
-    const p = Math.min(1, (now - rp.born) / rp.dur);
-    const rr = 14 + (1 - Math.pow(1 - p, 3)) * rp.maxR;
-    ctx.beginPath(); ctx.arc(rp.x, rp.y, rr, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(${rp.rgb}, ${((1 - p) * 0.72).toFixed(3)})`;
-    ctx.lineWidth = 2.4 * (1 - p) + 0.5; ctx.stroke();
-  }
-
-  // 4. Rally Leader Nodes & Live Army Vectors
-  const playTime = runtime.rallySimTime !== null
-    ? runtime.rallySimTime
-    : (runtime.rallyTimerRunning && runtime.rallyElapsed >= 0 ? runtime.rallyElapsed : null);
-
-  nodes.forEach(n => {
-    const isSel = n.id === state.selectedRallyLeaderId;
-    ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(cx, cy);
-    ctx.strokeStyle = isSel ? 'rgba(56, 189, 248, 0.92)' : 'rgba(245, 158, 11, 0.52)';
-    ctx.lineWidth = isSel ? 3 : 1.6;
-    ctx.setLineDash(isSel ? [] : [6, 5]); ctx.stroke(); ctx.setLineDash([]);
-
-    // March pill
-    const mx = (n.x + cx) / 2, my = (n.y + cy) / 2;
-    drawRoundedRect(ctx, mx - 22, my - 10, 44, 20, 8);
-    ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.28)' : 'rgba(3, 10, 22, 0.85)'; ctx.fill();
-    ctx.strokeStyle = isSel ? '#38BDF8' : 'rgba(245, 158, 11, 0.55)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '700 11px "JetBrains Mono", sans-serif'; ctx.fillStyle = isSel ? '#E0F2FE' : '#FBBF24';
-    ctx.fillText(`${n.march}s`, mx, my + 0.5);
-
-    // Moving arrow during simulation / timer
-    if (playTime !== null && playTime >= n.launchAt && playTime <= n.impactAt) {
-      const f = Math.min(1, Math.max(0, (playTime - n.launchAt) / Math.max(1, n.march)));
-      const ax = n.x + (cx - n.x) * f, ay = n.y + (cy - n.y) * f;
-      const ang = Math.atan2(cy - n.y, cx - n.x);
-      ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
-      ctx.shadowBlur = 12; ctx.shadowColor = isSel ? '#38BDF8' : '#F59E0B';
-      ctx.fillStyle = isSel ? '#38BDF8' : '#FBBF24';
-      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-
-    // Leader Node Circle
-    ctx.beginPath(); ctx.arc(n.x, n.y, 16, 0, Math.PI * 2);
-    ctx.fillStyle = isSel ? '#082F49' : 'rgba(4, 12, 24, 0.92)'; ctx.fill();
-    ctx.strokeStyle = isSel ? '#38BDF8' : '#F59E0B'; ctx.lineWidth = isSel ? 2.6 : 1.7; ctx.stroke();
-    ctx.font = '700 11px "JetBrains Mono", sans-serif'; ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(`#${n.order}`, n.x, n.y + 0.5);
-
-    const ly = n.y < cy ? n.y - 24 : n.y + 25;
-    ctx.font = '700 12px "Cairo", sans-serif'; ctx.fillStyle = isSel ? '#7DD3FC' : '#F8FAFC';
-    ctx.fillText(truncateCanvasText(ctx, n.name || `القائد ${n.order}`, 110), n.x, ly);
-  });
-
-  // 5. Impact Shockwave
-  if (shockProgress > 0 && shockProgress < 1) {
-    ctx.beginPath(); ctx.arc(cx, cy, 28 + shockProgress * 135, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - shockProgress).toFixed(2)})`;
-    ctx.lineWidth = 4 * (1 - shockProgress); ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
-function startHeroBuildingLoop() {
-  stopHeroBuildingLoop();
-  const cv = document.getElementById('hero-building-canvas');
-  if (!cv) return;
-  if (runtime.reducedMotion) {
-    drawHeroBuildingOverlay(0, performance.now());
-    return;
-  }
-  const tick = ts => {
-    if (document.hidden || !document.getElementById('hero-building-canvas')) {
-      runtime.heroRafId = null;
-      return;
-    }
-    drawHeroBuildingOverlay(runtime.rallySimShock || 0, ts);
-    runtime.heroRafId = requestAnimationFrame(tick);
-  };
-  runtime.heroRafId = requestAnimationFrame(tick);
-}
-
-function stopHeroBuildingLoop() {
-  if (runtime.heroRafId) {
-    cancelAnimationFrame(runtime.heroRafId);
-    runtime.heroRafId = null;
-  }
-}
-
-// ---------------------------------------------------------------------
-// 8. BOTTOM SHEET RENDERER (5 STATIONS)
-// ---------------------------------------------------------------------
-function renderBottomSheet() {
-  const stations = GAMES_CONFIG[state.game]?.stations || [];
-  const st = stations.find(s => s.id === state.activeStationId) || stations[0];
-  if (!st) return;
-
-  const numEl = document.getElementById('sheet-station-num');
-  const titleEl = document.getElementById('sheet-station-title');
-  const tabsEl = document.getElementById('sheet-station-tabs');
-  const bodyEl = document.getElementById('sheet-body');
-
-  if (numEl) numEl.textContent = st.num;
-  if (titleEl) titleEl.textContent = st.title;
-
-  if (tabsEl) {
-    tabsEl.innerHTML = stations.map(s => `
-      <button type="button" onclick="openStation('${s.id}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all shrink-0 ${s.id === st.id ? 'bg-sky-400 text-[#030A16]' : 'bg-white/[0.04] text-slate-300 hover:text-white border border-white/[0.09]'}">
-        ${s.shortTitle}
-      </button>
-    `).join('');
-  }
-
-  if (!bodyEl) return;
-  bodyEl.scrollTop = 0;
-
-  if (st.id === 'rally_sync') {
-    bodyEl.innerHTML = renderRallySheet();
-    updateRallyResultsDOM();
-  } else if (st.id === 'joiner_heroes') {
-    bodyEl.innerHTML = renderJoinerHeroesSheet();
-  } else if (st.id === 'troop_calc') {
-    bodyEl.innerHTML = renderTroopCalcSheet();
-    updateTroopCalcDOM();
-  } else if (st.id === 'hero_wheel') {
-    bodyEl.innerHTML = renderHeroWheelSheet();
-    updateHeroWheelViewDOM(false);
-  } else if (st.id === 'event_card') {
-    bodyEl.innerHTML = renderCardStudioSheet();
-    drawAllianceCardCanvas();
-  }
-}
-
-// =====================================================================
-// STATION 1: RALLY STAGE SHEET (HORIZONTAL QUICK CARDS + LIVE NUMBERS)
-// =====================================================================
 function renderRallySheet() {
-  const { impactBase, maxImpact, rows } = computeRallySchedule();
-  const targets = [
-    { label: 'المبنى', icon: '🏛️', x: 50, y: 48 },
-    { label: 'برج الدفاع', icon: '🗼', x: 24, y: 38 },
-    { label: 'الحصن', icon: '⚓', x: 76, y: 38 }
+  const { impactBase, rows } = computeRallySchedule();
+  const structures = [
+    { key: 'building', label: 'المبنى', icon: '🏛️' },
+    { key: 'tower_nw', label: 'برج الشمال الغربي', icon: '🗼' },
+    { key: 'tower_ne', label: 'برج الشمال الشرقي', icon: '🗼' },
+    { key: 'tower_sw', label: 'برج الجنوب الغربي', icon: '🗼' },
+    { key: 'tower_se', label: 'برج الجنوب الشرقي', icon: '🗼' }
   ];
 
   return `
     <div class="space-y-3.5">
-      <!-- Horizontal Quick-Select Targets + Instant Numbers + Simulate CTA -->
+      <!-- Optional Details (Closed by Default) -->
+      ${state.detailsOpen ? `
+        <div class="p-3.5 rounded-xl bg-[#08172b] border border-sky-400/45 text-sm space-y-1.5">
+          <p class="font-bold text-sky-200">🛡️ ${JOINER_HERO_TIERS.ruleText}</p>
+          <p class="text-rose-300 font-bold">⛔ ${JOINER_HERO_TIERS.warningText}</p>
+          <p class="text-slate-300">انقر على المبنى أو أي برج دفاعي أو علامة قائد في المشهد 3D أعلاه لتقريب الكاميرا نحوه، ثم اضغط «محاكاة الإطلاق» لرؤية أقواس الطاقة 3D ونبضة الدرع.</p>
+        </div>
+      ` : ''}
+
+      <!-- Quick 3D Camera Targets + 3D Launch Action -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          ${targets.map(t => `
-            <button type="button" onclick="focusCameraOnTarget('building', '${t.label}', ${t.x}, ${t.y})" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${state.rallyTargetType === t.label ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-white/[0.04] border-white/[0.09] text-slate-300 hover:text-white'}">
+          ${structures.map(t => `
+            <button type="button" onclick="focusRallyStructure('${t.key}', '${t.label}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-colors ${state.rallyTargetType === t.label ? 'is-active-amber' : 'bg-[#0b1629] border border-slate-700 text-slate-200 hover:text-white font-semibold'}">
               ${t.icon} ${t.label}
             </button>
           `).join('')}
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="toggleRallySimulation()" id="rally-sim-btn" class="btn-ocean px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5">
+          <button type="button" onclick="triggerRally3DSimulation()" id="rally-sim-btn" class="btn-ocean px-4 py-2 rounded-xl text-sm flex items-center gap-1.5">
             <span>⚡</span><span>محاكاة الإطلاق</span>
           </button>
-          <button type="button" onclick="toggleRallyTimer()" id="rally-timer-btn" class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-xs font-bold text-white">
+          <button type="button" onclick="toggleRallyTimer()" id="rally-timer-btn" class="px-3 py-2 rounded-xl bg-[#0d1c33] hover:bg-[#142b4d] border border-slate-600 text-sm font-bold text-white">
             ${runtime.rallyTimerRunning ? 'إيقاف ⏹' : 'عدّ حي ▶'}
           </button>
-          <button type="button" onclick="resetRallyTimer()" class="px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.09] text-xs text-slate-300">↺</button>
+          <button type="button" onclick="resetRallyTimer()" class="px-2.5 py-2 rounded-xl bg-[#0b1629] border border-slate-700 text-sm font-bold text-slate-200">↺</button>
         </div>
       </div>
 
-      <!-- Instant Numbers Strip -->
+      <!-- Compact Summary Strip -->
       <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.09]">
-          <span class="text-[10px] text-slate-400 block">وقت الاصطدام</span>
-          <strong id="rally-clock-display" class="mono-num text-sm text-sky-300">T+${impactBase}s</strong>
+        <div class="p-2.5 rounded-xl aegis-card">
+          <span class="text-xs text-slate-300 block">وقت الاصطدام</span>
+          <strong id="rally-clock-display" class="mono-num text-base text-sky-300">T+${impactBase}s</strong>
         </div>
-        <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.09]">
-          <span class="text-[10px] text-slate-400 block">قادة الحشد</span>
-          <strong class="mono-num text-sm text-white">${rows.length}</strong>
+        <div class="p-2.5 rounded-xl aegis-card">
+          <span class="text-xs text-slate-300 block">القادة</span>
+          <strong class="mono-num text-base text-white">${rows.length}</strong>
         </div>
-        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30">
-          <span class="text-[10px] text-amber-200 block">الهدف النشط</span>
-          <strong class="text-xs text-amber-300">${escapeHtml(state.rallyTargetType)}</strong>
+        <div class="p-2.5 rounded-xl aegis-card border-amber-400/40">
+          <span class="text-xs text-amber-200 block">الهدف</span>
+          <strong class="text-sm text-amber-300 truncate block">${escapeHtml(state.rallyTargetType)}</strong>
         </div>
-      </div>
-
-      <!-- Mandatory Joiner Rule & Warning -->
-      <div class="p-3 rounded-2xl bg-sky-500/[0.08] border border-sky-400/30 text-[11px] space-y-1 leading-relaxed">
-        <p class="font-bold text-sky-200">🛡️ ${JOINER_HERO_TIERS.ruleText}</p>
-        <p class="text-rose-300 font-semibold">⚠️ ${JOINER_HERO_TIERS.warningText}</p>
       </div>
 
       <!-- Leaders Editor -->
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-slate-200">توقيت قادة الحشد</span>
-        <button type="button" onclick="addRallyLeader()" class="px-3 py-1 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[11px] font-bold">+ إضافة قائد</button>
+        <span class="text-sm font-bold text-white">قادة الحشد (اضغط على قائد لتوجيه الكاميرا)</span>
+        <button type="button" onclick="addRallyLeader()" class="btn-cyan px-3 py-1 rounded-xl text-xs">+ إضافة قائد</button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         ${state.rallyLeaders.map(l => {
           const isSel = state.selectedRallyLeaderId === l.id;
           return `
-            <div onclick="selectRallyLeader(${l.id})" class="p-3 rounded-2xl border cursor-pointer space-y-2 transition-all ${isSel ? 'bg-sky-500/[0.1] border-sky-400/70' : 'bg-white/[0.03] border-white/[0.09] hover:border-white/20'}">
+            <div onclick="selectRallyLeader(${l.id}, true)" class="p-3 rounded-xl border cursor-pointer space-y-2 transition-colors ${isSel ? 'bg-[#0b223d] border-sky-400' : 'aegis-card hover:border-slate-500'}">
               <div class="flex items-center justify-between gap-2">
-                <input type="text" value="${escapeHtml(l.name)}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'name', this.value)" class="aegis-input flex-1 rounded-lg px-2 py-1 text-xs" />
-                <button type="button" onclick="event.stopPropagation(); removeRallyLeader(${l.id})" ${state.rallyLeaders.length <= 1 ? 'disabled' : ''} class="w-6 h-6 rounded-lg bg-rose-500/15 text-rose-300 text-xs disabled:opacity-30">✕</button>
+                <input type="text" value="${escapeHtml(l.name)}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'name', this.value)" class="aegis-input flex-1 rounded-lg px-2 py-1 text-sm" />
+                <button type="button" onclick="event.stopPropagation(); removeRallyLeader(${l.id})" ${state.rallyLeaders.length <= 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-rose-950 text-rose-200 border border-rose-500/40 text-xs font-bold disabled:opacity-30">✕</button>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <span class="text-[10px] text-slate-400 block mb-1">المسير (ث)</span>
+                  <span class="text-xs text-slate-300 block mb-1">المسير (ث)</span>
                   <div class="flex items-center gap-1">
-                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'march', -1)" class="stepper-btn text-xs">-</button>
-                    <input id="rally-march-${l.id}" type="number" min="1" value="${l.march}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'march', this.value)" class="aegis-input w-full rounded-lg px-1 py-1 text-xs mono-num text-center" />
-                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'march', 1)" class="stepper-btn text-xs">+</button>
+                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'march', -1)" class="stepper-btn">-</button>
+                    <input id="rally-march-${l.id}" type="number" min="1" value="${l.march}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'march', this.value)" class="aegis-input w-full rounded-lg px-1 py-1 text-sm mono-num text-center" />
+                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'march', 1)" class="stepper-btn">+</button>
                   </div>
                 </div>
                 <div>
-                  <span class="text-[10px] text-slate-400 block mb-1">فارق (+ث)</span>
+                  <span class="text-xs text-slate-300 block mb-1">فارق (+ث)</span>
                   <div class="flex items-center gap-1">
-                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'offset', -1)" class="stepper-btn text-xs">-</button>
-                    <input id="rally-offset-${l.id}" type="number" min="0" value="${l.offset}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'offset', this.value)" class="aegis-input w-full rounded-lg px-1 py-1 text-xs mono-num text-center" />
-                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'offset', 1)" class="stepper-btn text-xs">+</button>
+                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'offset', -1)" class="stepper-btn">-</button>
+                    <input id="rally-offset-${l.id}" type="number" min="0" value="${l.offset}" onclick="event.stopPropagation()" oninput="updateRallyField(${l.id}, 'offset', this.value)" class="aegis-input w-full rounded-lg px-1 py-1 text-sm mono-num text-center" />
+                    <button type="button" onclick="event.stopPropagation(); stepRallyField(${l.id}, 'offset', 1)" class="stepper-btn">+</button>
                   </div>
                 </div>
               </div>
@@ -1063,23 +622,31 @@ function renderRallySheet() {
 
       <div id="rally-schedule-output" class="space-y-1.5"></div>
 
-      <button type="button" onclick="copyRallyPlan()" class="btn-amber w-full py-2.5 rounded-xl text-xs">
+      <button type="button" onclick="copyRallyPlan()" class="btn-amber w-full py-2.5 rounded-xl text-sm">
         نسخ خطة الإطلاق للواتساب / ديسكورد
       </button>
     </div>
   `;
 }
 
-function selectRallyLeader(id) {
+function focusRallyStructure(key, label) {
+  state.rallyTargetType = label;
+  autoSave();
+  if (window.AegisWorld3D) window.AegisWorld3D.focusBuildingOrTower(key);
+  renderToolDrawer();
+}
+
+function selectRallyLeader(id, flyCam = false) {
   state.selectedRallyLeaderId = id;
   autoSave();
-  const cv = document.getElementById('hero-building-canvas');
-  if (cv) {
+  if (window.AegisWorld3D) {
     const { rows } = computeRallySchedule();
-    const hit = getLeaderPositions(cv.width, cv.height, rows).find(n => n.id === id);
-    if (hit) spawnStageRipple(hit.x, hit.y, '56, 189, 248', 85);
+    window.AegisWorld3D.syncRallyLeaders(rows, id);
+    if (flyCam) window.AegisWorld3D.focusLeaderById(id);
   }
-  renderBottomSheet();
+  if (state.sheetOpen && state.activeStationId === 'rally_sync') {
+    renderToolDrawer();
+  }
 }
 
 function addRallyLeader() {
@@ -1087,7 +654,8 @@ function addRallyLeader() {
   state.rallyLeaders.push({ id, name: `فريق ${state.rallyLeaders.length + 1}`, march: 35, offset: 0 });
   state.selectedRallyLeaderId = id;
   autoSave();
-  renderBottomSheet();
+  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, id);
+  renderToolDrawer();
 }
 
 function removeRallyLeader(id) {
@@ -1095,7 +663,8 @@ function removeRallyLeader(id) {
   state.rallyLeaders = state.rallyLeaders.filter(l => l.id !== id);
   if (state.selectedRallyLeaderId === id) state.selectedRallyLeaderId = state.rallyLeaders[0].id;
   autoSave();
-  renderBottomSheet();
+  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, state.selectedRallyLeaderId);
+  renderToolDrawer();
 }
 
 function updateRallyField(id, field, val) {
@@ -1103,6 +672,7 @@ function updateRallyField(id, field, val) {
   if (!l) return;
   l[field] = field === 'name' ? val : Math.max(field === 'march' ? 1 : 0, parseInt(val, 10) || 0);
   autoSave();
+  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, state.selectedRallyLeaderId);
   updateRallyResultsDOM();
 }
 
@@ -1113,42 +683,21 @@ function stepRallyField(id, field, delta) {
   const inp = document.getElementById(`rally-${field}-${id}`);
   if (inp) inp.value = l[field];
   autoSave();
+  if (window.AegisWorld3D) window.AegisWorld3D.syncRallyLeaders(computeRallySchedule().rows, state.selectedRallyLeaderId);
   updateRallyResultsDOM();
 }
 
-function toggleRallySimulation() {
-  if (runtime.rallySimTween) { stopRallyLoops(true); return; }
+function triggerRally3DSimulation() {
   stopRallyTimer();
-  const { maxImpact } = computeRallySchedule();
-  const simObj = { t: 0, shock: 0 };
-  const btn = document.getElementById('rally-sim-btn');
-  if (btn) btn.innerHTML = '<span>⏹</span><span>إيقاف المحاكاة</span>';
-
-  if (window.gsap) {
-    runtime.rallySimTween = gsap.timeline({
-      onComplete: () => {
-        runtime.rallySimTween = null;
-        runtime.rallySimTime = null;
-        runtime.rallySimShock = 0;
-        if (btn) btn.innerHTML = '<span>⚡</span><span>محاكاة الإطلاق</span>';
-        showToast(`اكتمل الاصطدام المتزامن بـ «${state.rallyTargetType}»!`, 'success');
-      }
+  const { rows } = computeRallySchedule();
+  if (window.AegisWorld3D) {
+    window.AegisWorld3D.flyToPreset('rally_sync');
+    window.AegisWorld3D.syncRallyLeaders(rows, state.selectedRallyLeaderId);
+    window.AegisWorld3D.fireRallyArcs(3.8, () => {
+      showToast(`اصطدام متزامن بـ «${state.rallyTargetType}» مع موجة نبض الدرع!`, 'success');
     });
-    runtime.rallySimTween.to(simObj, {
-      t: maxImpact, duration: 4.2, ease: 'none',
-      onUpdate: () => {
-        runtime.rallySimTime = simObj.t;
-        const clk = document.getElementById('rally-clock-display');
-        if (clk) clk.textContent = `T+${simObj.t.toFixed(1)}s`;
-      }
-    }).to(simObj, {
-      shock: 1, duration: 0.7, ease: 'power2.out',
-      onStart: () => {
-        const cv = document.getElementById('hero-building-canvas');
-        if (cv) spawnStageRipple(cv.width / 2, cv.height * 0.52, '251, 191, 36', 165);
-      },
-      onUpdate: () => { runtime.rallySimShock = simObj.shock; }
-    });
+  } else {
+    showToast(`تمت محاكاة إطلاق ${rows.length} قادة نحو «${state.rallyTargetType}»!`, 'success');
   }
 }
 
@@ -1157,19 +706,13 @@ function stopRallyTimer() {
   if (runtime.rallyTimerRef) { clearInterval(runtime.rallyTimerRef); runtime.rallyTimerRef = null; }
 }
 
-function stopRallyLoops(keepStageAlive = false) {
+function stopRallyLoops() {
   stopRallyTimer();
-  if (!keepStageAlive) stopHeroBuildingLoop();
-  if (runtime.rallySimTween) { runtime.rallySimTween.kill(); runtime.rallySimTween = null; }
-  runtime.rallySimTime = null;
-  runtime.rallySimShock = 0;
-  const btn = document.getElementById('rally-sim-btn');
-  if (btn) btn.innerHTML = '<span>⚡</span><span>محاكاة الإطلاق</span>';
+  if (window.AegisWorld3D) window.AegisWorld3D.clearRallyArcs();
 }
 
 function toggleRallyTimer() {
   if (runtime.rallyTimerRunning) { stopRallyTimer(); updateRallyResultsDOM(); return; }
-  stopRallyLoops(true);
   const { maxImpact } = computeRallySchedule();
   runtime.rallyTimerRunning = true;
   if (runtime.rallyElapsed > maxImpact) runtime.rallyElapsed = -3;
@@ -1177,16 +720,15 @@ function toggleRallyTimer() {
   runtime.rallyTimerRef = setInterval(() => {
     runtime.rallyElapsed++;
     updateRallyResultsDOM();
-    if (runtime.rallyElapsed === maxImpact) {
-      const cv = document.getElementById('hero-building-canvas');
-      if (cv) spawnStageRipple(cv.width / 2, cv.height * 0.52, '251, 191, 36', 165);
+    if (runtime.rallyElapsed === maxImpact && window.AegisWorld3D) {
+      window.AegisWorld3D.triggerShieldShockwave();
     }
     if (runtime.rallyElapsed > maxImpact) { stopRallyTimer(); updateRallyResultsDOM(); }
   }, 1000);
 }
 
 function resetRallyTimer() {
-  stopRallyLoops(true);
+  stopRallyTimer();
   runtime.rallyElapsed = -3;
   updateRallyResultsDOM();
 }
@@ -1199,7 +741,7 @@ function updateRallyResultsDOM() {
   const { impactBase, maxImpact, rows } = computeRallySchedule();
   const t = runtime.rallyElapsed;
 
-  if (clk && runtime.rallySimTime === null) {
+  if (clk) {
     clk.textContent = (!runtime.rallyTimerRunning && t === -3)
       ? `T+${impactBase}s`
       : t < 0 ? `استعد ${Math.abs(t)}...` : t <= maxImpact ? `T+${t}s / ${maxImpact}s` : 'اصطدام ✓';
@@ -1207,12 +749,12 @@ function updateRallyResultsDOM() {
   if (btn) btn.textContent = runtime.rallyTimerRunning ? 'إيقاف ⏹' : 'عدّ حي ▶';
 
   out.innerHTML = rows.map((r, idx) => `
-    <div onclick="selectRallyLeader(${r.id})" class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.09] flex items-center justify-between gap-2 cursor-pointer hover:border-sky-400/50">
+    <div onclick="selectRallyLeader(${r.id}, true)" class="p-2.5 rounded-xl aegis-card flex items-center justify-between gap-2 cursor-pointer hover:border-sky-400">
       <div>
-        <strong class="text-xs text-white">#${idx + 1} ${escapeHtml(r.name)}</strong>
-        <span class="text-[10px] text-slate-400 mono-num mr-2">مسير ${r.march}ث • فارق +${r.offset}ث</span>
+        <strong class="text-sm text-white">#${idx + 1} ${escapeHtml(r.name)}</strong>
+        <span class="text-xs text-slate-300 mono-num mr-2">مسير ${r.march}ث • فارق +${r.offset}ث</span>
       </div>
-      <span class="mono-num text-xs font-bold ${r.launchAt === 0 ? 'text-emerald-400' : 'text-amber-300'}">
+      <span class="mono-num text-sm font-extrabold ${r.launchAt === 0 ? 'text-emerald-300' : 'text-amber-300'}">
         ${r.launchAt === 0 ? 'انطلق فوراً (0ث)' : `انطلق +${r.launchAt}ث`}
       </span>
     </div>
@@ -1229,110 +771,182 @@ function copyRallyPlan() {
     '────────────────────',
     ...rows.map((r, i) => `${i + 1}. ${r.name} | مسير ${r.march}ث | ${r.launchAt === 0 ? 'انطلق فوراً (0ث)' : `بعد +${r.launchAt}ث`} (فارق +${r.offset}ث)`),
     '────────────────────',
-    'AEGIS COMMAND V9'
+    'AEGIS COMMAND V10'
   ];
   copyTextSafe(lines.join('\n'), 'تم نسخ خطة الإطلاق!');
 }
 
 // =====================================================================
-// STATION 2: JOINER HEROES (S/A/B/C) & GENERATION PRIORITIES / OASIS SHOP
+// STATION 2: 25-HERO ENCYCLOPEDIA + QUICK FILTERS + DETAIL MODAL
 // =====================================================================
-function renderJoinerHeroesSheet() {
-  const filters = ['ALL', 'S', 'A', 'B', 'C'];
-  const visibleTiers = state.joinerTierFilter === 'ALL'
-    ? JOINER_HERO_TIERS.tiers
-    : JOINER_HERO_TIERS.tiers.filter(t => t.id === state.joinerTierFilter);
+function getTierBadgeStyle(tier) {
+  if (tier === 'S') return 'background:#f59e0b;color:#04101c;font-weight:800;';
+  if (tier === 'A') return 'background:#38bdf8;color:#04101c;font-weight:800;';
+  if (tier === 'B') return 'background:#22c55e;color:#04101c;font-weight:800;';
+  if (tier === 'C') return 'background:#f43f5e;color:#ffffff;font-weight:800;';
+  if (tier === 'RES') return 'background:#34d399;color:#04101c;font-weight:800;';
+  return 'background:#334155;color:#f8fafc;font-weight:700;';
+}
+
+function getTierBadgeLabel(tier) {
+  if (tier === 'S') return 'دعم S';
+  if (tier === 'A') return 'دعم A';
+  if (tier === 'B') return 'دعم B';
+  if (tier === 'C') return 'ليس للدعم';
+  if (tier === 'RES') return 'موارد ★6';
+  return 'صيد/مأوى';
+}
+
+function getFilteredHeroes25() {
+  return HEROES_25.filter(h => {
+    if (state.heroCategory !== 'ALL' && !h.categories.includes(state.heroCategory)) return false;
+    if (state.heroGen !== 'ALL' && h.gen !== state.heroGen) return false;
+    if (state.heroFaction !== 'ALL' && h.faction !== state.heroFaction) return false;
+    return true;
+  });
+}
+
+function renderHeroesEncyclopediaSheet() {
+  const catFilters = [
+    { id: 'ALL', label: 'الكل (25)' },
+    { id: 'support_sa', label: 'دعم S/A' },
+    { id: 'rally_lead', label: 'قادة حشود' },
+    { id: 'shelter', label: 'مأوى وموارد' }
+  ];
+  const genFilters = ['ALL', 'G1', 'G2', 'G3', 'G4', 'ملحمي', 'نادر'];
+  const facFilters = [
+    { id: 'ALL', label: 'كل الفصائل' },
+    { id: 'shielder', label: 'مدرّع' },
+    { id: 'ranger', label: 'رامي' },
+    { id: 'rider', label: 'فارس' }
+  ];
+
+  const list = getFilteredHeroes25();
 
   return `
-    <div class="space-y-4">
-      <!-- Top Rule & Critical Warning -->
-      <div class="p-3.5 rounded-2xl bg-sky-500/[0.09] border border-sky-400/35 space-y-1.5 text-xs">
-        <p class="font-extrabold text-sky-200">🛡️ ${JOINER_HERO_TIERS.ruleTitle}</p>
-        <p class="text-slate-100 leading-relaxed">${JOINER_HERO_TIERS.ruleText}</p>
-        <p class="text-rose-300 font-bold leading-relaxed">⛔ ${JOINER_HERO_TIERS.warningText}</p>
-      </div>
+    <div class="space-y-3.5">
+      <!-- Optional Details Panel (Closed by Default) -->
+      ${state.detailsOpen ? `
+        <div class="p-4 rounded-xl bg-[#08172b] border border-sky-400/45 space-y-2.5 text-sm">
+          <p class="font-bold text-sky-200">🛡️ ${JOINER_HERO_TIERS.ruleText}</p>
+          <p class="font-bold text-rose-300">⛔ ${JOINER_HERO_TIERS.warningText}</p>
+          <p class="font-bold text-amber-200">⭐ ${FACTION_BONUS_NOTE}</p>
+          <p class="text-slate-200">🏝️ <strong>متجر الواحة:</strong> ${GEN_PRIORITIES.oasisNote}</p>
+          <p class="text-rose-200">⚠️ ${GEN_PRIORITIES.dailyDealWarning}</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="openCardStudioWithTemplate('joiners')" class="btn-amber px-3.5 py-1.5 rounded-xl text-xs">تصدير أبطال الدعم PNG ⬇</button>
+            <button type="button" onclick="openCardStudioWithTemplate('priorities')" class="btn-cyan px-3.5 py-1.5 rounded-xl text-xs">تصدير أولويات الواحة PNG ⬇</button>
+          </div>
+        </div>
+      ` : ''}
 
-      <!-- Horizontal Tier Filter + Quick Export to PNG -->
+      <!-- Quick Filters Row 1: Category -->
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          ${filters.map(f => `
-            <button type="button" onclick="setJoinerTierFilter('${f}')" class="px-3 py-1.5 rounded-xl mono-num text-xs font-bold border transition-all ${state.joinerTierFilter === f ? 'bg-sky-400 text-[#030A16] border-sky-400' : 'bg-white/[0.04] border-white/[0.09] text-slate-300 hover:text-white'}">
-              ${f === 'ALL' ? 'الكل' : `${f}-Tier`}
-            </button>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${catFilters.map(f => `
+            <button type="button" onclick="setHeroFilter('heroCategory', '${f.id}')" class="px-3 py-1.5 rounded-xl text-sm transition-colors ${state.heroCategory === f.id ? 'is-active-cyan' : 'bg-[#0b1629] border border-slate-700 text-slate-200 hover:text-white font-semibold'}">${f.label}</button>
           `).join('')}
         </div>
-        <button type="button" onclick="openCardStudioWithTemplate('joiners')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-[11px] font-bold">
-          تصدير كبطاقة PNG ⬇
-        </button>
+        <span class="mono-num text-xs font-bold text-sky-300">النتائج: ${list.length} / 25</span>
       </div>
 
-      <!-- S / A / B / C Tier Cards -->
-      <div class="space-y-2.5">
-        ${visibleTiers.map(tier => `
-          <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.09] space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="mono-num text-xs font-extrabold px-2.5 py-0.5 rounded-lg text-[#030A16]" style="background:${tier.color}">${tier.label}</span>
-                <strong class="text-xs text-white">${tier.badge}</strong>
-              </div>
-              <span class="text-[10px] text-slate-400">${tier.heroes.length} أبطال</span>
-            </div>
-            <p class="text-[11px] text-slate-300">${tier.summary}</p>
-            <div class="flex flex-wrap gap-1.5">
-              ${tier.heroes.map(h => `
-                <div class="px-2.5 py-1.5 rounded-xl bg-[#040E1E]/90 border border-white/[0.09] flex items-center gap-1.5 text-xs">
-                  <strong class="text-white">${h.name}</strong>
-                  <span class="mono-num text-[10px] text-sky-300">${h.gen}</span>
-                  <span class="text-[10px] text-slate-400">• ${h.effect}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      <!-- Generation Priorities & Oasis Shop Card -->
-      ${renderGenPrioritiesCard(true)}
-    </div>
-  `;
-}
-
-function renderGenPrioritiesCard(showExportBtn = false) {
-  const curGen = getEffectiveGen();
-  return `
-    <div class="p-4 rounded-2xl bg-gradient-to-b from-amber-500/[0.08] to-sky-950/30 border border-amber-400/35 space-y-3">
+      <!-- Quick Filters Row 2: Gen & Faction -->
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span class="text-[10px] text-amber-300 font-bold">دليل الاستثمار الذكي</span>
-          <h3 class="font-display text-sm font-extrabold text-white">${GEN_PRIORITIES.title}</h3>
+        <div class="flex flex-wrap items-center gap-1">
+          ${genFilters.map(g => `
+            <button type="button" onclick="setHeroFilter('heroGen', '${g}')" class="px-2.5 py-1 rounded-lg text-xs transition-colors ${state.heroGen === g ? 'is-active-amber' : 'bg-[#0b1629] border border-slate-700 text-slate-300 hover:text-white font-bold'}">${g === 'ALL' ? 'كل الأجيال' : g}</button>
+          `).join('')}
         </div>
-        ${showExportBtn ? `<button type="button" onclick="openCardStudioWithTemplate('priorities')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold">بطاقة PNG ⬇</button>` : ''}
+
+        <div class="flex items-center gap-1">
+          ${facFilters.map(f => `
+            <button type="button" onclick="setHeroFilter('heroFaction', '${f.id}')" class="px-2.5 py-1 rounded-lg text-xs transition-colors ${state.heroFaction === f.id ? 'is-active-cyan' : 'bg-[#0b1629] border border-slate-700 text-slate-300 hover:text-white font-bold'}">${f.label}</button>
+          `).join('')}
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        ${GEN_PRIORITIES.gens.map(g => `
-          <div class="p-2.5 rounded-xl border ${g.gen === curGen ? 'bg-sky-500/15 border-sky-400/60' : 'bg-black/35 border-white/[0.08]'}">
-            <div class="flex items-center justify-between gap-1">
-              <strong class="mono-num text-xs text-amber-300">${g.gen}: ${g.priority}</strong>
-              <span class="text-[10px] text-slate-400">${g.ageRange}</span>
+      <!-- Compact 25-Hero Cards Grid (Click Any Card for Full Detail Modal) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        ${list.map(h => `
+          <button type="button" onclick="openHeroDetailModal('${h.id}')" class="aegis-card hover:border-sky-400 rounded-xl p-3 text-right transition-colors flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <strong class="text-base text-white truncate">${h.name}</strong>
+                <span class="mono-num text-xs text-slate-400">${h.en}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-xs shrink-0" style="${getTierBadgeStyle(h.joinerTier)}">${getTierBadgeLabel(h.joinerTier)}</span>
             </div>
-            <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${g.note}</p>
-          </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-sky-300 font-bold">${h.gen} • ${h.factionLabel}</span>
+              <span class="text-slate-300 truncate">${h.shortBadge}</span>
+            </div>
+          </button>
         `).join('')}
-      </div>
-
-      <div class="space-y-1.5 text-[11px]">
-        <p class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-sky-200">🏝️ <strong>متجر الواحة:</strong> ${GEN_PRIORITIES.oasisNote}</p>
-        <p class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-400/30 text-rose-200">⚠️ ${GEN_PRIORITIES.dailyDealWarning}</p>
       </div>
     </div>
   `;
 }
 
-function setJoinerTierFilter(f) {
-  state.joinerTierFilter = f;
+function setHeroFilter(key, val) {
+  state[key] = val;
   autoSave();
-  renderBottomSheet();
+  renderToolDrawer();
+}
+
+function openHeroDetailModal(heroId) {
+  const h = HEROES_25.find(x => x.id === heroId);
+  const modal = document.getElementById('hero-detail-modal');
+  const card = document.getElementById('hero-detail-card');
+  if (!h || !modal || !card) return;
+
+  const isWarning = h.joinerTier === 'C' || h.id === 'karina' || h.id === 'daisy';
+  card.innerHTML = `
+    <div class="flex items-start justify-between gap-3 border-b border-slate-700 pb-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="font-display text-xl font-extrabold text-white">${h.name}</h3>
+          <span class="mono-num text-sm text-sky-300">${h.en}</span>
+          <span class="px-2.5 py-0.5 rounded-lg text-xs" style="${getTierBadgeStyle(h.joinerTier)}">${getTierBadgeLabel(h.joinerTier)}</span>
+        </div>
+        <p class="text-sm text-slate-300 mt-1">${h.rarity} • ${h.rankInGen} • الفصيل: <strong class="text-white">${h.factionLabel}</strong></p>
+      </div>
+      <button type="button" onclick="closeHeroDetailModal()" class="px-3 py-1 rounded-lg bg-[#0d1c33] border border-slate-600 text-sm font-bold text-white">✕</button>
+    </div>
+
+    <div class="space-y-3 text-sm">
+      <div class="p-3 rounded-xl aegis-card">
+        <span class="text-xs font-bold text-sky-300 block mb-1">المهارات والأرقام الموثّقة</span>
+        <p class="text-white font-semibold">${h.skills}</p>
+      </div>
+
+      <div class="p-3 rounded-xl aegis-card">
+        <span class="text-xs font-bold text-emerald-300 block mb-1">أين يُستخدم البطل؟</span>
+        <p class="text-slate-100">${h.whereUsed}</p>
+      </div>
+
+      <div class="p-3 rounded-xl border ${isWarning ? 'bg-rose-950/60 border-rose-500/60' : 'bg-sky-950/50 border-sky-400/45'}">
+        <span class="text-xs font-bold ${isWarning ? 'text-rose-300' : 'text-sky-300'} block mb-1">حالة الخانة الأولى للدعم والتنبيهات</span>
+        <p class="${isWarning ? 'text-rose-100 font-bold' : 'text-sky-100 font-semibold'}">${h.joinerWarning}</p>
+      </div>
+
+      <div class="p-3 rounded-xl aegis-card">
+        <span class="text-xs font-bold text-amber-300 block mb-1">أولوية الشظايا والاستثمار</span>
+        <p class="text-slate-100">${h.shardPriority}</p>
+      </div>
+
+      <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/45 text-amber-100 font-semibold">
+        ⭐ ${FACTION_BONUS_NOTE}
+      </div>
+    </div>
+
+    <button type="button" onclick="closeHeroDetailModal()" class="btn-cyan w-full py-2.5 rounded-xl text-sm">إغلاق بطاقة البطل</button>
+  `;
+
+  modal.classList.remove('hidden');
+}
+
+function closeHeroDetailModal() {
+  document.getElementById('hero-detail-modal')?.classList.add('hidden');
 }
 
 function openCardStudioWithTemplate(tpl) {
@@ -1342,7 +956,7 @@ function openCardStudioWithTemplate(tpl) {
 }
 
 // =====================================================================
-// STATION 3: TROOP TRAINING & PROMOTION CALCULATOR
+// STATION 3: TROOP TRAINING & PROMOTION (FULL UNCROPPED UNIT CARDS)
 // =====================================================================
 function getActiveBuffTotalPct() {
   let total = 0;
@@ -1376,19 +990,29 @@ function renderTroopCalcSheet() {
 
   return `
     <div class="space-y-3.5">
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.09]">
-        <button type="button" onclick="setTroopMode('new')" class="py-2 rounded-xl text-xs font-bold transition-all ${!isPromote ? 'bg-sky-400 text-[#030A16]' : 'text-slate-300'}">تدريب جنود جدد</button>
-        <button type="button" onclick="setTroopMode('promote')" class="py-2 rounded-xl text-xs font-bold transition-all ${isPromote ? 'bg-sky-400 text-[#030A16]' : 'text-slate-300'}">ترقية (Promotion)</button>
+      ${state.detailsOpen ? `
+        <div class="p-3.5 rounded-xl bg-[#08172b] border border-sky-400/45 text-sm space-y-1.5">
+          <p class="font-bold text-sky-200">✓ جدول الفعاليات الموسمية موثّق رسمياً (T1=5 حتى T10=118).</p>
+          <p class="text-slate-200">• في «ملك البحار» و«مبارزة التحالف (VS)» أدخل نقاط الجندي من لعبتك مباشرة (لا نضع أرقاماً تخمينية).</p>
+          <p class="text-amber-200">• في وضع الترقية يُحسب الفارق تلقائياً (نقاط الفئة الجديدة − نقاط الفئة القديمة).</p>
+        </div>
+      ` : ''}
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#091324] border border-slate-700">
+        <button type="button" onclick="setTroopMode('new')" class="py-2 rounded-lg text-sm transition-colors ${!isPromote ? 'is-active-cyan' : 'text-slate-200 font-bold'}">تدريب جنود جدد</button>
+        <button type="button" onclick="setTroopMode('promote')" class="py-2 rounded-lg text-sm transition-colors ${isPromote ? 'is-active-cyan' : 'text-slate-200 font-bold'}">ترقية (Promotion)</button>
       </div>
 
-      <!-- 3 Real Unit Portrait Cards -->
-      <div class="grid grid-cols-3 gap-2">
+      <!-- 3 Full Uncropped Unit Cards (object-fit: contain, ZERO rally overlays) -->
+      <div class="grid grid-cols-3 gap-2.5">
         ${game.troopClasses.map(c => `
           <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card text-center ${state.troopClass === c.id ? 'is-selected' : ''}">
-            <img src="${c.img}" alt="${c.label}" />
-            <div class="p-1.5">
-              <strong class="text-[11px] text-white block">${c.label}</strong>
-              <span class="mono-num text-[9px] text-sky-300">${c.en}</span>
+            <div class="unit-card-img-wrap">
+              <img src="${c.img}" alt="${c.label}" />
+            </div>
+            <div class="p-2 border-t border-slate-800">
+              <strong class="text-sm text-white block">${c.label}</strong>
+              <span class="mono-num text-xs text-sky-300">${c.en}</span>
             </div>
           </button>
         `).join('')}
@@ -1397,9 +1021,9 @@ function renderTroopCalcSheet() {
       <!-- Event Preset Selector -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         ${TROOP_EVENT_PRESETS.map(p => `
-          <button type="button" onclick="setTroopEventPreset('${p.id}')" class="p-2 rounded-xl border text-right transition-all ${state.troopEventPreset === p.id ? 'bg-sky-500/15 border-sky-400 text-white' : 'bg-white/[0.03] border-white/[0.09] text-slate-300'}">
-            <strong class="text-[11px] block">${p.title}</strong>
-            <span class="text-[9px] ${p.verified ? 'text-emerald-300' : 'text-slate-400'}">${p.badge}</span>
+          <button type="button" onclick="setTroopEventPreset('${p.id}')" class="p-2 rounded-xl border text-right transition-colors ${state.troopEventPreset === p.id ? 'is-active-cyan' : 'aegis-card text-slate-200'}">
+            <strong class="text-xs sm:text-sm block">${p.title}</strong>
+            <span class="text-xs ${state.troopEventPreset === p.id ? 'text-[#04101c] opacity-85' : (p.verified ? 'text-emerald-300' : 'text-slate-400')}">${p.badge}</span>
           </button>
         `).join('')}
       </div>
@@ -1409,94 +1033,92 @@ function renderTroopCalcSheet() {
         <div class="space-y-2">
           <div class="grid grid-cols-5 gap-1.5">
             ${game.tiers.filter(t => t.group === 'classic').map(t => `
-              <button type="button" onclick="setTroopTier('${t.id}')" class="py-1.5 rounded-lg border mono-num text-[11px] font-bold ${state.troopTier === t.id ? 'bg-sky-400 text-[#030A16] border-sky-400' : 'bg-white/[0.03] border-white/[0.09] text-slate-300'}">${t.label}</button>
+              <button type="button" onclick="setTroopTier('${t.id}')" class="py-1.5 rounded-lg border mono-num text-sm ${state.troopTier === t.id ? 'is-active-cyan' : 'bg-[#0b1629] border-slate-700 text-slate-200 font-bold'}">${t.label}</button>
             `).join('')}
           </div>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             ${game.tiers.filter(t => t.group !== 'classic').map(t => `
-              <button type="button" onclick="setTroopTier('${t.id}')" class="py-1.5 rounded-lg border mono-num text-[10px] font-bold ${state.troopTier === t.id ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-sky-500/[0.05] border-sky-500/25 text-sky-300'}">${t.label}</button>
+              <button type="button" onclick="setTroopTier('${t.id}')" class="py-1.5 rounded-lg border mono-num text-xs ${state.troopTier === t.id ? 'is-active-amber' : 'bg-[#0b1629] border-sky-500/35 text-sky-200 font-bold'}">${t.label}</button>
             `).join('')}
           </div>
-          <div class="p-2.5 rounded-xl bg-black/35 border border-white/[0.09] flex items-center justify-between gap-2">
-            <span class="text-xs text-slate-200">نقاط الجندي (${state.troopTier}):</span>
-            <input type="number" min="0" value="${curPt !== null ? curPt : ''}" placeholder="أدخل من لعبتك" oninput="setSavedPointForTier('${preset.id}', '${state.troopTier}', this.value)" class="aegis-input w-28 rounded-lg px-2 py-1 text-xs mono-num text-center" />
+          <div class="p-2.5 rounded-xl aegis-card flex items-center justify-between gap-2">
+            <span class="text-sm text-slate-100 font-semibold">نقاط الجندي (${state.troopTier}):</span>
+            <input type="number" min="0" value="${curPt !== null ? curPt : ''}" placeholder="أدخل من لعبتك" oninput="setSavedPointForTier('${preset.id}', '${state.troopTier}', this.value)" class="aegis-input w-32 rounded-lg px-2 py-1 text-sm mono-num text-center" />
           </div>
         </div>
       ` : `
-        <div class="p-3 rounded-2xl bg-sky-500/[0.07] border border-sky-400/30 space-y-2">
+        <div class="p-3 rounded-xl aegis-card border-sky-400/40 space-y-2">
           <div class="grid grid-cols-2 gap-2">
-            <select onchange="setPromoteTiers(this.value, state.promoteToTier)" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num bg-[#040E1E]">
+            <select onchange="setPromoteTiers(this.value, state.promoteToTier)" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num">
               ${game.tiers.map(t => `<option value="${t.id}" ${state.promoteFromTier === t.id ? 'selected' : ''}>من ${t.label}</option>`).join('')}
             </select>
-            <select onchange="setPromoteTiers(state.promoteFromTier, this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num bg-[#040E1E]">
+            <select onchange="setPromoteTiers(state.promoteFromTier, this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num">
               ${game.tiers.map(t => `<option value="${t.id}" ${state.promoteToTier === t.id ? 'selected' : ''}>إلى ${t.label}</option>`).join('')}
             </select>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input type="number" min="0" value="${fromPt !== null ? fromPt : ''}" placeholder="نقاط ${state.promoteFromTier}" oninput="setSavedPointForTier('${preset.id}', '${state.promoteFromTier}', this.value)" class="aegis-input rounded-lg px-2 py-1 text-xs mono-num text-center" />
-            <input type="number" min="0" value="${toPt !== null ? toPt : ''}" placeholder="نقاط ${state.promoteToTier}" oninput="setSavedPointForTier('${preset.id}', '${state.promoteToTier}', this.value)" class="aegis-input rounded-lg px-2 py-1 text-xs mono-num text-center" />
+            <input type="number" min="0" value="${fromPt !== null ? fromPt : ''}" placeholder="نقاط ${state.promoteFromTier}" oninput="setSavedPointForTier('${preset.id}', '${state.promoteFromTier}', this.value)" class="aegis-input rounded-lg px-2 py-1 text-sm mono-num text-center" />
+            <input type="number" min="0" value="${toPt !== null ? toPt : ''}" placeholder="نقاط ${state.promoteToTier}" oninput="setSavedPointForTier('${preset.id}', '${state.promoteToTier}', this.value)" class="aegis-input rounded-lg px-2 py-1 text-sm mono-num text-center" />
           </div>
-          <div id="promote-diff-strip" class="p-2 rounded-lg bg-black/40 text-[11px] text-center"></div>
+          <div id="promote-diff-strip" class="p-2 rounded-lg bg-[#040a14] text-sm text-center"></div>
         </div>
       `}
 
       <!-- Batch & Speedups -->
-      <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.09] space-y-2.5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div>
-            <label class="text-[10px] text-slate-400 block mb-1">جنود الدفعة</label>
-            <input id="inp-batchSize" type="number" min="1" value="${state.batchSize}" oninput="state.batchSize=Math.max(1,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2 py-1.5 text-xs mono-num text-center" />
+      <div class="p-3 rounded-xl aegis-card grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label class="text-xs text-slate-300 font-semibold block mb-1">جنود الدفعة</label>
+          <input id="inp-batchSize" type="number" min="1" value="${state.batchSize}" oninput="state.batchSize=Math.max(1,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input w-full rounded-lg px-2 py-1.5 text-sm mono-num text-center" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 font-semibold block mb-1">وقت الدفعة (س / د)</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="inp-batchHours" type="number" min="0" value="${state.batchHours}" oninput="state.batchHours=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num text-center" />
+            <input id="inp-batchMins" type="number" min="0" max="59" value="${state.batchMins}" oninput="state.batchMins=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num text-center" />
           </div>
-          <div>
-            <label class="text-[10px] text-slate-400 block mb-1">وقت الدفعة (ساعات / دقائق)</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <input id="inp-batchHours" type="number" min="0" value="${state.batchHours}" oninput="state.batchHours=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num text-center" placeholder="س" />
-              <input id="inp-batchMins" type="number" min="0" max="59" value="${state.batchMins}" oninput="state.batchMins=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num text-center" placeholder="د" />
-            </div>
-          </div>
-          <div>
-            <label class="text-[10px] text-slate-400 block mb-1">التسريعات (أيام / س / د)</label>
-            <div class="grid grid-cols-3 gap-1">
-              <input id="inp-speedDays" type="number" min="0" value="${state.speedDays}" oninput="state.speedDays=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-1 py-1.5 text-xs mono-num text-center" />
-              <input id="inp-speedHours" type="number" min="0" value="${state.speedHours}" oninput="state.speedHours=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-1 py-1.5 text-xs mono-num text-center" />
-              <input id="inp-speedMins" type="number" min="0" value="${state.speedMins}" oninput="state.speedMins=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-1 py-1.5 text-xs mono-num text-center" />
-            </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 font-semibold block mb-1">التسريعات (ي / س / د)</label>
+          <div class="grid grid-cols-3 gap-1">
+            <input id="inp-speedDays" type="number" min="0" value="${state.speedDays}" oninput="state.speedDays=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-1 py-1.5 text-sm mono-num text-center" />
+            <input id="inp-speedHours" type="number" min="0" value="${state.speedHours}" oninput="state.speedHours=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-1 py-1.5 text-sm mono-num text-center" />
+            <input id="inp-speedMins" type="number" min="0" value="${state.speedMins}" oninput="state.speedMins=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateTroopCalcDOM()" class="aegis-input rounded-lg px-1 py-1.5 text-sm mono-num text-center" />
           </div>
         </div>
       </div>
 
       <!-- Optional Buffs -->
-      <div class="rounded-2xl bg-white/[0.025] border border-white/[0.09] overflow-hidden">
-        <button type="button" onclick="toggleBuffsSection()" class="w-full px-3.5 py-2 flex items-center justify-between text-xs font-bold text-slate-200">
+      <div class="rounded-xl aegis-card overflow-hidden">
+        <button type="button" onclick="toggleBuffsSection()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-sm font-bold text-slate-100">
           <span>⚡ تعزيزات سرعة التدريب (اختياري)</span>
-          <span class="mono-num text-[11px] ${activeBuff > 0 ? 'text-emerald-400' : 'text-slate-400'}">${activeBuff > 0 ? `+${activeBuff}%` : 'مغلق'} ${state.buffsOpen ? '▲' : '▼'}</span>
+          <span class="mono-num text-xs ${activeBuff > 0 ? 'text-emerald-300' : 'text-slate-400'}">${activeBuff > 0 ? `+${activeBuff}%` : 'مغلق'} ${state.buffsOpen ? '▲' : '▼'}</span>
         </button>
-        <div class="${state.buffsOpen ? 'block' : 'hidden'} px-3.5 pb-3 pt-1 space-y-1.5 border-t border-white/[0.07]">
+        <div class="${state.buffsOpen ? 'block' : 'hidden'} px-3.5 pb-3 pt-1 space-y-1.5 border-t border-slate-800">
           ${Object.entries(state.buffs).map(([k, b]) => `
-            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/35">
-              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer flex-1">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#040a14]">
+              <label class="flex items-center gap-2 text-sm text-slate-100 cursor-pointer flex-1">
                 <input type="checkbox" ${b.enabled ? 'checked' : ''} onchange="toggleBuff('${k}', this.checked)" class="w-4 h-4 accent-sky-400" />
                 <span>${b.label}</span>
               </label>
-              <input type="number" min="0" max="500" value="${b.pct}" oninput="updateBuffPct('${k}', this.value)" class="aegis-input w-16 rounded-lg px-2 py-1 text-xs mono-num text-center" />
+              <input type="number" min="0" max="500" value="${b.pct}" oninput="updateBuffPct('${k}', this.value)" class="aegis-input w-20 rounded-lg px-2 py-1 text-sm mono-num text-center" />
             </div>
           `).join('')}
         </div>
       </div>
 
       <div id="troop-calc-output" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-      <button type="button" onclick="copyTroopCalcResult()" class="btn-ocean w-full py-2.5 rounded-xl text-xs">نسخ نتيجة التدريب والتسريعات</button>
+      <button type="button" onclick="copyTroopCalcResult()" class="btn-ocean w-full py-2.5 rounded-xl text-sm">نسخ نتيجة التدريب والتسريعات</button>
     </div>
   `;
 }
 
-function setTroopMode(m) { state.troopMode = m; autoSave(); renderBottomSheet(); }
-function setTroopClass(c) { state.troopClass = c; autoSave(); renderBottomSheet(); }
-function setTroopTier(t) { state.troopTier = t; autoSave(); renderBottomSheet(); }
-function setTroopEventPreset(p) { state.troopEventPreset = p; autoSave(); renderBottomSheet(); }
-function setPromoteTiers(f, t) { state.promoteFromTier = f; state.promoteToTier = t; autoSave(); renderBottomSheet(); }
-function toggleBuffsSection() { state.buffsOpen = !state.buffsOpen; autoSave(); renderBottomSheet(); }
-function toggleBuff(k, ch) { state.buffs[k].enabled = ch; autoSave(); renderBottomSheet(); }
+function setTroopMode(m) { state.troopMode = m; autoSave(); renderToolDrawer(); }
+function setTroopClass(c) { state.troopClass = c; autoSave(); renderToolDrawer(); }
+function setTroopTier(t) { state.troopTier = t; autoSave(); renderToolDrawer(); }
+function setTroopEventPreset(p) { state.troopEventPreset = p; autoSave(); renderToolDrawer(); }
+function setPromoteTiers(f, t) { state.promoteFromTier = f; state.promoteToTier = t; autoSave(); renderToolDrawer(); }
+function toggleBuffsSection() { state.buffsOpen = !state.buffsOpen; autoSave(); renderToolDrawer(); }
+function toggleBuff(k, ch) { state.buffs[k].enabled = ch; autoSave(); renderToolDrawer(); }
 function updateBuffPct(k, v) { state.buffs[k].pct = Math.max(0, parseFloat(v) || 0); autoSave(); updateTroopCalcDOM(); }
 
 function computeTroopTraining() {
@@ -1542,73 +1164,75 @@ function updateTroopCalcDOM() {
       : `<span class="text-amber-300">أدخل نقاط الفئتين لحساب الفارق تلقائياً</span>`;
   }
   if (!res.valid) {
-    out.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-rose-500/10 text-rose-300 text-xs text-center">أدخل وقت الدفعة أكبر من 0</div>`;
+    out.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-rose-950/60 text-rose-200 text-sm text-center">أدخل وقت الدفعة أكبر من 0</div>`;
     return;
   }
   out.innerHTML = `
-    <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.09] text-center"><span class="text-[10px] text-slate-400 block">الدفعات</span><strong class="mono-num text-lg text-white">${res.batches.toLocaleString('en-US')}</strong></div>
-    <div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-center"><span class="text-[10px] text-sky-200 block">${isPromote ? 'المرقّون' : 'إجمالي الجنود'}</span><strong class="mono-num text-lg text-sky-300">${res.totalTroops.toLocaleString('en-US')}</strong></div>
-    <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.09] text-center"><span class="text-[10px] text-slate-400 block">الفائض</span><strong class="text-xs text-slate-200">${formatMinutesAr(res.leftoverMins)}</strong></div>
-    <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-center"><span class="text-[10px] text-emerald-300 block">النقاط</span><strong class="mono-num text-base text-emerald-300">${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : '—'}</strong></div>
+    <div class="p-2.5 rounded-xl aegis-card text-center"><span class="text-xs text-slate-300 block">الدفعات</span><strong class="mono-num text-lg text-white">${res.batches.toLocaleString('en-US')}</strong></div>
+    <div class="p-2.5 rounded-xl aegis-card border-sky-400/50 text-center"><span class="text-xs text-sky-200 block">${isPromote ? 'المرقّون' : 'إجمالي الجنود'}</span><strong class="mono-num text-lg text-sky-300">${res.totalTroops.toLocaleString('en-US')}</strong></div>
+    <div class="p-2.5 rounded-xl aegis-card text-center"><span class="text-xs text-slate-300 block">الفائض</span><strong class="text-sm text-slate-100">${formatMinutesAr(res.leftoverMins)}</strong></div>
+    <div class="p-2.5 rounded-xl aegis-card border-emerald-400/45 text-center"><span class="text-xs text-emerald-300 block">النقاط</span><strong class="mono-num text-base text-emerald-300">${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : '—'}</strong></div>
   `;
 }
 
 function copyTroopCalcResult() {
   const res = computeTroopTraining();
   if (!res.valid) return;
-  copyTextSafe(`🛡️ تدريب/ترقية منارة النجاة:\n• الدفعات: ${res.batches}\n• الجنود: ${res.totalTroops.toLocaleString('en-US')}\n• النقاط: ${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : 'غير محدد'}\nAEGIS COMMAND V9`, 'تم نسخ نتيجة التدريب!');
+  copyTextSafe(`🛡️ تدريب/ترقية منارة النجاة:\n• الدفعات: ${res.batches}\n• الجنود: ${res.totalTroops.toLocaleString('en-US')}\n• النقاط: ${res.totalPoints !== null ? res.totalPoints.toLocaleString('en-US') : 'غير محدد'}\nAEGIS COMMAND V10`, 'تم نسخ نتيجة التدريب!');
 }
 
 // =====================================================================
-// STATION 4: HERO WHEEL + SHARD CALCULATOR (1,065 + 10 = 1,075) + OASIS
+// STATION 4: HERO WHEEL + SHARD CALCULATOR (1,065 + 10 = 1,075)
 // =====================================================================
 function renderHeroWheelSheet() {
   const goals = [
     { id: 'gems_to_spins', title: 'لفات جواهري', icon: '💎' },
     { id: 'target_to_gems', title: 'جواهر الهدف', icon: '🎯' },
-    { id: 'star_shards', title: 'حاسبة الشظايا (1,075)', icon: '⭐' },
+    { id: 'star_shards', title: 'الشظايا (1,075)', icon: '⭐' },
     { id: 'gen_compare', title: 'مقارنة الأجيال', icon: '⚖️' }
   ];
 
   return `
-    <div class="space-y-4">
-      <div class="p-3.5 rounded-2xl bg-black/40 border border-sky-400/25 flex flex-col sm:flex-row items-center gap-4">
+    <div class="space-y-3.5">
+      ${state.detailsOpen ? `
+        <div class="p-3.5 rounded-xl bg-[#08172b] border border-amber-400/45 text-sm space-y-1.5">
+          <p class="text-amber-200 font-bold">✓ معادلة الشظايا الموثّقة: 1,065 شظية بعد الفتح (10+40+115+300+600) + 10 شظايا للفتح = 1,075 إجمالاً لنجمة 30.</p>
+          <p class="text-sky-200">🏝️ ${GEN_PRIORITIES.oasisNote}</p>
+          <p class="text-rose-200">⚠️ ${GEN_PRIORITIES.dailyDealWarning}</p>
+        </div>
+      ` : ''}
+
+      <div class="p-3.5 rounded-xl aegis-card flex flex-col sm:flex-row items-center gap-4">
         <div class="relative shrink-0 w-32 h-32 flex items-center justify-center">
-          <div class="wheel-stage-shell w-32 h-32">
-            <img id="wheel-disc-img" src="${ASSETS.wheel}" alt="عجلة الأبطال" class="w-32 h-32 object-contain rounded-full cursor-pointer" onclick="spinWheelWithGSAP(true)" />
-          </div>
+          <img id="wheel-disc-img" src="${ASSETS.wheel}" alt="عجلة الأبطال" class="w-32 h-32 object-contain rounded-full cursor-pointer" onclick="spinWheelWithGSAP(true)" />
           <div id="wheel-pointer" class="wheel-pointer-wrap absolute -top-2 left-1/2 -translate-x-1/2 z-20 w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[13px] border-t-amber-400"></div>
         </div>
-        <div class="flex-1 w-full space-y-2">
-          <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="flex-1 w-full space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-sm">
             <span class="font-bold text-white">صناديق العجلة (10 / 35 / 70 / 120)</span>
-            <div class="flex items-center gap-1.5">
-              <span id="wheel-spins-badge" class="mono-num text-amber-300 font-bold">0 لفة</span>
-              <button type="button" onclick="spinWheelWithGSAP(true)" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[10px] font-bold text-amber-200">تدوير ⚡</button>
+            <div class="flex items-center gap-2">
+              <span id="wheel-spins-badge" class="mono-num text-amber-300 font-extrabold">0 لفة</span>
+              <button type="button" onclick="spinWheelWithGSAP(true)" class="btn-amber px-3 py-1 rounded-lg text-xs">تدوير ⚡</button>
             </div>
           </div>
-          <div id="wheel-milestones-grid" class="grid grid-cols-4 gap-1.5"></div>
+          <div id="wheel-milestones-grid" class="grid grid-cols-4 gap-2"></div>
         </div>
       </div>
 
-      <!-- Horizontal Quick Goal Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         ${goals.map(g => `
-          <button type="button" onclick="setWheelGoalMode('${g.id}')" class="p-2 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${state.wheelGoalMode === g.id ? 'bg-sky-400 text-[#030A16] border-sky-400' : 'bg-white/[0.04] border-white/[0.09] text-slate-300'}">
+          <button type="button" onclick="setWheelGoalMode('${g.id}')" class="p-2 rounded-xl border text-sm transition-colors flex items-center justify-center gap-1.5 ${state.wheelGoalMode === g.id ? 'is-active-cyan' : 'aegis-card text-slate-200 font-bold'}">
             <span>${g.icon}</span><span>${g.title}</span>
           </button>
         `).join('')}
       </div>
 
-      <div id="hero-wheel-goal-panel" class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.09] space-y-3"></div>
-
-      <!-- Generation Priorities & Oasis Shop Card -->
-      ${renderGenPrioritiesCard(true)}
+      <div id="hero-wheel-goal-panel" class="p-3.5 rounded-xl aegis-card space-y-3"></div>
     </div>
   `;
 }
 
-function setWheelGoalMode(m) { state.wheelGoalMode = m; autoSave(); renderBottomSheet(); }
+function setWheelGoalMode(m) { state.wheelGoalMode = m; autoSave(); renderToolDrawer(); }
 function getChestBonus(sp) { return sp >= 120 ? 115 : sp >= 70 ? 60 : sp >= 35 ? 25 : sp >= 10 ? 5 : 0; }
 
 function spinWheelWithGSAP(manualTrigger = false) {
@@ -1657,9 +1281,9 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
     msGrid.innerHTML = [10, 35, 70, 120].map(m => {
       const lit = activeSpins >= m;
       return `
-        <div class="p-1.5 rounded-xl border text-center ${lit ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-black/40 border-white/[0.08] text-slate-500'}">
-          <span class="block text-[11px]">${lit ? '🎁' : '🔒'}</span>
-          <strong class="mono-num text-[11px]">${m}</strong>
+        <div class="p-2 rounded-xl border text-center ${lit ? 'bg-emerald-950/70 border-emerald-400 text-emerald-200' : 'bg-[#040a14] border-slate-800 text-slate-400'}">
+          <span class="block text-sm">${lit ? '🎁' : '🔒'}</span>
+          <strong class="mono-num text-xs">${m}</strong>
         </div>
       `;
     }).join('');
@@ -1671,15 +1295,15 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
     const best = reached.length ? reached[reached.length - 1] : 0;
     const estShards = Math.round(best * 0.72) + getChestBonus(best);
     panel.innerHTML = `
-      <div class="flex items-center justify-between">
-        <label class="text-xs text-slate-200 font-bold">جواهرك الحالية</label>
-        <div class="flex gap-1">${[52500, 105000, 180000].map(g => `<button type="button" onclick="state.wheelCurrentGems=${g}; autoSave(); updateHeroWheelViewDOM(true)" class="quick-chip mono-num">${Math.round(g/1000)}K</button>`).join('')}</div>
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-sm text-white font-bold">جواهرك الحالية: <span class="mono-num text-sky-300">${Number(state.wheelCurrentGems).toLocaleString('en-US')}</span></label>
+        <div class="flex gap-1.5">${[52500, 105000, 180000].map(g => `<button type="button" onclick="state.wheelCurrentGems=${g}; autoSave(); updateHeroWheelViewDOM(true)" class="quick-chip mono-num">${Math.round(g/1000)}K</button>`).join('')}</div>
       </div>
       <input type="range" min="0" max="250000" step="1500" value="${Math.min(250000, state.wheelCurrentGems)}" oninput="state.wheelCurrentGems=parseInt(this.value,10); autoSave(); updateHeroWheelViewDOM(false)" class="w-full" />
       <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">اللفات</span><strong class="mono-num text-base text-white">${possibleSpins}</strong></div>
-        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">أقرب صندوق</span><strong class="mono-num text-base text-amber-300">${best}</strong></div>
-        <div class="p-2 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">الشظايا المتوقعة</span><strong class="mono-num text-base text-emerald-400">~${estShards}</strong></div>
+        <div class="p-2.5 rounded-xl bg-[#040a14]"><span class="text-xs text-slate-300 block">اللفات</span><strong class="mono-num text-base text-white">${possibleSpins}</strong></div>
+        <div class="p-2.5 rounded-xl bg-[#040a14]"><span class="text-xs text-slate-300 block">أقرب صندوق</span><strong class="mono-num text-base text-amber-300">${best}</strong></div>
+        <div class="p-2.5 rounded-xl bg-[#040a14]"><span class="text-xs text-slate-300 block">الشظايا المتوقعة</span><strong class="mono-num text-base text-emerald-300">~${estShards}</strong></div>
       </div>
     `;
   } else if (mode === 'target_to_gems') {
@@ -1687,12 +1311,12 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
     const diff = state.wheelCurrentGems - req;
     panel.innerHTML = `
       <div class="grid grid-cols-5 gap-1.5">
-        ${[10, 35, 70, 120].map(sp => `<button type="button" onclick="state.wheelTargetSpins=${sp}; autoSave(); updateHeroWheelViewDOM(true)" class="py-1.5 rounded-lg border mono-num text-xs font-bold ${state.wheelTargetSpins === sp ? 'bg-sky-400 text-[#030A16] border-sky-400' : 'bg-white/[0.03] border-white/[0.09] text-slate-300'}">${sp}</button>`).join('')}
-        <input type="number" min="1" value="${state.wheelTargetSpins}" oninput="state.wheelTargetSpins=Math.max(1,parseInt(this.value,10)||1); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-1.5 py-1 text-xs mono-num text-center" />
+        ${[10, 35, 70, 120].map(sp => `<button type="button" onclick="state.wheelTargetSpins=${sp}; autoSave(); updateHeroWheelViewDOM(true)" class="py-1.5 rounded-lg border mono-num text-sm ${state.wheelTargetSpins === sp ? 'is-active-cyan' : 'bg-[#040a14] border-slate-700 text-slate-200 font-bold'}">${sp}</button>`).join('')}
+        <input type="number" min="1" value="${state.wheelTargetSpins}" oninput="state.wheelTargetSpins=Math.max(1,parseInt(this.value,10)||1); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-1.5 py-1 text-sm mono-num text-center" />
       </div>
       <div class="grid grid-cols-2 gap-2 text-center">
-        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">المطلوب من الجواهر</span><strong class="mono-num text-sm text-white">${req.toLocaleString('en-US')}</strong></div>
-        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">${diff >= 0 ? 'فائض' : 'عجز'}</span><strong class="mono-num text-sm ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : '-'}${Math.abs(diff).toLocaleString('en-US')}</strong></div>
+        <div class="p-2.5 rounded-xl bg-[#040a14]"><span class="text-xs text-slate-300 block">المطلوب من الجواهر</span><strong class="mono-num text-base text-white">${req.toLocaleString('en-US')}</strong></div>
+        <div class="p-2.5 rounded-xl bg-[#040a14]"><span class="text-xs text-slate-300 block">${diff >= 0 ? 'فائض' : 'عجز'}</span><strong class="mono-num text-base ${diff >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${diff >= 0 ? '+' : '-'}${Math.abs(diff).toLocaleString('en-US')}</strong></div>
       </div>
     `;
   } else if (mode === 'star_shards') {
@@ -1704,53 +1328,50 @@ function updateHeroWheelViewDOM(shouldSpin = true) {
 
     panel.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-bold text-amber-300">حاسبة الشظايا الموثّقة (نجمة 30 / 5★)</span>
-        <label class="flex items-center gap-1.5 text-[11px] text-sky-200 cursor-pointer">
-          <input type="checkbox" ${state.starIncludeUnlock ? 'checked' : ''} onchange="state.starIncludeUnlock=this.checked; autoSave(); updateHeroWheelViewDOM(false)" class="w-3.5 h-3.5 accent-sky-400" />
-          <span>احتساب +10 شظايا لفتح البطل (1,075)</span>
+        <span class="text-sm font-bold text-amber-300">حاسبة الشظايا (1,065 بعد الفتح / 1,075 إجمالاً)</span>
+        <label class="flex items-center gap-1.5 text-xs text-sky-200 cursor-pointer font-semibold">
+          <input type="checkbox" ${state.starIncludeUnlock ? 'checked' : ''} onchange="state.starIncludeUnlock=this.checked; autoSave(); updateHeroWheelViewDOM(false)" class="w-4 h-4 accent-sky-400" />
+          <span>احتساب +10 فتح البطل (1,075)</span>
         </label>
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <select onchange="state.starFrom=parseInt(this.value,10); if(state.starTo<=state.starFrom)state.starTo=Math.min(5,state.starFrom+1); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-xs bg-[#040E1E]">${STAR_STEPS.slice(0, 5).map(s => `<option value="${s.star}" ${state.starFrom === s.star ? 'selected' : ''}>${s.label}</option>`).join('')}</select>
-        <select onchange="state.starTo=parseInt(this.value,10); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-xs bg-[#040E1E]">${STAR_STEPS.slice(1).map(s => `<option value="${s.star}" ${state.starTo === s.star ? 'selected' : ''}>${s.label}</option>`).join('')}</select>
-        <input type="number" min="0" value="${state.starOwnedShards}" placeholder="شظاياك" oninput="state.starOwnedShards=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num text-center" />
+        <select onchange="state.starFrom=parseInt(this.value,10); if(state.starTo<=state.starFrom)state.starTo=Math.min(5,state.starFrom+1); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-sm">${STAR_STEPS.slice(0, 5).map(s => `<option value="${s.star}" ${state.starFrom === s.star ? 'selected' : ''}>${s.label}</option>`).join('')}</select>
+        <select onchange="state.starTo=parseInt(this.value,10); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-sm">${STAR_STEPS.slice(1).map(s => `<option value="${s.star}" ${state.starTo === s.star ? 'selected' : ''}>${s.label}</option>`).join('')}</select>
+        <input type="number" min="0" value="${state.starOwnedShards}" placeholder="شظاياك" oninput="state.starOwnedShards=Math.max(0,parseInt(this.value,10)||0); autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num text-center" />
       </div>
       <div class="grid grid-cols-2 gap-2 text-center">
-        <div class="p-2.5 rounded-xl bg-black/40"><span class="text-[10px] text-slate-400 block">المطلوب</span><strong class="mono-num text-base text-white">${req.toLocaleString('en-US')} شظية</strong></div>
-        <div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/35"><span class="text-[10px] text-sky-200 block">المتبقي عليك</span><strong class="mono-num text-base text-sky-300">${rem.toLocaleString('en-US')} شظية</strong></div>
-      </div>
-      <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-200 leading-relaxed">
-        ✓ <strong>التوضيح الرسمي:</strong> يحتاج البطل <strong class="mono-num text-white">1,065</strong> شظية بعد الفتح (<span class="mono-num">10 + 40 + 115 + 300 + 600</span>)، ومع <strong class="mono-num text-white">+10</strong> شظايا لفتح البطل يصبح الإجمالي <strong class="mono-num text-amber-300">1,075</strong> شظية لنجمة 30 (5★ ماكس).
+        <div class="p-2.5 rounded-xl bg-[#040a14]"><span class="text-xs text-slate-300 block">المطلوب</span><strong class="mono-num text-base text-white">${req.toLocaleString('en-US')} شظية</strong></div>
+        <div class="p-2.5 rounded-xl bg-[#081d35] border border-sky-400/45"><span class="text-xs text-sky-200 block">المتبقي عليك</span><strong class="mono-num text-base text-sky-300">${rem.toLocaleString('en-US')} شظية</strong></div>
       </div>
     `;
   } else {
     const gens = ['G1', 'G2', 'G3', 'G4'];
-    const cur = GAMES_CONFIG.beacon.heroes.find(h => h.gen === state.compareServerGen && h.roleId === state.compareRole);
+    const cur = HEROES_25.find(h => h.gen === state.compareServerGen && h.faction === state.compareRole);
     const nextGen = gens[gens.indexOf(state.compareServerGen) + 1] || null;
-    const nxt = nextGen ? GAMES_CONFIG.beacon.heroes.find(h => h.gen === nextGen && h.roleId === state.compareRole) : null;
+    const nxt = nextGen ? HEROES_25.find(h => h.gen === nextGen && h.faction === state.compareRole) : null;
     panel.innerHTML = `
       <div class="grid grid-cols-2 gap-2">
-        <select onchange="state.compareServerGen=this.value; autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num bg-[#040E1E]">${gens.map(g => `<option value="${g}" ${state.compareServerGen === g ? 'selected' : ''}>جيل ${g}</option>`).join('')}</select>
-        <select onchange="state.compareRole=this.value; autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-xs bg-[#040E1E]"><option value="shielder" ${state.compareRole === 'shielder' ? 'selected' : ''}>مدرّعون / مشاة</option><option value="ranger" ${state.compareRole === 'ranger' ? 'selected' : ''}>رماة</option><option value="rider" ${state.compareRole === 'rider' ? 'selected' : ''}>فرسان</option></select>
+        <select onchange="state.compareServerGen=this.value; autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num">${gens.map(g => `<option value="${g}" ${state.compareServerGen === g ? 'selected' : ''}>جيل ${g}</option>`).join('')}</select>
+        <select onchange="state.compareRole=this.value; autoSave(); updateHeroWheelViewDOM(false)" class="aegis-input rounded-lg px-2 py-1.5 text-sm"><option value="shielder" ${state.compareRole === 'shielder' ? 'selected' : ''}>مدرّع</option><option value="ranger" ${state.compareRole === 'ranger' ? 'selected' : ''}>رامي</option><option value="rider" ${state.compareRole === 'rider' ? 'selected' : ''}>فارس</option></select>
       </div>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div class="p-3 rounded-xl bg-black/40 border border-white/[0.09]"><span class="text-amber-300 mono-num text-[10px]">${state.compareServerGen}</span><strong class="block text-white mt-0.5">${cur?.name || '—'}</strong><span class="text-[10px] text-slate-400">${cur?.joinerBonus || ''}</span></div>
-        <div class="p-3 rounded-xl bg-black/40 border border-sky-400/35"><span class="text-sky-300 mono-num text-[10px]">${nextGen || 'الأحدث'}</span><strong class="block text-white mt-0.5">${nxt?.name || 'قمة الأجيال'}</strong><span class="text-[10px] text-slate-400">${nxt?.joinerBonus || ''}</span></div>
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <div class="p-3 rounded-xl bg-[#040a14] border border-slate-700"><span class="text-amber-300 mono-num text-xs font-bold">${state.compareServerGen}</span><strong class="block text-white mt-0.5">${cur?.name || '—'}</strong><span class="text-xs text-slate-300">${cur?.shortBadge || ''}</span></div>
+        <div class="p-3 rounded-xl bg-[#040a14] border border-sky-400/45"><span class="text-sky-300 mono-num text-xs font-bold">${nextGen || 'الأحدث'}</span><strong class="block text-white mt-0.5">${nxt?.name || 'قمة الأجيال'}</strong><span class="text-xs text-slate-300">${nxt?.shortBadge || ''}</span></div>
       </div>
     `;
   }
 }
 
 // =====================================================================
-// STATION 5: ALLIANCE CARD STUDIO — 4 ONE-CLICK PNG TEMPLATES (ARABIC RTL)
+// STATION 5: ALLIANCE CARD STUDIO — 4 DISCORD PNG TEMPLATES (ARABIC RTL)
 // =====================================================================
 function renderCardStudioSheet() {
   const cs = state.cardStudio;
   const templates = [
     { id: 'events', label: '1. جدول الفعاليات' },
     { id: 'joiners', label: '2. أبطال الدعم S/A/B/C' },
-    { id: 'priorities', label: '3. أولويات الأجيال والواحة' },
-    { id: 'upgrades', label: '4. مراجع الترقية (لومن/VIP)' }
+    { id: 'priorities', label: '3. أولويات الواحة' },
+    { id: 'upgrades', label: '4. مراجع اللومن/VIP' }
   ];
   const eventStyles = [
     { id: 'visual', label: 'بصري' },
@@ -1760,62 +1381,64 @@ function renderCardStudioSheet() {
 
   return `
     <div class="space-y-3.5">
-      <!-- 4 One-Click Ready Templates -->
+      ${state.detailsOpen ? `
+        <div class="p-3.5 rounded-xl bg-[#08172b] border border-sky-400/45 text-sm">
+          اختر أحد القوالب الأربعة الجاهزة لديسكورد التحالف، عدّل اسم التحالف والمقاطعة والتاريخ، ثم حمّل البطاقة PNG بدقة عالية 1080×1440 بخط عربي حاد.
+        </div>
+      ` : ''}
+
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         ${templates.map(t => `
-          <button type="button" onclick="setCardTemplate('${t.id}')" class="py-2 px-2 rounded-xl border text-[11px] font-bold transition-all ${cs.template === t.id ? 'bg-sky-400 text-[#030A16] border-sky-400' : 'bg-white/[0.04] border-white/[0.09] text-slate-200 hover:text-white'}">
+          <button type="button" onclick="setCardTemplate('${t.id}')" class="py-2 px-2 rounded-xl border text-xs sm:text-sm transition-colors ${cs.template === t.id ? 'is-active-cyan' : 'aegis-card text-slate-200 font-bold'}">
             ${t.label}
           </button>
         `).join('')}
       </div>
 
       ${cs.template === 'events' ? `
-        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.09]">
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#091324] border border-slate-700">
           ${eventStyles.map(s => `
-            <button type="button" onclick="setCardEventStyle('${s.id}')" class="py-1.5 rounded-lg text-xs font-bold transition-all ${cs.eventStyle === s.id ? 'bg-amber-400 text-[#030A16]' : 'text-slate-300 hover:text-white'}">${s.label}</button>
+            <button type="button" onclick="setCardEventStyle('${s.id}')" class="py-1.5 rounded-lg text-sm transition-colors ${cs.eventStyle === s.id ? 'is-active-amber' : 'text-slate-200 font-bold'}">${s.label}</button>
           `).join('')}
         </div>
       ` : ''}
 
-      <!-- Common Header Metadata -->
       <div class="grid grid-cols-3 gap-2">
-        <input type="text" value="${escapeHtml(cs.allianceName)}" oninput="updateCardMeta('allianceName', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-xs" placeholder="اسم التحالف" />
-        <input type="text" value="${escapeHtml(cs.serverNum)}" oninput="updateCardMeta('serverNum', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-xs mono-num" placeholder="المقاطعة" />
-        <input type="text" value="${escapeHtml(cs.dateRange)}" oninput="updateCardMeta('dateRange', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-xs" placeholder="التاريخ" />
+        <input type="text" value="${escapeHtml(cs.allianceName)}" oninput="updateCardMeta('allianceName', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-sm" placeholder="اسم التحالف" />
+        <input type="text" value="${escapeHtml(cs.serverNum)}" oninput="updateCardMeta('serverNum', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-sm mono-num" placeholder="المقاطعة" />
+        <input type="text" value="${escapeHtml(cs.dateRange)}" oninput="updateCardMeta('dateRange', this.value)" class="aegis-input rounded-lg px-2 py-1.5 text-sm" placeholder="التاريخ" />
       </div>
 
-      <!-- Editable Upgrade Reference Table (for Template 4) -->
       ${cs.template === 'upgrades' ? `
-        <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.09] space-y-2">
-          <p class="text-[11px] font-bold text-amber-300">تعديل قيم ورقة مراجع الترقية (اللومن L1–L5 / VIP):</p>
+        <div class="p-3 rounded-xl aegis-card space-y-2">
+          <p class="text-xs font-bold text-amber-300">تعديل قيم ورقة مراجع الترقية (اللومن L1–L5 / VIP):</p>
           <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
             ${cs.upgradeRows.map((r, i) => `
               <div class="grid grid-cols-12 gap-1.5">
-                <input type="text" value="${escapeHtml(r.level)}" oninput="updateUpgradeRow(${i}, 'level', this.value)" class="aegis-input col-span-3 rounded-lg px-2 py-1 text-[11px]" />
-                <input type="text" value="${escapeHtml(r.lumenCost)}" oninput="updateUpgradeRow(${i}, 'lumenCost', this.value)" class="aegis-input col-span-3 rounded-lg px-2 py-1 text-[11px]" />
-                <input type="text" value="${escapeHtml(r.speedReq)}" oninput="updateUpgradeRow(${i}, 'speedReq', this.value)" class="aegis-input col-span-2 rounded-lg px-2 py-1 text-[11px]" />
-                <input type="text" value="${escapeHtml(r.note)}" oninput="updateUpgradeRow(${i}, 'note', this.value)" class="aegis-input col-span-4 rounded-lg px-2 py-1 text-[11px]" />
+                <input type="text" value="${escapeHtml(r.level)}" oninput="updateUpgradeRow(${i}, 'level', this.value)" class="aegis-input col-span-3 rounded-lg px-2 py-1 text-xs" />
+                <input type="text" value="${escapeHtml(r.lumenCost)}" oninput="updateUpgradeRow(${i}, 'lumenCost', this.value)" class="aegis-input col-span-3 rounded-lg px-2 py-1 text-xs" />
+                <input type="text" value="${escapeHtml(r.speedReq)}" oninput="updateUpgradeRow(${i}, 'speedReq', this.value)" class="aegis-input col-span-2 rounded-lg px-2 py-1 text-xs" />
+                <input type="text" value="${escapeHtml(r.note)}" oninput="updateUpgradeRow(${i}, 'note', this.value)" class="aegis-input col-span-4 rounded-lg px-2 py-1 text-xs" />
               </div>
             `).join('')}
           </div>
         </div>
       ` : ''}
 
-      <!-- Live High-Res Arabic RTL Preview Canvas -->
-      <div class="rounded-2xl overflow-hidden border border-sky-400/35 bg-[#030A16] max-w-md mx-auto">
+      <div class="rounded-2xl overflow-hidden border border-sky-400/45 bg-[#030A16] max-w-md mx-auto">
         <canvas id="alliance-card-canvas" width="1080" height="1440" class="w-full h-auto block"></canvas>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="downloadAllianceCardPNG()" class="btn-ocean py-2.5 rounded-xl text-xs">تحميل البطاقة PNG بجودة عالية ⬇</button>
-        <button type="button" onclick="copyAllianceCardText()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/[0.09] text-xs font-bold text-white">نسخ كنص</button>
+        <button type="button" onclick="downloadAllianceCardPNG()" class="btn-ocean py-2.5 rounded-xl text-sm">تحميل البطاقة PNG ⬇</button>
+        <button type="button" onclick="copyAllianceCardText()" class="py-2.5 rounded-xl bg-[#0d1c33] border border-slate-600 text-sm font-bold text-white">نسخ كنص</button>
       </div>
     </div>
   `;
 }
 
-function setCardTemplate(tpl) { state.cardStudio.template = tpl; autoSave(); renderBottomSheet(); }
-function setCardEventStyle(st) { state.cardStudio.eventStyle = st; autoSave(); renderBottomSheet(); }
+function setCardTemplate(tpl) { state.cardStudio.template = tpl; autoSave(); renderToolDrawer(); }
+function setCardEventStyle(st) { state.cardStudio.eventStyle = st; autoSave(); renderToolDrawer(); }
 function updateCardMeta(f, v) { state.cardStudio[f] = v; autoSave(); drawAllianceCardCanvas(); }
 function updateUpgradeRow(idx, field, val) {
   if (!state.cardStudio.upgradeRows[idx]) return;
@@ -1878,22 +1501,14 @@ async function drawAllianceCardCanvas() {
   ctx.save();
   ctx.clearRect(0, 0, W, H);
 
-  // Luxury Deep Ocean Gradient Background
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#041022');
   bg.addColorStop(0.55, '#030A16');
   bg.addColorStop(1, '#071B33');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-  // Subtle Top Cyan Glow
-  const glow = ctx.createRadialGradient(W / 2, 120, 20, W / 2, 120, 520);
-  glow.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-  glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, 640);
-
-  // Outer Frame
   drawRoundedRect(ctx, 34, 34, W - 68, H - 68, 34);
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)'; ctx.lineWidth = 2.4; ctx.stroke();
 
   ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
@@ -1919,13 +1534,13 @@ async function drawAllianceCardCanvas() {
       const y = startY + i * (rowH + gap);
       const col = row.badgeColor || '#38BDF8';
       drawRoundedRect(ctx, rowX, y, rowW, rowH, 20);
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.025)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.4; ctx.stroke();
 
       const bW = 156, bH = 52, bX = rowX + rowW - bW - 22, bY = y + (rowH - bH) / 2;
       drawRoundedRect(ctx, bX, bY, bW, bH, 14);
       ctx.fillStyle = col; ctx.fill();
-      ctx.textAlign = 'center'; ctx.font = '800 24px "Cairo", sans-serif'; ctx.fillStyle = '#030A16';
+      ctx.textAlign = 'center'; ctx.font = '800 24px "Cairo", sans-serif'; ctx.fillStyle = '#04101c';
       ctx.fillText(row.day, bX + bW / 2, bY + bH / 2 + 1);
 
       const tx = bX - 26, maxW = rowW - bW - 76;
@@ -1946,7 +1561,6 @@ async function drawAllianceCardCanvas() {
       }
     });
   } else if (cs.template === 'joiners') {
-    // Rule Banner
     drawRoundedRect(ctx, 72, 260, W - 144, 142, 20);
     ctx.fillStyle = 'rgba(56, 189, 248, 0.12)'; ctx.fill();
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -1960,12 +1574,12 @@ async function drawAllianceCardCanvas() {
     JOINER_HERO_TIERS.tiers.forEach(tier => {
       const boxH = tier.id === 'C' ? 245 : 192;
       drawRoundedRect(ctx, 72, cy, W - 144, boxH, 22);
-      ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill();
       ctx.strokeStyle = tier.color; ctx.lineWidth = 2; ctx.stroke();
 
       drawRoundedRect(ctx, W - 235, cy + 18, 140, 46, 12);
       ctx.fillStyle = tier.color; ctx.fill();
-      ctx.textAlign = 'center'; ctx.font = '800 23px "JetBrains Mono", sans-serif'; ctx.fillStyle = '#030A16';
+      ctx.textAlign = 'center'; ctx.font = '800 23px "JetBrains Mono", sans-serif'; ctx.fillStyle = '#04101c';
       ctx.fillText(tier.label, W - 165, cy + 42);
 
       ctx.textAlign = 'right'; ctx.font = '800 25px "Cairo", sans-serif'; ctx.fillStyle = '#FFFFFF';
@@ -1985,11 +1599,11 @@ async function drawAllianceCardCanvas() {
     GEN_PRIORITIES.gens.forEach(g => {
       drawRoundedRect(ctx, 72, cy, W - 144, 194, 22);
       ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; ctx.lineWidth = 1.6; ctx.stroke();
 
       drawRoundedRect(ctx, W - 210, cy + 20, 114, 46, 12);
       ctx.fillStyle = '#F59E0B'; ctx.fill();
-      ctx.textAlign = 'center'; ctx.font = '800 24px "JetBrains Mono", sans-serif'; ctx.fillStyle = '#030A16';
+      ctx.textAlign = 'center'; ctx.font = '800 24px "JetBrains Mono", sans-serif'; ctx.fillStyle = '#04101c';
       ctx.fillText(g.gen, W - 153, cy + 44);
 
       ctx.textAlign = 'right'; ctx.font = '800 29px "Cairo", sans-serif'; ctx.fillStyle = '#FFFFFF';
@@ -2003,7 +1617,6 @@ async function drawAllianceCardCanvas() {
       cy += 208;
     });
 
-    // Oasis & Daily Deals Warning Box
     drawRoundedRect(ctx, 72, cy + 4, W - 144, 200, 22);
     ctx.fillStyle = 'rgba(245, 158, 11, 0.11)'; ctx.fill();
     ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)'; ctx.lineWidth = 1.8; ctx.stroke();
@@ -2013,17 +1626,16 @@ async function drawAllianceCardCanvas() {
     ctx.font = '700 21px "Cairo", sans-serif'; ctx.fillStyle = '#FDA4AF';
     drawWrappedCanvasText(ctx, `⚠️ ${GEN_PRIORITIES.dailyDealWarning}`, W - 98, cy + 124, W - 200, 30, 2);
   } else {
-    // Template 4: Editable Upgrade Reference Sheet (Lumen L1-L5 / VIP)
     const startY = 280, rowH = 132, gap = 16, rowX = 72, rowW = W - 144;
     cs.upgradeRows.slice(0, 7).forEach((r, i) => {
       const y = startY + i * (rowH + gap);
       drawRoundedRect(ctx, rowX, y, rowW, rowH, 20);
       ctx.fillStyle = i < 5 ? 'rgba(56, 189, 248, 0.06)' : 'rgba(245, 158, 11, 0.08)'; ctx.fill();
-      ctx.strokeStyle = i < 5 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(245, 158, 11, 0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = i < 5 ? 'rgba(56, 189, 248, 0.3)' : 'rgba(245, 158, 11, 0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
 
       drawRoundedRect(ctx, rowX + rowW - 210, y + 36, 186, 60, 14);
       ctx.fillStyle = i < 5 ? '#38BDF8' : '#F59E0B'; ctx.fill();
-      ctx.textAlign = 'center'; ctx.font = '800 23px "Cairo", sans-serif'; ctx.fillStyle = '#030A16';
+      ctx.textAlign = 'center'; ctx.font = '800 23px "Cairo", sans-serif'; ctx.fillStyle = '#04101c';
       ctx.fillText(truncateCanvasText(ctx, r.level, 170), rowX + rowW - 117, y + 67);
 
       ctx.textAlign = 'right';
@@ -2036,8 +1648,8 @@ async function drawAllianceCardCanvas() {
 
   ctx.textAlign = 'center';
   ctx.font = '600 21px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
-  ctx.fillText('AEGIS COMMAND OS V9 — Last Beacon Living Ocean', W / 2, H - 62);
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+  ctx.fillText('AEGIS COMMAND OS V10 — Last Beacon 3D Vista', W / 2, H - 62);
   ctx.restore();
 }
 
@@ -2046,7 +1658,7 @@ async function downloadAllianceCardPNG() {
   const cv = document.getElementById('alliance-card-canvas');
   if (!cv) return;
   const a = document.createElement('a');
-  a.download = `aegis-v9-${state.cardStudio.template}-S${state.cardStudio.serverNum || '402'}.png`;
+  a.download = `aegis-v10-${state.cardStudio.template}-S${state.cardStudio.serverNum || '402'}.png`;
   a.href = cv.toDataURL('image/png', 1.0);
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   showToast('تم تحميل البطاقة PNG بجودة عالية!', 'success');
@@ -2077,38 +1689,13 @@ function copyAllianceCardText() {
       ...cs.upgradeRows.map(r => `• ${r.level}: ${r.lumenCost} | ${r.speedReq} — ${r.note}`)
     ];
   }
-  lines.push('— AEGIS COMMAND V9');
+  lines.push('— AEGIS COMMAND V10');
   copyTextSafe(lines.join('\n'), 'تم نسخ نص البطاقة!');
 }
 
 // ---------------------------------------------------------------------
-// 9. WORLD-PER-GAME SWITCHING, COMING SOON WORLDS & UTILITIES
+// 6. WORLD-PER-GAME SWITCHING & UTILITIES
 // ---------------------------------------------------------------------
-function updateSlidingIndicator(barId, indId, activeSelector, instant = false) {
-  const bar = document.getElementById(barId);
-  const ind = document.getElementById(indId);
-  if (!bar || !ind) return;
-  const activeEl = bar.querySelector(activeSelector);
-  if (!activeEl) { ind.style.opacity = '0'; return; }
-  const left = activeEl.offsetLeft;
-  const width = activeEl.offsetWidth;
-  if (!width) return;
-
-  if (instant || !window.gsap || runtime.reducedMotion) {
-    ind.style.opacity = '1';
-    ind.style.transform = `translate3d(${left}px, 0, 0)`;
-    ind.style.width = `${width}px`;
-  } else {
-    const prev = runtime.indPrev[indId];
-    if (prev) {
-      gsap.fromTo(ind, { x: prev.left, width: prev.width, opacity: 1 }, { x: left, width, opacity: 1, duration: 0.4, ease: 'power3.out', overwrite: 'auto' });
-    } else {
-      gsap.to(ind, { x: left, width, opacity: 1, duration: 0.4, ease: 'power3.out', overwrite: 'auto' });
-    }
-  }
-  runtime.indPrev[indId] = { left, width };
-}
-
 function hasVoted(id) { return !!runtime.votes[id]; }
 function toggleGameVote(id, name) {
   if (runtime.votes[id]) delete runtime.votes[id];
@@ -2124,26 +1711,24 @@ function renderComingSoonWorld(game) {
   const el = document.getElementById('coming-soon-world-view');
   if (!el) return;
   el.innerHTML = `
-    <div class="glass-panel rounded-3xl p-7 sm:p-10 text-center space-y-5">
-      <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-xs font-bold">
-        ${game.worldBadge}
-      </span>
+    <div class="aegis-panel rounded-3xl p-7 sm:p-10 text-center space-y-5">
+      <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-950 border border-sky-400/45 text-sky-200 text-sm font-bold">${game.worldBadge}</span>
       <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white">${game.name}</h2>
-      <p class="mono-num text-xs text-slate-400">${game.enName} • ${game.worldStyle}</p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right text-xs text-slate-200">
-        ${(game.plannedTools || []).map(t => `<div class="p-3 rounded-xl bg-black/35 border border-white/[0.08]">◆ ${t}</div>`).join('')}
+      <p class="mono-num text-sm text-slate-300">${game.enName} • ${game.worldStyle}</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-right text-sm text-slate-100">
+        ${(game.plannedTools || []).map(t => `<div class="p-3 rounded-xl aegis-card">◆ ${t}</div>`).join('')}
       </div>
-      <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.09] flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="p-4 rounded-2xl aegis-card flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="text-right">
-          <span class="text-xs text-slate-400 block">أصوات القادة لإطلاق هذا العالم</span>
+          <span class="text-sm text-slate-300 block">أصوات القادة لإطلاق هذا العالم</span>
           <strong class="mono-num text-xl text-amber-300">${count} صوت</strong>
         </div>
-        <button type="button" onclick="toggleGameVote('${game.id}', '${game.name}')" class="px-5 py-2.5 rounded-xl text-xs font-bold ${voted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'btn-amber'}">
+        <button type="button" onclick="toggleGameVote('${game.id}', '${game.name}')" class="px-5 py-2.5 rounded-xl text-sm ${voted ? 'bg-emerald-950 text-emerald-200 border border-emerald-400 font-bold' : 'btn-amber'}">
           ${voted ? 'تم تسجيل صوتك ✓' : `صوّت لعالم ${game.name} ★`}
         </button>
       </div>
-      <button type="button" onclick="setGame('beacon')" class="px-6 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-bold text-white transition-all">
-        → العودة إلى عالم المحيط الحي (منارة النجاة)
+      <button type="button" onclick="setGame('beacon')" class="btn-cyan px-6 py-2.5 rounded-xl text-sm">
+        → العودة إلى عالم منارة النجاة 3D
       </button>
     </div>
   `;
@@ -2158,10 +1743,8 @@ function renderCurrentGameWorld() {
     liveView?.classList.remove('hidden');
     soonView?.classList.add('hidden');
     renderTopGenBar();
-    renderFloatingStations();
-    startHeroBuildingLoop();
+    renderBottomDock();
   } else {
-    stopHeroBuildingLoop();
     liveView?.classList.add('hidden');
     soonView?.classList.remove('hidden');
     renderComingSoonWorld(game);
@@ -2170,7 +1753,7 @@ function renderCurrentGameWorld() {
 
 function setGame(gameKey, isRestore = false) {
   if (!GAMES_CONFIG[gameKey]) return;
-  if (!isRestore && state.sheetOpen) closeBottomSheet(true);
+  if (!isRestore && state.sheetOpen) closeToolDrawer(true);
   state.game = gameKey;
   if (!isRestore) autoSave();
   const g = GAMES_CONFIG[gameKey];
@@ -2186,11 +1769,10 @@ function setGame(gameKey, isRestore = false) {
   document.querySelectorAll('.game-pill').forEach(btn => {
     const active = btn.getAttribute('data-game-pill') === gameKey;
     btn.className = active
-      ? 'game-pill relative z-10 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#030A16] flex items-center gap-1.5 transition-colors'
-      : 'game-pill relative z-10 px-3 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors';
+      ? 'game-pill px-3.5 py-1.5 rounded-full text-sm is-active-cyan'
+      : 'game-pill px-3 py-1.5 rounded-full text-sm font-semibold text-slate-300 hover:text-white transition-colors';
   });
 
-  updateSlidingIndicator('game-switcher-bar', 'game-switcher-indicator', `[data-game-pill="${gameKey}"]`, isRestore);
   renderCurrentGameWorld();
 }
 
@@ -2213,21 +1795,20 @@ function showToast(msg, type = 'info') {
   const stack = document.getElementById('toast-stack');
   if (!stack) return;
   const t = document.createElement('div');
-  t.className = `pointer-events-auto glass-panel ${type === 'success' ? 'border-emerald-400/50' : 'border-sky-400/45'} rounded-2xl px-4 py-2.5 text-xs text-white shadow-2xl`;
+  t.className = `pointer-events-auto aegis-panel ${type === 'success' ? 'border-emerald-400/60' : 'border-sky-400/50'} rounded-xl px-4 py-2.5 text-sm text-white font-semibold`;
   t.textContent = msg;
   stack.appendChild(t);
-  if (window.gsap && !runtime.reducedMotion) gsap.fromTo(t, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.28 });
-  setTimeout(() => t.remove(), 3500);
+  setTimeout(() => t.remove(), 3200);
 }
 
 // ---------------------------------------------------------------------
-// 10. INIT
+// 7. INIT
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
-  resizeOceanCanvas();
-  startOceanLoop();
   syncTopEntryInputs();
+  setRenderQuality(state.renderQuality || 'balanced', true);
   setGame(state.game || 'beacon', true);
+  bindWorld3DEngine();
 
   if (state.sheetOpen && GAMES_CONFIG[state.game]?.status === 'live') {
     openStation(state.activeStationId || 'rally_sync', true);
