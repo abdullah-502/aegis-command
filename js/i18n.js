@@ -11,7 +11,7 @@ window.TACTIKOPS_I18N = (() => {
     ar: {
       meta: {
         title: 'TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة',
-        description: 'TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود والتسريعات والدفعات وترقية الجنود، تقويم السيرفرات التلقائي، ومبارزة التحالف بدقة 100% وحفظ محلي آمن.'
+        description: 'TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود والتسريعات والدفعات وترقية الجنود، ومتابعة تقويم مبارزة التحالف بتوقيت UTC بدقة 100% وحفظ محلي آمن.'
       },
       header: {
         gameBadge: 'منارة النجاة',
@@ -22,9 +22,10 @@ window.TACTIKOPS_I18N = (() => {
         subtitle: 'احسب نقاط الفعالية والتسريعات والدفعات بدقة 100% في 3 خطوات سريعة.'
       },
       strip: {
-        editTitle: 'اضغط لتعديل رقم السيرفر',
-        edit: 'تعديل',
-        statePrefix: 'مقاطعة #'
+        editTitle: 'اضغط لتعديل يوم الجولة أو الجيل أو رقم المقاطعة',
+        edit: 'تعديل اليوم',
+        statePrefix: 'مقاطعة #',
+        genUnset: 'اختر الجيل'
       },
       stepper: {
         aria: 'خطوات الحسبة',
@@ -81,7 +82,7 @@ window.TACTIKOPS_I18N = (() => {
       },
       step3: {
         title: '3. سرعة الدفعة والبوفات',
-        subtitle: 'أدخل سعة ووقت الدفعة الواحدة — تُحفظ أرقامك وسيرفرك تلقائياً بصمت على جهازك لتجدها جاهزة عند العودة.',
+        subtitle: 'أدخل سعة ووقت الدفعة الواحدة — تُحفظ أرقامك وتقويم مقاطعتك تلقائياً بصمت على جهازك لتجدها جاهزة عند العودة.',
         campDataTitle: 'بيانات الدفعة (رقمان فقط)',
         speedPill: 'السرعة: {sec} ث/جندي',
         batchSizeLabel: 'سعة الدفعة الواحدة (جندي)',
@@ -92,12 +93,12 @@ window.TACTIKOPS_I18N = (() => {
         tempBuffsLabel: 'بوفات مؤقتة (اختيارية — مطفأة افتراضياً):',
         noBuffs: 'بدون بوفات مؤقتة',
         activeBuffs: 'مفعّل: {list}',
-        optionalTitle: 'السيرفر والجيل (تُحفظ تلقائياً لتقويم اليوم)',
-        stateLabel: 'رقم السيرفر / المقاطعة (اختياري)',
+        optionalTitle: 'تقويم مقاطعتك وجيل الأبطال (بضغطة واحدة — بدون تخمين)',
+        calendarNote: 'جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.',
+        stateLabel: 'رقم المقاطعة (اختياري للتسمية فقط)',
         statePh: 'مثلاً: 31',
-        genLabel: 'الجيل (تلقائي)',
-        genAutoDays: '{gen} • ~{days} يوم',
-        genAutoDefault: '{gen} • افتراضي',
+        duelDayLabel: 'يوم مبارزة التحالف الحالي في مقاطعتك',
+        genLabel: 'جيل الأبطال المفتوح حالياً',
         trustNote: '🔒 حفظ تلقائي صامت على جهازك فقط — لا تسجيل دخول ولا كلمة مرور أبداً.',
         backDetails: '→ رجوع للتفاصيل',
         saveAndCalc: 'عرض النتيجة ⚡'
@@ -152,7 +153,7 @@ window.TACTIKOPS_I18N = (() => {
         cmpVerdictNoPts: 'أدخل نقاط الفعالية لمقارنة النقاط/ساعة؛ التدريب الجديد يضيف +{fresh} جندي جديد لجيشك.',
         cmpVerdictPromo: 'ترقية {from} ← {to} تمنحك نقاطاً أعلى لكل ساعة تسريع ({pct})، بينما تدريب {to} الجديد يزيد حجم جيشك بـ +{fresh} جندي.',
         cmpVerdictFresh: 'تدريب {to} الجديد يتفوق في النقاط وحجم الجيش معاً (+{fresh} جندي).',
-        timingToggle: '؟ تذكير التوقيت والفعاليات',
+        timingToggle: '؟ تذكير التوقيت ومبارزة التحالف',
         timingShow: 'اضغط للعرض ▾',
         planLabelPh: 'تسمية سريعة اختيارية للخطة (مثلاً: يوم التدريب)...',
         copySummaryBtn: 'نسخ ملخص الحسبة للتحالف',
@@ -200,11 +201,15 @@ window.TACTIKOPS_I18N = (() => {
       duel: {
         heading: 'جدول المراحل الست — مبارزة التحالف (VS)',
         todayBadge: 'مرحلة اليوم (UTC)',
-        scopeServer: 'مقاطعة #{num} ({gen} • ~{days} يوم)',
-        scopeDefault: '{gen} (افتراضي — أدخل رقم سيرفرك للتخصيص)',
+        scopeServer: 'مقاطعة #{num} • {gen}',
+        scopeGenOnly: '{gen}',
+        scopeServerOnly: 'مقاطعة #{num}',
+        scopeUnset: 'اختر يومك والجيل للتخصيص',
+        setupPrompt: 'اختر يوم مبارزة التحالف الحالي وجيل الأبطال بضغطة واحدة ليتتبع التطبيق تقويمك تلقائياً بتوقيت UTC.',
+        setupBtn: 'ضبط اليوم والجيل الآن',
         reminderPrefix: 'تذكير: يمكنك بدء دفعة تدريب طويلة يوم التدريب وإنهاؤها بالتسريعات في يوم التسريعات',
         svsYes: ' — وبعد غارة SvS تعيد الإغاثة الميدانية حتى 100% من الجرحى.',
-        svsNo: ' — ستُفتح مهام سفن الشحن وSvS تلقائياً في الجدول مع تقدّم عمر سيرفرك.',
+        svsNo: ' — حدّث جيل الأبطال (G1 / G2 / G3) متى ما فُتح جيل جديد في مقاطعتك.',
         seasonalRef: 'مرجع نقاط الفعالية الموسمية الموثّق 100%:'
       },
       upcoming: {
@@ -221,22 +226,22 @@ window.TACTIKOPS_I18N = (() => {
       modals: {
         closeAria: 'إغلاق',
         aboutTitle: 'عن TactikOps | تاكتيك أوبس وسجل الإصدار',
-        aboutDesc: '<strong>TactikOps | تاكتيك أوبس</strong> منصة أدوات تكتيكية عربية وعالمية فائقة البساطة تبدأ بوحدة <strong>منارة النجاة (Last Beacon Survival)</strong>، مصمّمة لتقديم حسبة دقيقة 100% للجنود والتسريعات ونقاط الفعاليات وتقويم السيرفرات بدون زحمة أو أرقام تخمينية.',
+        aboutDesc: '<strong>TactikOps | تاكتيك أوبس</strong> منصة أدوات تكتيكية عربية وعالمية فائقة البساطة تبدأ بوحدة <strong>منارة النجاة (Last Beacon Survival)</strong>، مصمّمة لتقديم حسبة دقيقة 100% للجنود والتسريعات ونقاط الفعاليات وتقويم مبارزة التحالف بدون زحمة أو أي أرقام مخمّنة.',
         aboutLogTitle: 'سجل الإصدار — v1.0 (الإطلاق النظيف)',
         aboutItems: [
           'معالج حسبة موجه من 3 خطوات سريعة مع شريط تقدم قابل للنقر.',
           'حساب التدريب الجديد وترقية الجنود (T1–T10) مع منع هدف أقل من أو يساوي الحالي.',
           'جدول الفعالية الموسمية الموثّق (T1=5 حتى T10=118) + خانات مخصصة محفوظة لـ VS وملك البحار.',
-          'حفظ تلقائي صامت لرقم السيرفر واللغة وآخر مدخلات التدريب + حفظ ومقارنة حتى 5 خطط ليوم التدريب.',
-          'دعم ثنائي اللغة (العربية والإنجليزية) وملخص جاهز للنسخ المباشر لديسكورد وشات التحالف.'
+          'تقويم مقاطعة بدون تخمين: اختيار مباشر ليوم مبارزة التحالف الحالي وجيل الأبطال مع تقدم تلقائي يومياً بتوقيت UTC.',
+          'دعم ثنائي اللغة (العربية والإنجليزية) وحفظ ومقارنة حتى 5 خطط ليوم التدريب بملخص جاهز للنسخ.'
         ],
         privacyTitle: 'الخصوصية وشروط الاستخدام',
         p1Title: '1) الحفظ التلقائي المحلي الكامل (Local-Only)',
-        p1Body: 'تُحفظ آخر إعدادات التدريب ورقم السيرفر واللغة وخططك المحفوظة تلقائياً داخل متصفح جهازك فقط عبر <span class="mono-num">localStorage</span> بدون أي خادم خارجي، ويمكنك مسح خططك بأي وقت من نافذة «خططي».',
+        p1Body: 'تُحفظ آخر إعدادات التدريب وتقويم مقاطعتك واللغة وخططك المحفوظة تلقائياً داخل متصفح جهازك فقط عبر <span class="mono-num">localStorage</span> بدون أي خادم خارجي، ويمكنك مسح خططك بأي وقت من نافذة «خططي».',
         p2Title: '2) أمان حسابك باللعبة',
         p2Body: 'لا تطلب منصة TactikOps (تاكتيك أوبس) أبداً كلمة مرور حسابك، أو بريدك الإلكتروني، أو رموز الدخول الخاصة باللعبة. أي موقع يطلب بيانات دخولك ليس تابعاً لنا.',
         p3Title: '3) إخلاء المسؤولية وحفظ الحقوق',
-        p3Body: 'TactikOps (تاكتيك أوبس) مشروع مجتمعي مستقل ومجاني مصمّم لمساعدة اللاعبين، وليس تابعاً أو معتمداً رسمياً من الشركة المطوّرة للعبة منارة النجاة. جميع الأسماء والعلامات التجارية داخل اللعبة تعود ملكيتها لأصحابها الأصليين.',
+        p3Body: 'TactikOps (تاكتيك أوبس) مشروع مجتمعي مستقل ومجاني مصمّم لمساعدة اللاعبين، وليس تابعاً أو معتمداً رسمياً من الشركة المطوّرة للعبة منارة النجاة. جميع الأيقونات والرسومات في المنصة أصلية ومملوكة للمشروع، وجميع أسماء اللعبة والعلامات التجارية تعود ملكيتها لأصحابها الأصليين.',
         contactTitle: 'اقتراح ميزة / تواصل معنا',
         contactSub: 'عندك فكرة لأداة جديدة أو ملاحظة على الحسبة؟ اكتبها هنا وسنراجعها مباشرة.',
         contactSenderLabel: 'اسم القائد أو التحالف (اختياري)',
@@ -245,24 +250,25 @@ window.TACTIKOPS_I18N = (() => {
         contactMsgPh: 'اكتب الفكرة أو الملاحظة باختصار...',
         contactSubmit: 'إرسال الاقتراح',
         contactCopy: 'نسخ النص للمشاركة',
-        obBadge: 'إعداد تلقائي سريع',
-        obTitle: 'خصّص تجربتك حسب سيرفرك (اختياري)',
-        obSub: 'أدخل رقم سيرفرك فقط، وسنستنتج تلقائياً الجيل والأنظمة المفتوحة ومرحلة اليوم — أو تخطَّ مباشرة.',
-        obStateLabel: 'رقم السيرفر / المقاطعة (اختياري)',
-        obSave: 'حفظ وتخصيص التوصيات',
+        obBadge: 'إعداد دقيق بدون تخمين',
+        obTitle: 'ضبط تقويم مقاطعتك بضغطة واحدة',
+        obSub: 'جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.',
+        obStateLabel: 'رقم المقاطعة (اختياري للتسمية فقط)',
+        obDuelDayLabel: 'يوم مبارزة التحالف الحالي في مقاطعتك',
+        obGenLabel: 'جيل الأبطال المفتوح حالياً',
+        obSave: 'حفظ ومتابعة التقويم تلقائياً',
         obSkip: 'تخطّي للحاسبة مباشرة ←',
-        obCloseNoEdit: 'إغلاق بدون تعديل',
+        obCloseNoEdit: 'إغلاق',
         obCloseAria: 'تخطّي وإغلاق'
       },
       preview: {
-        emptyTitle: 'المعاينة التلقائية للسيرفر',
-        emptyDefault: 'افتراضي: {gen}',
-        emptyDesc: 'اكتب رقم سيرفرك بالأعلى ليعرض لك النظام تلقائياً الجيل (<span class="mono-num text-white">G1–G4</span>)، العمر التقديري، والأنظمة المفتوحة حالياً في سيرفرك.',
+        summaryTitle: 'ملخص تقويم مقاطعتك (بتوقيت UTC)',
         stateLabel: 'مقاطعة #{num}',
-        ageLabel: '~{days} يوم ({range})',
-        unlocksTitle: 'الأنظمة المفتوحة حالياً في سيرفرك:',
-        todayUtc: 'حالة اليوم (UTC):',
-        note: 'ملاحظة: العمر والجيل تقدير مبني على نقاط الارتكاز (<span class="mono-num">S1–S72</span>) وقابل للمعايرة.'
+        dayUnset: 'اختر يوم مبارزة التحالف بالأعلى لبدء المتابعة التلقائية',
+        genUnset: 'اختر جيل الأبطال (G1 / G2 / G3) لتخصيص مهام الجدول',
+        unlocksTitle: 'الأنظمة المفعّلة في هذا الجيل:',
+        todayUtc: 'يومك المسجّل اليوم (UTC):',
+        autoAdvanceNote: 'يتقدم التقويم تلقائياً كل يوم عند منتصف الليل 00:00 UTC، ويمكنك تعديله بضغطة واحدة في أي وقت.'
       },
       toasts: {
         planSaved: 'تم حفظ الخطة في «خططي» بنجاح!',
@@ -273,7 +279,7 @@ window.TACTIKOPS_I18N = (() => {
         needTwoToCompare: 'احفظ خطتين على الأقل لاستخدام المقارنة السريعة.',
         summaryCopied: 'تم نسخ ملخص الحسبة جاهزاً للصق في ديسكورد أو شات التحالف!',
         voteSaved: 'تم تسجيل صوتك بنجاح — شكراً لمشاركتك!',
-        serverSaved: 'تم حفظ إعدادات سيرفرك وتخصيص التوصيات تلقائياً!',
+        serverSaved: 'تم حفظ تقويم مقاطعتك بنجاح — سيتقدم تلقائياً بتوقيت UTC!',
         needMsg: 'اكتب اقتراحك أو ملاحظتك أولاً.',
         ideaSent: 'تم إرسال اقتراحك بنجاح — شكراً لك!',
         needCopyMsg: 'اكتب اقتراحك أولاً ثم اضغط نسخ.',
@@ -281,6 +287,7 @@ window.TACTIKOPS_I18N = (() => {
       },
       copy: {
         summaryTitle: 'ملخص حاسبة الجنود — منارة النجاة ({meta})',
+        summaryTitleNoMeta: 'ملخص حاسبة الجنود — منارة النجاة',
         stateMeta: 'مقاطعة #{num}',
         opPromote: 'ترقية ({from} → {to})',
         opNew: 'تدريب جديد ({tier})',
@@ -314,7 +321,7 @@ window.TACTIKOPS_I18N = (() => {
     en: {
       meta: {
         title: 'TactikOps — Last Beacon Survival Troop Calculator & Tactical Tools',
-        description: 'TactikOps — Tactical troop calculator, speedups & batches planner, troop promotion comparator, automatic server timeline, and Alliance Duel tools for Last Beacon Survival.'
+        description: 'TactikOps — Tactical troop calculator, speedups & batches planner, troop promotion comparator, and zero-guess UTC Alliance Duel tracker for Last Beacon Survival.'
       },
       header: {
         gameBadge: 'Last Beacon Survival',
@@ -325,9 +332,10 @@ window.TACTIKOPS_I18N = (() => {
         subtitle: 'Calculate event points, speedups, and training batches with 100% precision in 3 quick steps.'
       },
       strip: {
-        editTitle: 'Click to edit server number',
-        edit: 'Edit',
-        statePrefix: 'State #'
+        editTitle: 'Click to edit your Alliance Duel day, hero generation, or district number',
+        edit: 'Edit Day',
+        statePrefix: 'District #',
+        genUnset: 'Select Gen'
       },
       stepper: {
         aria: 'Calculator steps',
@@ -384,7 +392,7 @@ window.TACTIKOPS_I18N = (() => {
       },
       step3: {
         title: '3. Batch Speed & Buffs',
-        subtitle: 'Enter your batch capacity and duration — your inputs and server auto-save silently on your device for instant return.',
+        subtitle: 'Enter your batch capacity and duration — your stats and district calendar auto-save silently on your device for instant return.',
         campDataTitle: 'Batch Stats (2 Numbers Only)',
         speedPill: 'Speed: {sec} s/troop',
         batchSizeLabel: 'Single Batch Capacity (troops)',
@@ -395,12 +403,12 @@ window.TACTIKOPS_I18N = (() => {
         tempBuffsLabel: 'Temporary Buffs (optional — OFF by default):',
         noBuffs: 'No temporary buffs',
         activeBuffs: 'Active: {list}',
-        optionalTitle: 'Server & Generation (auto-saved for today\'s schedule)',
-        stateLabel: 'Server / State Number (optional)',
+        optionalTitle: 'District Calendar & Hero Generation (1-Click — Zero Guesswork)',
+        calendarNote: 'District schedules vary by server — pick your current day once and we\'ll track your calendar automatically in UTC.',
+        stateLabel: 'District Number (optional label only)',
         statePh: 'e.g. 31',
-        genLabel: 'Generation (Auto)',
-        genAutoDays: '{gen} • ~{days}d',
-        genAutoDefault: '{gen} • Default',
+        duelDayLabel: 'Current Alliance Duel Day in Your District',
+        genLabel: 'Current Open Hero Generation',
         trustNote: '🔒 Zero-friction silent auto-save on your device only — no login or game credentials ever requested.',
         backDetails: '← Back to Details',
         saveAndCalc: 'Show Results ⚡'
@@ -503,11 +511,15 @@ window.TACTIKOPS_I18N = (() => {
       duel: {
         heading: '6-Stage Schedule — Alliance Duel (VS)',
         todayBadge: 'Today (UTC)',
-        scopeServer: 'State #{num} ({gen} • ~{days}d)',
-        scopeDefault: '{gen} (Default — enter your server # to personalize)',
+        scopeServer: 'District #{num} • {gen}',
+        scopeGenOnly: '{gen}',
+        scopeServerOnly: 'District #{num}',
+        scopeUnset: 'Select your day & gen to customize',
+        setupPrompt: 'Pick your current Alliance Duel day and hero generation in one click for automatic daily UTC tracking.',
+        setupBtn: 'Set Day & Gen Now',
         reminderPrefix: 'Tip: You can start a long training batch on Training Day and finish it with speedups on Speedup Day',
         svsYes: ' — and after SvS Raid, Field Relief recovers up to 100% of wounded troops.',
-        svsNo: ' — Cargo Ships & SvS tasks unlock automatically in this table as your server ages.',
+        svsNo: ' — update your hero generation (G1 / G2 / G3) whenever a new generation unlocks in your district.',
         seasonalRef: '100% Verified Seasonal Event Points Reference:'
       },
       upcoming: {
@@ -524,22 +536,22 @@ window.TACTIKOPS_I18N = (() => {
       modals: {
         closeAria: 'Close',
         aboutTitle: 'About TactikOps & Changelog',
-        aboutDesc: '<strong>TactikOps</strong> is a minimalist tactical tools platform starting with <strong>Last Beacon Survival</strong>, engineered for 100% accurate troop, speedup, event point, and server timeline calculations with zero clutter or guesswork.',
+        aboutDesc: '<strong>TactikOps</strong> is a minimalist tactical tools platform starting with <strong>Last Beacon Survival</strong>, engineered for 100% accurate troop, speedup, event point, and UTC Alliance Duel tracking with zero clutter or guesswork.',
         aboutLogTitle: 'Changelog — v1.0 (Clean Launch)',
         aboutItems: [
           'Guided 3-step troop calculator wizard with clickable progress stepper.',
           'Fresh Training & Troop Promotion (T1–T10) with invalid-target protection.',
           'Verified Seasonal Event table (T1=5 to T10=118) + saved custom inputs for VS & King of the Seas.',
-          'Zero-friction silent auto-save for server, language, and training inputs + save & compare up to 5 Training Day plans.',
-          'Full Arabic & English (RTL/LTR) support and one-click Discord/Alliance summary copy.'
+          'Zero-guess district calendar: 1-click Alliance Duel day and hero generation with automatic daily UTC progression.',
+          'Full Arabic & English (RTL/LTR) support and up to 5 saved Training Day plans with side-by-side comparison.'
         ],
         privacyTitle: 'Privacy & Terms of Use',
         p1Title: '1) 100% Local-Only Auto-Save',
-        p1Body: 'Your last training inputs, server number, language, and saved plans are stored automatically in your browser via <span class="mono-num">localStorage</span> with zero external servers, and can be cleared anytime from "My Plans".',
+        p1Body: 'Your last training inputs, district calendar, language, and saved plans are stored automatically in your browser via <span class="mono-num">localStorage</span> with zero external servers, and can be cleared anytime from "My Plans".',
         p2Title: '2) Game Account Security',
         p2Body: 'TactikOps will never ask for your game password, email address, or login tokens. Any site requesting your game credentials is not affiliated with us.',
         p3Title: '3) Disclaimer & Trademarks',
-        p3Body: 'TactikOps is an independent, free community project built to assist players and is not officially affiliated with or endorsed by the developers of Last Beacon Survival. All in-game names and trademarks belong to their respective owners.',
+        p3Body: 'TactikOps is an independent, free community project built to assist players and is not officially affiliated with or endorsed by the developers of Last Beacon Survival. All icons and vector artwork are 100% original, and all in-game names and trademarks belong to their respective owners.',
         contactTitle: 'Suggest a Feature / Contact Us',
         contactSub: 'Have an idea for a new tool or feedback on a calculation? Send it directly here.',
         contactSenderLabel: 'Commander or Alliance Name (optional)',
@@ -548,24 +560,25 @@ window.TACTIKOPS_I18N = (() => {
         contactMsgPh: 'Briefly describe your idea or note...',
         contactSubmit: 'Send Suggestion',
         contactCopy: 'Copy Text to Share',
-        obBadge: 'Quick Auto Setup',
-        obTitle: 'Personalize for Your Server (Optional)',
-        obSub: 'Enter your server number only — we auto-detect your generation, unlocked systems, and today\'s stage, or skip straight in.',
-        obStateLabel: 'Server / State Number (optional)',
-        obSave: 'Save & Personalize',
+        obBadge: 'Zero-Guess 1-Step Setup',
+        obTitle: 'Set Your District Calendar in One Click',
+        obSub: 'District schedules vary by server — pick your current day once and we\'ll track your calendar automatically in UTC.',
+        obStateLabel: 'District Number (optional label only)',
+        obDuelDayLabel: 'Current Alliance Duel Day in Your District',
+        obGenLabel: 'Current Open Hero Generation',
+        obSave: 'Save & Track Automatically',
         obSkip: 'Skip to Calculator →',
-        obCloseNoEdit: 'Close Without Changes',
+        obCloseNoEdit: 'Close',
         obCloseAria: 'Skip and close'
       },
       preview: {
-        emptyTitle: 'Automatic Server Preview',
-        emptyDefault: 'Default: {gen}',
-        emptyDesc: 'Enter your server number above to automatically display your generation (<span class="mono-num text-white">G1–G4</span>), estimated age, and currently unlocked systems.',
-        stateLabel: 'State #{num}',
-        ageLabel: '~{days}d ({range})',
-        unlocksTitle: 'Currently Unlocked on Your Server:',
-        todayUtc: 'Today (UTC):',
-        note: 'Note: Server age and generation are estimated from calibrated anchors (<span class="mono-num">S1–S72</span>).'
+        summaryTitle: 'Your District Calendar Summary (UTC)',
+        stateLabel: 'District #{num}',
+        dayUnset: 'Pick your current Alliance Duel day above to start automatic UTC tracking',
+        genUnset: 'Pick your hero generation (G1 / G2 / G3) to tailor stage tasks',
+        unlocksTitle: 'Active Systems for This Generation:',
+        todayUtc: 'Your Tracked Day Today (UTC):',
+        autoAdvanceNote: 'Your calendar advances automatically every day at 00:00 UTC and can be edited in one click anytime.'
       },
       toasts: {
         planSaved: 'Plan saved to "My Plans"!',
@@ -576,7 +589,7 @@ window.TACTIKOPS_I18N = (() => {
         needTwoToCompare: 'Save at least 2 plans to use quick comparison.',
         summaryCopied: 'Summary copied — ready to paste in Discord or Alliance Chat!',
         voteSaved: 'Your vote has been recorded — thank you!',
-        serverSaved: 'Server settings saved and recommendations personalized!',
+        serverSaved: 'District calendar saved — tracking automatically in UTC!',
         needMsg: 'Please enter your suggestion or feedback first.',
         ideaSent: 'Suggestion sent successfully — thank you!',
         needCopyMsg: 'Write your suggestion first before copying.',
@@ -584,7 +597,8 @@ window.TACTIKOPS_I18N = (() => {
       },
       copy: {
         summaryTitle: 'Troop Calculator Summary — Last Beacon Survival ({meta})',
-        stateMeta: 'State #{num}',
+        summaryTitleNoMeta: 'Troop Calculator Summary — Last Beacon Survival',
+        stateMeta: 'District #{num}',
         opPromote: 'Promote ({from} → {to})',
         opNew: 'Fresh Training ({tier})',
         modeByCount: 'By Troop Count',

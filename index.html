@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة</title>
-  <meta name="description" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود والتسريعات والدفعات وترقية الجنود، تقويم السيرفرات التلقائي، ومبارزة التحالف بدقة 100% وحفظ محلي آمن." />
+  <meta name="description" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود والتسريعات والدفعات وترقية الجنود، ومتابعة تقويم مبارزة التحالف بتوقيت UTC بدقة 100% وحفظ محلي آمن." />
   <meta name="keywords" content="TactikOps, تاكتيك أوبس, منارة النجاة, Last Beacon Survival, Troop Calculator, حاسبة الجنود, تقويم السيرفرات, مبارزة التحالف, Alliance Duel" />
   <link rel="canonical" href="https://tactikops.pages.dev/" />
   <meta name="theme-color" content="#050608" />
@@ -19,7 +19,7 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:site_name" content="TactikOps" />
   <meta property="og:title" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة" />
-  <meta property="og:description" content="TactikOps — حاسبة الجنود والتسريعات وتقويم السيرفرات ومبارزة التحالف للعبة منارة النجاة (Last Beacon Survival) بدقة 100% بدون زحمة." />
+  <meta property="og:description" content="TactikOps — حاسبة الجنود والتسريعات وتقويم مبارزة التحالف بتوقيت UTC للعبة منارة النجاة (Last Beacon Survival) بدقة 100% بدون زحمة." />
   <meta property="og:image" content="https://tactikops.pages.dev/assets/og-tactikops.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
@@ -28,7 +28,7 @@
   <meta property="og:url" content="https://tactikops.pages.dev/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة" />
-  <meta name="twitter:description" content="TactikOps — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود، تقويم السيرفرات، ومبارزة التحالف في 3 خطوات سريعة." />
+  <meta name="twitter:description" content="TactikOps — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود وتقويم مبارزة التحالف بتوقيت UTC في 3 خطوات سريعة." />
   <meta name="twitter:image" content="https://tactikops.pages.dev/assets/og-tactikops.png" />
   <meta name="twitter:image:alt" content="TactikOps | تاكتيك أوبس — حاسبة وأدوات منارة النجاة" />
 
@@ -59,7 +59,7 @@
           "browserRequirements": "Requires JavaScript",
           "isAccessibleForFree": true,
           "inLanguage": ["ar", "en"],
-          "description": "Troop training & promotion calculator, speedups & batches planner, automatic server timeline, and Alliance Duel tools for Last Beacon Survival (منارة النجاة).",
+          "description": "Troop training & promotion calculator, speedups & batches planner, and zero-guess UTC Alliance Duel calendar tracker for Last Beacon Survival (منارة النجاة).",
           "image": "https://tactikops.pages.dev/assets/og-tactikops.png",
           "logo": "https://tactikops.pages.dev/assets/icon-512.png",
           "isPartOf": {
@@ -76,7 +76,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops5" />
+  <link rel="manifest" href="manifest.json?v=tactikops6" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -98,7 +98,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops5" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops6" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -161,19 +161,19 @@
       </p>
     </section>
 
-    <!-- Single-Line Quiet Tactical Server Strip (Fully Auto-Inferred, Editable on Click) -->
+    <!-- Single-Line Quiet Tactical District Strip (Zero-Guess UTC Calendar, 1-Click Editable) -->
     <div id="server-tactical-strip-wrap" class="hidden -mt-4">
-      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" data-i18n-title="strip.editTitle" title="اضغط لتعديل رقم السيرفر">
+      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" data-i18n-title="strip.editTitle" title="اضغط لتعديل يوم الجولة أو الجيل أو رقم المقاطعة">
         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-full flex-wrap">
           <span id="strip-state-badge" class="hidden mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-white"></span>
-          <span id="strip-gen-badge" class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">G2</span>
+          <span id="strip-gen-badge" class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">اختر الجيل</span>
           <span id="strip-day-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/12 text-slate-200"></span>
           <span class="mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-black/55 border border-white/12 text-slate-200" dir="ltr">
             <span class="text-accent-2">UTC</span> <span id="utc-reset-countdown">--:--:--</span>
           </span>
         </div>
         <span id="strip-gen-tip" class="tactical-strip-tip text-xs sm:text-sm text-slate-200"></span>
-        <span data-i18n="strip.edit" class="text-xs font-bold text-accent-2 shrink-0 underline underline-offset-4">تعديل</span>
+        <span data-i18n="strip.edit" class="text-xs font-bold text-accent-2 shrink-0 underline underline-offset-4">تعديل اليوم</span>
       </button>
     </div>
 
@@ -313,18 +313,27 @@
           </div>
         </div>
 
-        <!-- Optional Server Number + Auto Generation -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] space-y-3.5">
-          <span data-i18n="step3.optionalTitle" class="text-sm font-bold text-slate-200 block">السيرفر والجيل (تُحفظ تلقائياً لتقويم اليوم)</span>
+        <!-- Zero-Guess District Calendar & Hero Generation (1-Click, UTC Auto-Tracking) -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] space-y-4">
+          <div class="space-y-1">
+            <span data-i18n="step3.optionalTitle" class="text-sm font-extrabold text-white block">تقويم مقاطعتك وجيل الأبطال (بضغطة واحدة — بدون تخمين)</span>
+            <p data-i18n="step3.calendarNote" class="text-xs sm:text-sm text-slate-300 leading-relaxed">جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.</p>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-sm text-slate-300 block mb-1">رقم السيرفر / المقاطعة (اختياري)</label>
+              <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-xs sm:text-sm font-bold text-slate-200 block mb-1.5">رقم المقاطعة (اختياري للتسمية فقط)</label>
               <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
             </div>
             <div>
-              <span data-i18n="step3.genLabel" class="text-sm text-slate-300 block mb-1">الجيل (تلقائي)</span>
-              <div id="step3-auto-gen-badge" class="tactik-input w-full rounded-xl px-3 py-2.5 text-sm font-bold text-accent-2 text-center bg-black/40 border-accent/30">G2</div>
+              <span data-i18n="step3.genLabel" class="text-xs sm:text-sm font-bold text-slate-200 block mb-1.5">جيل الأبطال المفتوح حالياً</span>
+              <div id="step3-gen-grid" class="grid grid-cols-3 gap-2"></div>
             </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span data-i18n="step3.duelDayLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">يوم مبارزة التحالف الحالي في مقاطعتك</span>
+            <div id="step3-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
           </div>
         </div>
 
@@ -546,30 +555,42 @@
   </div>
 
   <!-- =====================================================================
-       MODAL 5: OPTIONAL SERVER ONBOARDING (First Visit Only / Fully Auto)
+       MODAL 5: ZERO-GUESS 1-STEP DISTRICT & UTC CALENDAR SETUP
        ===================================================================== -->
   <div id="modal-onboarding" role="dialog" aria-modal="true" aria-labelledby="modal-onboarding-title" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) skipServerOnboarding()">
     <div class="glass-modal rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4 border-accent/35">
       <button type="button" onclick="skipServerOnboarding()" data-i18n-aria="modals.obCloseAria" aria-label="تخطّي وإغلاق" class="modal-close-btn">✕</button>
       <div class="space-y-1 pl-8 rtl-pl-8">
-        <span data-i18n="modals.obBadge" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2">إعداد تلقائي سريع</span>
-        <h2 id="modal-onboarding-title" data-i18n="modals.obTitle" class="font-display text-lg sm:text-xl font-extrabold text-white">خصّص تجربتك حسب سيرفرك (اختياري)</h2>
-        <p data-i18n="modals.obSub" class="text-sm text-slate-300">أدخل رقم سيرفرك فقط، وسنستنتج تلقائياً الجيل والأنظمة المفتوحة ومرحلة اليوم — أو تخطَّ مباشرة.</p>
+        <span data-i18n="modals.obBadge" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2">إعداد دقيق بدون تخمين</span>
+        <h2 id="modal-onboarding-title" data-i18n="modals.obTitle" class="font-display text-lg sm:text-xl font-extrabold text-white">ضبط تقويم مقاطعتك بضغطة واحدة</h2>
+        <p data-i18n="modals.obSub" class="text-xs sm:text-sm text-slate-300 leading-relaxed">جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.</p>
       </div>
 
-      <!-- Single Simple Input: Server / District Number -->
+      <!-- 1. Optional District Number (Reference & Label Only) -->
       <div class="space-y-1.5">
-        <label for="ob-stateNum" data-i18n="modals.obStateLabel" class="text-sm font-bold text-slate-200 block">رقم السيرفر / المقاطعة (اختياري)</label>
+        <label for="ob-stateNum" data-i18n="modals.obStateLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">رقم المقاطعة (اختياري للتسمية فقط)</label>
         <input id="ob-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onOnboardingStateInput(this.value)" class="tactik-input w-full rounded-xl px-3.5 py-2.5 mono-num text-center text-base font-bold" />
       </div>
 
-      <!-- Live Read-Only Auto-Inferred Preview Card (Zero Manual Buttons) -->
+      <!-- 2. 1-Click Current Alliance Duel Day (Days 1–6 + Off-Cycle) -->
+      <div class="space-y-1.5">
+        <span data-i18n="modals.obDuelDayLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">يوم مبارزة التحالف الحالي في مقاطعتك</span>
+        <div id="ob-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- 3. 1-Click Current Hero Generation (G1 / G2 / G3) -->
+      <div class="space-y-1.5">
+        <span data-i18n="modals.obGenLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">جيل الأبطال المفتوح حالياً</span>
+        <div id="ob-gen-grid" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Live UTC Calendar Summary Preview -->
       <div id="ob-auto-preview" class="auto-preview-card"></div>
 
       <!-- Clear Action Buttons: Save + Prominent Skip -->
       <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <button type="button" id="btn-ob-save" onclick="saveServerOnboarding()" data-i18n="modals.obSave" class="btn-molten flex-1 py-3 px-4 rounded-xl text-sm sm:text-base">
-          حفظ وتخصيص التوصيات
+          حفظ ومتابعة التقويم تلقائياً
         </button>
         <button type="button" id="btn-ob-skip" onclick="skipServerOnboarding()" data-i18n="modals.obSkip" class="btn-ghost py-3 px-4 rounded-xl text-sm sm:text-base font-bold border-accent/45 text-accent-2 hover:text-white">
           تخطّي للحاسبة مباشرة ←
@@ -578,8 +599,8 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops5"></script>
-  <script src="js/data.js?v=tactikops5"></script>
-  <script src="js/app.js?v=tactikops5"></script>
+  <script src="js/i18n.js?v=tactikops6"></script>
+  <script src="js/data.js?v=tactikops6"></script>
+  <script src="js/app.js?v=tactikops6"></script>
 </body>
 </html>

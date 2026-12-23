@@ -15,6 +15,8 @@ const {
 
 const {
   PRIVATE_VOTE_ENDPOINT,
+  HERO_GENERATIONS,
+  DUEL_DAY_OPTIONS,
   VERIFIED_SEASONAL_POINTS,
   TIER_BASE_TIME_WEIGHT,
   TROOP_TIERS,
@@ -22,8 +24,9 @@ const {
   CALC_MODES,
   TROOP_EVENT_PRESETS,
   UPCOMING_TOOLS,
-  resolveServerProfile,
-  getAutoAllianceDuelDay,
+  getUtcDayStartMs,
+  resolveDistrictProfile,
+  getTrackedAllianceDuelDay,
   getFilteredAllianceDuelStages
 } = window.TACTIKOPS_DATA;
 
@@ -52,6 +55,9 @@ function createDefaultState() {
     batchHours: 8,
     batchMins: 0,
     stateNum: '',
+    heroGen: '',               // '' | 'G1' | 'G2' | 'G3' (User-selected only, zero guesswork)
+    duelDayAnchorValue: null,  // null | 0..6 (0=Off-Cycle, 1..6=Stages)
+    duelDayAnchorUtc: null,    // UTC 00:00 timestamp when duelDayAnchorValue was set
 
     tempBuffs: {
       speed10: false,
@@ -111,6 +117,19 @@ function loadPersistedState() {
 
     merged.batchConfigured = Boolean(merged.batchConfigured);
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
+    merged.stateNum = String(merged.stateNum || '').replace(/\D/g, '').slice(0, 8);
+    if (!['', 'G1', 'G2', 'G3'].includes(merged.heroGen)) {
+      merged.heroGen = '';
+    }
+    const anchorDay = Number(merged.duelDayAnchorValue);
+    const anchorUtc = Number(merged.duelDayAnchorUtc);
+    if (merged.duelDayAnchorValue !== null && Number.isInteger(anchorDay) && anchorDay >= 0 && anchorDay <= 6 && Number.isFinite(anchorUtc) && anchorUtc > 0) {
+      merged.duelDayAnchorValue = anchorDay;
+      merged.duelDayAnchorUtc = anchorUtc;
+    } else {
+      merged.duelDayAnchorValue = null;
+      merged.duelDayAnchorUtc = null;
+    }
     merged.batchSize = Math.max(1, parseInt(merged.batchSize, 10) || defaults.batchSize);
     merged.batchHours = Math.max(0, Math.min(999, parseInt(merged.batchHours, 10) || 0));
     merged.batchMins = Math.max(0, Math.min(59, parseInt(merged.batchMins, 10) || 0));
@@ -194,10 +213,13 @@ const runtime = {
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   emberRafId: null,
   utcTimerId: null,
-  lastUtcDay: null,
+  lastUtcDateKey: null,
   lastCalcSnapshot: null,
   comparePlanIds: [],
   onboardingIsEdit: false,
+  obDraftStateNum: '',
+  obDraftDuelDay: null,
+  obDraftHeroGen: '',
   pendingVotes: new Set(),
   submittingSuggestion: false
 };
@@ -209,7 +231,12 @@ function autoSave() {
 }
 
 function getCurrentServerProfile() {
-  return resolveServerProfile(state.stateNum);
+  return resolveDistrictProfile(state.stateNum, state.heroGen);
+}
+
+function getCurrentTrackedDuelDay() {
+  const prof = getCurrentServerProfile();
+  return getTrackedAllianceDuelDay(state.duelDayAnchorValue, state.duelDayAnchorUtc, prof);
 }
 
 function getEffectiveGen() {
@@ -238,8 +265,8 @@ function rerenderAllDynamicViews() {
 
   const obModal = document.getElementById('modal-onboarding');
   if (obModal && !obModal.classList.contains('hidden')) {
-    const rawVal = document.getElementById('ob-stateNum')?.value ?? state.stateNum ?? '';
-    renderOnboardingAutoPreview(rawVal);
+    renderOnboardingPickers();
+    renderOnboardingAutoPreview();
     const skipBtn = document.getElementById('btn-ob-skip');
     if (skipBtn) {
       skipBtn.textContent = runtime.onboardingIsEdit ? t('modals.obCloseNoEdit') : t('modals.obSkip');
@@ -834,7 +861,7 @@ function renderUnitClasses() {
     return `
       <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card text-center ${state.troopClass === c.id ? 'is-selected' : ''}">
         <div class="unit-img-wrap">
-          <img src="${c.img}" alt="${escapeHtml(label)}" loading="lazy" />
+          ${c.svg}
         </div>
         <div class="py-2.5 px-1.5">
           <strong class="text-sm sm:text-base text-white block leading-tight">${escapeHtml(label)}</strong>
@@ -1037,7 +1064,7 @@ function renderStep3All() {
   if (distEl) distEl.value = state.stateNum || '';
 
   renderTempBuffs();
-  renderStep3AutoGenBadge();
+  renderStep3DistrictPickers();
   updateCalibrationReadout();
 }
 
@@ -1065,21 +1092,56 @@ function setCampField(field, val) {
 }
 
 function onServerFieldInput(val) {
-  state.stateNum = String(val || '').trim();
+  state.stateNum = String(val || '').replace(/\D/g, '').slice(0, 8);
   if (state.stateNum) markServerOnboardingCompleted();
   else autoSave();
-  renderStep3AutoGenBadge();
   renderServerTacticalStrip();
   renderAllianceDuelReminder();
 }
 
-function renderStep3AutoGenBadge() {
-  const badge = document.getElementById('step3-auto-gen-badge');
-  if (!badge) return;
-  const prof = getCurrentServerProfile();
-  badge.textContent = prof.hasServer
-    ? t('step3.genAutoDays', { gen: prof.gen, days: prof.ageDays })
-    : t('step3.genAutoDefault', { gen: prof.gen });
+function selectStep3HeroGen(genId) {
+  if (!['G1', 'G2', 'G3'].includes(genId)) return;
+  state.heroGen = genId;
+  markServerOnboardingCompleted();
+  renderStep3DistrictPickers();
+  renderServerTacticalStrip();
+  renderAllianceDuelReminder();
+}
+
+function selectStep3DuelDay(dayVal) {
+  const d = Number(dayVal);
+  if (!Number.isInteger(d) || d < 0 || d > 6) return;
+  state.duelDayAnchorValue = d;
+  state.duelDayAnchorUtc = getUtcDayStartMs();
+  markServerOnboardingCompleted();
+  renderStep3DistrictPickers();
+  renderServerTacticalStrip();
+  renderAllianceDuelReminder();
+}
+
+function renderStep3DistrictPickers() {
+  const genGrid = document.getElementById('step3-gen-grid');
+  const dayGrid = document.getElementById('step3-duel-day-grid');
+  const tracked = getCurrentTrackedDuelDay();
+
+  if (genGrid) {
+    genGrid.innerHTML = HERO_GENERATIONS.map(g => `
+      <button type="button" onclick="selectStep3HeroGen('${g.gen}')" class="gen-pick-btn mono-num ${state.heroGen === g.gen ? 'is-active' : ''}">${g.gen}</button>
+    `).join('');
+  }
+
+  if (dayGrid) {
+    dayGrid.innerHTML = DUEL_DAY_OPTIONS.map(opt => {
+      const isSelected = tracked.configured && tracked.day === opt.day;
+      const spanClass = opt.day === 0 ? 'col-span-2 sm:col-span-2' : '';
+      return `
+        <button type="button" onclick="selectStep3DuelDay(${opt.day})" class="day-pick-btn ${spanClass} ${isSelected ? 'is-active' : ''}">
+          <span class="block">${escapeHtml(L(opt.short))}</span>
+          <span class="day-sub">${escapeHtml(L(opt.name))}</span>
+        </button>
+      `;
+    }).join('');
+  }
 }
 
 function toggleTempBuff(key) {
@@ -1290,26 +1352,39 @@ function renderAllianceDuelReminder() {
   const box = document.getElementById('alliance-duel-reminder-body');
   if (!box) return;
   const prof = getCurrentServerProfile();
-  const autoDay = getAutoAllianceDuelDay(prof);
+  const tracked = getCurrentTrackedDuelDay();
   const stages = getFilteredAllianceDuelStages(prof);
   const seasonalLine = TROOP_TIERS.map(tier => `${tier}=${VERIFIED_SEASONAL_POINTS[tier]}`).join(' • ');
 
-  const serverScopeLabel = prof.hasServer
-    ? t('duel.scopeServer', { num: prof.serverNum, gen: prof.gen, days: prof.ageDays })
-    : t('duel.scopeDefault', { gen: prof.gen });
+  let serverScopeLabel = t('duel.scopeUnset');
+  if (prof.hasDistrict && prof.hasGen) {
+    serverScopeLabel = t('duel.scopeServer', { num: prof.districtNum, gen: prof.gen });
+  } else if (prof.hasGen) {
+    serverScopeLabel = t('duel.scopeGenOnly', { gen: prof.gen });
+  } else if (prof.hasDistrict) {
+    serverScopeLabel = t('duel.scopeServerOnly', { num: prof.districtNum });
+  }
 
   const svsNote = prof.features.svsRaid ? t('duel.svsYes') : t('duel.svsNo');
+
+  const setupBanner = !tracked.configured
+    ? `<div class="p-3 rounded-xl bg-accent-soft/60 border border-accent/35 flex flex-wrap items-center justify-between gap-2">
+         <span class="text-xs sm:text-sm text-amber-100">${escapeHtml(t('duel.setupPrompt'))}</span>
+         <button type="button" onclick="openServerOnboarding(true)" class="plan-action-btn is-primary shrink-0">${escapeHtml(t('duel.setupBtn'))}</button>
+       </div>`
+    : '';
 
   box.innerHTML = `
     <div class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-sm font-extrabold text-white">${escapeHtml(t('duel.heading'))}</span>
-        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">${escapeHtml(autoDay.shortLabel)} • ${escapeHtml(serverScopeLabel)}</span>
+        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">${escapeHtml(tracked.shortLabel)} • ${escapeHtml(serverScopeLabel)}</span>
       </div>
-      ${autoDay.isRestDay ? `<div class="duel-stage-row is-today text-xs sm:text-sm text-amber-100 font-bold">${escapeHtml(autoDay.detailLabel)}</div>` : ''}
+      ${setupBanner}
+      ${tracked.configured && tracked.isRestDay ? `<div class="duel-stage-row is-today text-xs sm:text-sm text-amber-100 font-bold">${escapeHtml(tracked.detailLabel)}</div>` : ''}
       <div class="grid grid-cols-1 gap-1.5">
         ${stages.map(st => {
-          const isToday = !autoDay.isRestDay && autoDay.day === st.day;
+          const isToday = tracked.configured && !tracked.isRestDay && tracked.day === st.day;
           return `
             <div class="duel-stage-row ${isToday ? 'is-today' : ''}">
               <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -1353,12 +1428,15 @@ function copyTroopSummary() {
 
   const metaParts = [];
   if (state.stateNum) metaParts.push(t('copy.stateMeta', { num: state.stateNum }));
-  metaParts.push(getEffectiveGen());
+  if (getEffectiveGen()) metaParts.push(getEffectiveGen());
 
   const ptsText = r.pointsReady ? t('copy.ptsValue', { pts: fmtNum(r.totalPoints) }) : t('copy.ptsUnset');
+  const titleLine = metaParts.length > 0
+    ? t('copy.summaryTitle', { meta: metaParts.join(' • ') })
+    : t('copy.summaryTitleNoMeta');
 
   const lines = [
-    t('copy.summaryTitle', { meta: metaParts.join(' • ') }),
+    titleLine,
     t('copy.lineOp', { op: opText, unit: L(unitObj.label) }),
     t('copy.lineEvent', { event: L(r.ev.preset.title), mode: modeNames[r.mode] }),
     t('copy.lineCount', { troops: fmtNum(r.troops), batches: Math.ceil(r.batches), size: fmtNum(r.cal.effectiveBatchSize) }),
@@ -1473,7 +1551,7 @@ function renderUpcomingTools() {
     return `
       <article class="upcoming-card p-4 sm:p-5 flex flex-col justify-between gap-4">
         <div class="space-y-3">
-          <img src="${tool.thumb}" alt="${escapeHtml(title)}" loading="lazy" class="upcoming-thumb" />
+          ${tool.svg}
           <div class="space-y-1">
             <h3 class="font-display text-base sm:text-lg font-extrabold text-white">${escapeHtml(title)}</h3>
             <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(subtitle)}</p>
@@ -1488,13 +1566,13 @@ function renderUpcomingTools() {
 }
 
 // ---------------------------------------------------------------------
-// 11B. FULLY AUTOMATIC SERVER TIMELINE, ONBOARDING PREVIEW & UTC STRIP
+// 11B. ZERO-GUESS DISTRICT CALENDAR, 1-STEP ONBOARDING & UTC STRIP
 // ---------------------------------------------------------------------
 function hasServerOnboardingCompleted() {
   try {
     if (localStorage.getItem(STORAGE_SERVER_ONBOARDING) === '1') return true;
   } catch {}
-  return Boolean(state.serverOnboardingDone || state.stateNum);
+  return Boolean(state.serverOnboardingDone || state.duelDayAnchorValue !== null || state.heroGen || state.stateNum);
 }
 
 function markServerOnboardingCompleted() {
@@ -1503,44 +1581,39 @@ function markServerOnboardingCompleted() {
   autoSave();
 }
 
-function buildAutoServerPreviewHtml(rawServerNum) {
-  const prof = resolveServerProfile(rawServerNum);
-  const autoDay = getAutoAllianceDuelDay(prof);
+function buildAutoServerPreviewHtml() {
+  const prof = resolveDistrictProfile(runtime.obDraftStateNum, runtime.obDraftHeroGen);
+  const draftUtc = runtime.obDraftDuelDay !== null ? getUtcDayStartMs() : null;
+  const tracked = getTrackedAllianceDuelDay(runtime.obDraftDuelDay, draftUtc, prof);
 
-  if (!prof.hasServer) {
-    return `
-      <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-300">${escapeHtml(t('preview.emptyTitle'))}</span>
-          <span class="mono-num text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300">${escapeHtml(t('preview.emptyDefault', { gen: prof.gen }))}</span>
-        </div>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          ${t('preview.emptyDesc')}
-        </p>
-      </div>
-    `;
+  const headerBadges = [];
+  if (prof.hasDistrict) {
+    headerBadges.push(`<strong class="text-sm text-white">${escapeHtml(t('preview.stateLabel', { num: prof.districtNum }))}</strong>`);
+  }
+  if (prof.hasGen) {
+    headerBadges.push(`<span class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent text-[#050608]">${prof.gen}</span>`);
   }
 
   return `
     <div class="space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="mono-num text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent text-[#050608]">${prof.gen}</span>
-          <strong class="text-sm text-white">${escapeHtml(t('preview.stateLabel', { num: prof.serverNum }))}</strong>
-        </div>
-        <span class="mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/50 border border-accent/35 text-accent-2">${escapeHtml(t('preview.ageLabel', { days: prof.ageDays, range: prof.ageRangeLabel }))}</span>
+        <span class="text-xs font-bold text-slate-300">${escapeHtml(t('preview.summaryTitle'))}</span>
+        <div class="flex items-center gap-1.5">${headerBadges.join('')}</div>
       </div>
-      <div class="space-y-1.5">
-        <span class="text-xs font-bold text-slate-300 block">${escapeHtml(t('preview.unlocksTitle'))}</span>
-        <div class="flex flex-wrap gap-1.5">
-          ${prof.unlocks.map((u, idx) => `<span class="unlock-chip ${idx === 0 ? 'is-accent' : ''}">✓ ${escapeHtml(u)}</span>`).join('')}
-        </div>
-      </div>
-      <p class="text-xs text-slate-300 pt-1.5 border-t border-white/[0.08]">
-        <strong class="text-accent-2">${escapeHtml(t('preview.todayUtc'))}</strong> ${escapeHtml(autoDay.stageLabel || autoDay.detailLabel)}
+      <p class="text-xs sm:text-sm text-slate-200">
+        <strong class="text-accent-2">${escapeHtml(t('preview.todayUtc'))}</strong>
+        ${escapeHtml(tracked.configured ? (tracked.stageLabel || tracked.detailLabel) : t('preview.dayUnset'))}
       </p>
-      <p class="text-[11px] text-slate-400 leading-relaxed">
-        ${t('preview.note')}
+      ${prof.hasGen && prof.unlocks.length ? `
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold text-slate-300 block">${escapeHtml(t('preview.unlocksTitle'))}</span>
+          <div class="flex flex-wrap gap-1.5">
+            ${prof.unlocks.map((u, idx) => `<span class="unlock-chip ${idx === 0 ? 'is-accent' : ''}">✓ ${escapeHtml(u)}</span>`).join('')}
+          </div>
+        </div>
+      ` : `<p class="text-xs text-slate-400">${escapeHtml(t('preview.genUnset'))}</p>`}
+      <p class="text-[11px] text-slate-400 pt-1.5 border-t border-white/[0.08] leading-relaxed">
+        ${escapeHtml(t('preview.autoAdvanceNote'))}
       </p>
     </div>
   `;
@@ -1548,31 +1621,82 @@ function buildAutoServerPreviewHtml(rawServerNum) {
 
 function openServerOnboarding(isEdit = false) {
   runtime.onboardingIsEdit = Boolean(isEdit);
+  const tracked = getCurrentTrackedDuelDay();
+  runtime.obDraftStateNum = state.stateNum || '';
+  runtime.obDraftHeroGen = state.heroGen || '';
+  runtime.obDraftDuelDay = tracked.configured ? tracked.day : null;
+
   const inp = document.getElementById('ob-stateNum');
-  if (inp) inp.value = state.stateNum || '';
+  if (inp) inp.value = runtime.obDraftStateNum;
 
   const skipBtn = document.getElementById('btn-ob-skip');
   if (skipBtn) {
     skipBtn.textContent = isEdit ? t('modals.obCloseNoEdit') : t('modals.obSkip');
   }
 
-  renderOnboardingAutoPreview(state.stateNum || '');
+  renderOnboardingPickers();
+  renderOnboardingAutoPreview();
   openModal('modal-onboarding');
 }
 
 function onOnboardingStateInput(val) {
-  renderOnboardingAutoPreview(val);
+  runtime.obDraftStateNum = String(val || '').replace(/\D/g, '').slice(0, 8);
+  renderOnboardingAutoPreview();
 }
 
-function renderOnboardingAutoPreview(rawVal) {
+function selectOnboardingDuelDay(dayVal) {
+  const d = Number(dayVal);
+  if (!Number.isInteger(d) || d < 0 || d > 6) return;
+  runtime.obDraftDuelDay = d;
+  renderOnboardingPickers();
+  renderOnboardingAutoPreview();
+}
+
+function selectOnboardingHeroGen(genId) {
+  if (!['G1', 'G2', 'G3'].includes(genId)) return;
+  runtime.obDraftHeroGen = genId;
+  renderOnboardingPickers();
+  renderOnboardingAutoPreview();
+}
+
+function renderOnboardingPickers() {
+  const dayGrid = document.getElementById('ob-duel-day-grid');
+  const genGrid = document.getElementById('ob-gen-grid');
+
+  if (dayGrid) {
+    dayGrid.innerHTML = DUEL_DAY_OPTIONS.map(opt => {
+      const isSelected = runtime.obDraftDuelDay === opt.day;
+      const spanClass = opt.day === 0 ? 'col-span-2 sm:col-span-2' : '';
+      return `
+        <button type="button" onclick="selectOnboardingDuelDay(${opt.day})" class="day-pick-btn ${spanClass} ${isSelected ? 'is-active' : ''}">
+          <span class="block">${escapeHtml(L(opt.short))}</span>
+          <span class="day-sub">${escapeHtml(L(opt.name))}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  if (genGrid) {
+    genGrid.innerHTML = HERO_GENERATIONS.map(g => `
+      <button type="button" onclick="selectOnboardingHeroGen('${g.gen}')" class="gen-pick-btn mono-num ${runtime.obDraftHeroGen === g.gen ? 'is-active' : ''}">${g.gen}</button>
+    `).join('');
+  }
+}
+
+function renderOnboardingAutoPreview() {
   const box = document.getElementById('ob-auto-preview');
   if (!box) return;
-  box.innerHTML = buildAutoServerPreviewHtml(rawVal);
+  box.innerHTML = buildAutoServerPreviewHtml();
 }
 
 function saveServerOnboarding() {
-  const rawState = String(document.getElementById('ob-stateNum')?.value || '').trim();
+  const rawState = String(document.getElementById('ob-stateNum')?.value || '').replace(/\D/g, '').slice(0, 8);
   state.stateNum = rawState;
+  state.heroGen = ['G1', 'G2', 'G3'].includes(runtime.obDraftHeroGen) ? runtime.obDraftHeroGen : '';
+  if (Number.isInteger(runtime.obDraftDuelDay) && runtime.obDraftDuelDay >= 0 && runtime.obDraftDuelDay <= 6) {
+    state.duelDayAnchorValue = runtime.obDraftDuelDay;
+    state.duelDayAnchorUtc = getUtcDayStartMs();
+  }
   markServerOnboardingCompleted();
 
   closeModal('modal-onboarding');
@@ -1605,11 +1729,11 @@ function renderServerTacticalStrip() {
   const tipEl = document.getElementById('strip-gen-tip');
 
   const prof = getCurrentServerProfile();
-  const autoDay = getAutoAllianceDuelDay(prof);
+  const tracked = getCurrentTrackedDuelDay();
 
   if (stateBadge) {
-    if (prof.hasServer) {
-      stateBadge.textContent = `${t('strip.statePrefix')}${prof.serverNum}`;
+    if (prof.hasDistrict) {
+      stateBadge.textContent = `${t('strip.statePrefix')}${prof.districtNum}`;
       stateBadge.classList.remove('hidden');
     } else {
       stateBadge.textContent = '';
@@ -1617,11 +1741,10 @@ function renderServerTacticalStrip() {
     }
   }
   if (genBadge) {
-    const daySuffix = t('duration.cDay');
-    genBadge.textContent = prof.hasServer ? `${prof.gen} • ~${prof.ageDays}${daySuffix}` : prof.gen;
+    genBadge.textContent = prof.hasGen ? prof.gen : t('strip.genUnset');
   }
   if (dayBadge) {
-    dayBadge.textContent = autoDay.shortLabel;
+    dayBadge.textContent = tracked.shortLabel;
   }
   if (tipEl) tipEl.textContent = prof.tip;
 
@@ -1632,13 +1755,14 @@ function updateUtcResetCountdown() {
   const el = document.getElementById('utc-reset-countdown');
   if (!el) return;
   const now = new Date();
-  const utcDay = now.getUTCDay();
-  if (runtime.lastUtcDay !== null && runtime.lastUtcDay !== utcDay) {
-    runtime.lastUtcDay = utcDay;
+  const utcDateKey = `${now.getUTCFullYear()}-${now.getUTCMonth()}-${now.getUTCDate()}`;
+  if (runtime.lastUtcDateKey !== null && runtime.lastUtcDateKey !== utcDateKey) {
+    runtime.lastUtcDateKey = utcDateKey;
     renderServerTacticalStrip();
     renderAllianceDuelReminder();
+    if (runtime.currentStep === 3) renderStep3DistrictPickers();
   } else {
-    runtime.lastUtcDay = utcDay;
+    runtime.lastUtcDateKey = utcDateKey;
   }
   const nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
   const diffSec = Math.max(0, Math.floor((nextUtc - now.getTime()) / 1000));
@@ -2039,6 +2163,10 @@ function loadSavedPlan(planId) {
     state.stateNum = plan.serverNum;
     markServerOnboardingCompleted();
   }
+  if (['G1', 'G2', 'G3'].includes(plan.gen)) {
+    state.heroGen = plan.gen;
+    markServerOnboardingCompleted();
+  }
 
   state.batchConfigured = true;
   autoSave();
@@ -2064,9 +2192,12 @@ function copySavedPlanSummary(planId) {
   const ptsText = plan.results.pointsReady
     ? t('copy.ptsValue', { pts: fmtNum(plan.results.totalPoints) })
     : t('copy.ptsUnset');
+  const summaryHead = metaParts.length > 0
+    ? t('copy.summaryTitle', { meta: metaParts.join(' • ') })
+    : t('copy.summaryTitleNoMeta');
 
   const lines = [
-    `${getPlanDisplayTitle(plan)} — ${t('copy.summaryTitle', { meta: metaParts.join(' • ') })}`,
+    `${getPlanDisplayTitle(plan)} — ${summaryHead}`,
     t('copy.lineOp', { op: opText, unit: getUnitLabelById(plan.troopClass) }),
     t('copy.lineEvent', { event: getEventLabelById(plan.troopEventPreset), mode: getCalcModeLabel(plan.calcMode) }),
     t('copy.lineCount', { troops: fmtNum(plan.results.troops), batches: plan.results.batchesRounded, size: fmtNum(plan.results.effectiveBatchSize) }),
