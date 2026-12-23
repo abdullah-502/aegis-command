@@ -572,6 +572,72 @@ details.timing-tip summary::-webkit-details-marker {
   border-color: #FF6B1A !important;
 }
 
+/* Language Switcher (Compact AR | EN in Header) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  gap: 2px;
+  flex-shrink: 0;
+}
+.lang-switch-btn {
+  padding: 4px 9px;
+  border-radius: 9999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94A3B8;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+  line-height: 1.2;
+}
+.lang-switch-btn:hover {
+  color: #FFFFFF;
+}
+.lang-switch-btn.is-active {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: #050608;
+  font-weight: 800;
+}
+
+/* LTR / English Directional Mirroring */
+html[dir="ltr"] .goal-card,
+html[dir="ltr"] .tactical-strip {
+  text-align: left;
+}
+html[dir="ltr"] .modal-close-btn {
+  left: auto;
+  right: 1.25rem;
+}
+html[dir="ltr"] #toast-stack {
+  right: auto;
+  left: 1.25rem;
+}
+html[dir="ltr"] .rtl-pr-8 {
+  padding-right: 0;
+  padding-left: 2rem;
+}
+html[dir="ltr"] .rtl-pl-8 {
+  padding-left: 0;
+  padding-right: 2rem;
+}
+html[dir="ltr"] .rtl-list {
+  padding-right: 0;
+  padding-left: 1.25rem;
+}
+html[dir="ltr"] .rtl-mr-auto {
+  margin-right: 0;
+  margin-left: auto;
+}
+html[dir="ltr"] .rtl-text-right {
+  text-align: left;
+}
+
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }

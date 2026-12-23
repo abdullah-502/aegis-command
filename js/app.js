@@ -1,9 +1,17 @@
 /* =====================================================================
-   TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (js/app.js)
-   100% Silent (Zero Web Audio) • Verified Troop Math • Saved Camp Shortcut
-   Auto Promote vs Fresh Comparison • Secret Private Voting (Zero Counters)
+   TactikOps — Last Beacon Survival Smart Troop Calculator (js/app.js)
+   Bilingual AR / EN (RTL / LTR) • 100% Silent (Zero Web Audio)
+   Verified Troop Math • Saved Camp Shortcut • Auto Promote vs Fresh
+   Hardened Secret Private Voting (10s AbortController + keepalive)
    ===================================================================== */
 'use strict';
+
+const {
+  getLang,
+  setLang,
+  t,
+  applyDocumentLanguage
+} = window.TACTIKOPS_I18N;
 
 const {
   PRIVATE_VOTE_ENDPOINT,
@@ -19,6 +27,13 @@ const {
   getFilteredAllianceDuelStages
 } = window.TACTIKOPS_DATA;
 
+function L(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string') return val;
+  const lang = getLang();
+  return val[lang] !== undefined ? val[lang] : (val.ar ?? val.en ?? '');
+}
+
 // ---------------------------------------------------------------------
 // 1. PERSISTED STATE (localStorage — strictly local on user's device)
 // ---------------------------------------------------------------------
@@ -29,7 +44,6 @@ const STORAGE_SERVER_ONBOARDING = 'tactikops_server_onboarding_v1';
 
 function createDefaultState() {
   return {
-    // Camp & Commander Profile
     campProfileSaved: false,
     termsAccepted: false,
     serverOnboardingDone: false,
@@ -39,7 +53,6 @@ function createDefaultState() {
     commanderUid: '',
     stateNum: '',
 
-    // Optional Temp Buffs (ALL OFF by default)
     tempBuffs: {
       speed10: false,
       speed20: false,
@@ -47,14 +60,12 @@ function createDefaultState() {
       cap200: false
     },
 
-    // Operation & Unit Selection
     troopMode: 'new',        // 'new' | 'promote'
     troopClass: 'shielder',  // 'shielder' | 'ranger' | 'rider'
     troopTier: 'T9',
     promoteFromTier: 'T8',
     promoteToTier: 'T9',
 
-    // Event Points (Verified Seasonal + Saved Custom/VS/KOTS)
     troopEventPreset: 'seasonal',
     customEventConfig: {
       vs: { troopPts: '', speedupPtsPerMin: '' },
@@ -62,7 +73,6 @@ function createDefaultState() {
       custom: { troopPts: '', speedupPtsPerMin: '' }
     },
 
-    // 3 Smart Calculation Modes
     calcMode: 'by_count', // 'by_count' | 'by_speedups' | 'by_target_points'
     targetTroopCount: 10000,
     speedDays: 7,
@@ -158,13 +168,14 @@ let state = loadPersistedState();
 let votedTools = loadVotes();
 
 const runtime = {
-  currentStep: 1, // 1 | 2 | 3 | 4 (Results)
+  currentStep: 1,
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   emberRafId: null,
   utcTimerId: null,
   lastUtcDay: null,
   lastCalcSnapshot: null,
   modalTempBuffs: null,
+  onboardingIsEdit: false,
   pendingVotes: new Set(),
   submittingSuggestion: false
 };
@@ -188,7 +199,44 @@ function getEffectiveGen() {
 }
 
 // ---------------------------------------------------------------------
-// 2. FORMATTING & ESCAPING HELPERS
+// 1B. DYNAMIC BILINGUAL SWITCHER (AR / EN)
+// ---------------------------------------------------------------------
+function switchLanguage(lang) {
+  setLang(lang);
+  rerenderAllDynamicViews();
+}
+
+function rerenderAllDynamicViews() {
+  renderStepper();
+  renderServerTacticalStrip();
+  renderUpcomingTools();
+  renderAllianceDuelReminder();
+
+  if (runtime.currentStep === 1) renderStep1Cards();
+  if (runtime.currentStep === 2) renderStep2All();
+  if (runtime.currentStep === 3) renderStep3All();
+  if (runtime.currentStep === 4) renderResultsScreen();
+
+  const obModal = document.getElementById('modal-onboarding');
+  if (obModal && !obModal.classList.contains('hidden')) {
+    const rawVal = document.getElementById('ob-stateNum')?.value ?? state.stateNum ?? '';
+    renderOnboardingAutoPreview(rawVal);
+    const skipBtn = document.getElementById('btn-ob-skip');
+    if (skipBtn) {
+      skipBtn.textContent = runtime.onboardingIsEdit ? t('modals.obCloseNoEdit') : t('modals.obSkip');
+    }
+  }
+
+  const campModal = document.getElementById('modal-camp');
+  if (campModal && !campModal.classList.contains('hidden')) {
+    const rawVal = document.getElementById('m-stateNum')?.value ?? state.stateNum ?? '';
+    renderModalServerAutoPreview(rawVal);
+    renderModalTempBuffs();
+  }
+}
+
+// ---------------------------------------------------------------------
+// 2. FORMATTING & ESCAPING HELPERS (STANDARD ENGLISH DIGITS ALWAYS)
 // ---------------------------------------------------------------------
 function escapeHtml(str) {
   return String(str ?? '')
@@ -209,11 +257,14 @@ function formatDurationAr(totalSeconds) {
   const mins = Math.floor((s % 3600) / 60);
   const secs = s % 60;
   const parts = [];
-  if (days > 0) parts.push(`${days} يوم`);
-  if (hours > 0) parts.push(`${hours} س`);
-  if (mins > 0) parts.push(`${mins} د`);
-  if (parts.length === 0) parts.push(secs > 0 ? `${secs} ث` : '0 د');
-  return parts.join(' و ');
+  const isEn = getLang() === 'en';
+  if (days > 0) parts.push(isEn ? `${days}${t('duration.day')}` : `${days} ${t('duration.day')}`);
+  if (hours > 0) parts.push(isEn ? `${hours}${t('duration.hour')}` : `${hours} ${t('duration.hour')}`);
+  if (mins > 0) parts.push(isEn ? `${mins}${t('duration.min')}` : `${mins} ${t('duration.min')}`);
+  if (parts.length === 0) {
+    parts.push(secs > 0 ? (isEn ? `${secs}${t('duration.sec')}` : `${secs} ${t('duration.sec')}`) : t('duration.zero'));
+  }
+  return parts.join(t('duration.join'));
 }
 
 function formatDurationCompact(totalSeconds) {
@@ -221,9 +272,12 @@ function formatDurationCompact(totalSeconds) {
   const days = Math.floor(s / 86400);
   const hours = Math.floor((s % 86400) / 3600);
   const mins = Math.floor((s % 3600) / 60);
-  if (days > 0) return `${days}ي ${hours}س ${mins}د`;
-  if (hours > 0) return `${hours}س ${mins}د`;
-  return `${mins}د`;
+  const d = t('duration.cDay');
+  const h = t('duration.cHour');
+  const m = t('duration.cMin');
+  if (days > 0) return `${days}${d} ${hours}${h} ${mins}${m}`;
+  if (hours > 0) return `${hours}${h} ${mins}${m}`;
+  return `${mins}${m}`;
 }
 
 // ---------------------------------------------------------------------
@@ -319,7 +373,7 @@ function getCampCalibration() {
   if (state.tempBuffs.speed20) speedBuffPct += 20;
   if (state.tempBuffs.speed50) speedBuffPct += 50;
 
-  const capMultiplier = state.tempBuffs.cap200 ? 3 : 1; // +200% capacity => 3x batch size
+  const capMultiplier = state.tempBuffs.cap200 ? 3 : 1;
   const effectiveSecPerTroop = baseSecPerTroop / (1 + speedBuffPct / 100);
   const effectiveBatchSize = baseBatchSize * capMultiplier;
   const effectiveBatchSec = effectiveBatchSize * effectiveSecPerTroop;
@@ -367,7 +421,6 @@ function getEventPointsInfo() {
     };
   }
 
-  // VS / King of the Seas / Custom: zero guessed numbers
   const cfg = state.customEventConfig[presetId] || { troopPts: '', speedupPtsPerMin: '' };
   const rawTroop = String(cfg.troopPts ?? '').trim();
   const rawSpd = String(cfg.speedupPtsPerMin ?? '').trim();
@@ -439,7 +492,6 @@ function computeCalculation() {
     }
   }
 
-  // Automatic Promotion vs Fresh Comparison (Promote Mode only)
   let comparison = null;
   if (state.troopMode === 'promote') {
     const compareSec = totalSec > 0 ? totalSec : cal.effectiveBatchSec;
@@ -522,7 +574,7 @@ function goToStep(stepNum, scrollToWizard = false) {
 
 function jumpToStep(stepNum) {
   if (stepNum === 4 && !hasSavedCampReady()) {
-    showToast('احفظ بيانات معسكرك والموافقة في الخطوة 3 أولاً لعرض النتيجة.', 'info');
+    showToast(t('toasts.needStep3'), 'info');
     goToStep(3);
     return;
   }
@@ -565,6 +617,9 @@ function updateHeaderCampIndicator() {
 function renderStep1Cards() {
   const grid = document.getElementById('step1-cards-grid');
   if (!grid) return;
+  const ctaText = t('step1.cta');
+  const arrow = t('step1.arrow');
+
   grid.innerHTML = CALC_MODES.map(m => {
     const selected = state.calcMode === m.id;
     return `
@@ -572,14 +627,14 @@ function renderStep1Cards() {
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="mono-num text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-accent-soft border border-accent/35 text-accent-2">${m.num}</span>
-            <span class="text-sm font-bold text-slate-400">${m.tag}</span>
+            <span class="text-sm font-bold text-slate-400">${escapeHtml(L(m.tag))}</span>
           </div>
-          <h3 class="font-display text-lg font-extrabold text-white leading-snug">${m.title}</h3>
-          <p class="text-sm text-slate-300 leading-relaxed">${m.desc}</p>
+          <h3 class="font-display text-lg font-extrabold text-white leading-snug">${escapeHtml(L(m.title))}</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(L(m.desc))}</p>
         </div>
         <div class="pt-2 border-t border-white/[0.07] flex items-center justify-between text-sm font-bold text-accent-2">
-          <span>ابدأ بهذه الحسبة</span>
-          <span aria-hidden="true">←</span>
+          <span>${escapeHtml(ctaText)}</span>
+          <span aria-hidden="true">${arrow}</span>
         </div>
       </button>
     `;
@@ -598,7 +653,7 @@ function selectStep1Goal(modeId) {
 function renderStep2All() {
   const modeObj = CALC_MODES.find(m => m.id === state.calcMode) || CALC_MODES[0];
   const caption = document.getElementById('step2-mode-caption');
-  if (caption) caption.textContent = `الهدف المختار: ${modeObj.title}`;
+  if (caption) caption.textContent = t('step2.modeCaption', { title: L(modeObj.title) });
 
   renderOperationSwitcher();
   renderTierSelector();
@@ -617,23 +672,23 @@ function renderStep2NavBar() {
     nav.innerHTML = `
       <div class="flex items-center gap-2">
         <button type="button" onclick="goToStep(1)" class="btn-ghost py-3 px-4 rounded-2xl text-sm font-bold">
-          → رجوع
+          ${escapeHtml(t('step2.back'))}
         </button>
         <button type="button" onclick="goToStep(3)" class="btn-ghost py-3 px-4 rounded-2xl text-sm font-bold">
-          تعديل المعسكر
+          ${escapeHtml(t('step2.editCamp'))}
         </button>
       </div>
       <button type="button" id="btn-fast-calc" onclick="goToStep(4, true)" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
-        <span>احسب مباشرة بملف معسكري المحفوظ ⚡</span>
+        <span>${escapeHtml(t('step2.fastCalc'))}</span>
       </button>
     `;
   } else {
     nav.innerHTML = `
       <button type="button" onclick="goToStep(1)" class="btn-ghost py-3 px-5 rounded-2xl text-sm font-bold">
-        → رجوع
+        ${escapeHtml(t('step2.back'))}
       </button>
       <button type="button" id="btn-to-step3" onclick="goToStep(3, true)" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
-        <span>التالي: إعداد معسكرك ←</span>
+        <span>${escapeHtml(t('step2.nextCamp'))}</span>
       </button>
     `;
   }
@@ -766,31 +821,35 @@ function renderOperationSwitcher() {
 function renderUnitClasses() {
   const box = document.getElementById('unit-class-grid');
   if (!box) return;
-  box.innerHTML = TROOP_CLASSES.map(c => `
-    <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card text-center ${state.troopClass === c.id ? 'is-selected' : ''}">
-      <div class="unit-img-wrap">
-        <img src="${c.img}" alt="${escapeHtml(c.label)}" loading="lazy" />
-      </div>
-      <div class="py-2.5 px-1.5">
-        <strong class="text-sm sm:text-base text-white block leading-tight">${c.label}</strong>
-      </div>
-    </button>
-  `).join('');
+  box.innerHTML = TROOP_CLASSES.map(c => {
+    const label = L(c.label);
+    return `
+      <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card text-center ${state.troopClass === c.id ? 'is-selected' : ''}">
+        <div class="unit-img-wrap">
+          <img src="${c.img}" alt="${escapeHtml(label)}" loading="lazy" />
+        </div>
+        <div class="py-2.5 px-1.5">
+          <strong class="text-sm sm:text-base text-white block leading-tight">${escapeHtml(label)}</strong>
+        </div>
+      </button>
+    `;
+  }).join('');
 }
 
 function renderTierSelector() {
   const box = document.getElementById('tier-selector-container');
   if (!box) return;
+  const arrow = getLang() === 'en' ? '→' : '←';
 
   if (state.troopMode === 'new') {
     box.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="text-sm font-bold text-slate-200">مستوى الجندي (T1 – T10)</span>
-        <span class="mono-num text-sm font-bold text-accent-2">المختار: ${state.troopTier}</span>
+        <span class="text-sm font-bold text-slate-200">${escapeHtml(t('step2.tierLabel'))}</span>
+        <span class="mono-num text-sm font-bold text-accent-2">${escapeHtml(t('step2.tierSelected', { tier: state.troopTier }))}</span>
       </div>
       <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
-        ${TROOP_TIERS.map(t => `
-          <button type="button" onclick="setTroopTier('${t}')" class="tier-btn mono-num ${state.troopTier === t ? 'is-active' : ''}">${t}</button>
+        ${TROOP_TIERS.map(tier => `
+          <button type="button" onclick="setTroopTier('${tier}')" class="tier-btn mono-num ${state.troopTier === tier ? 'is-active' : ''}">${tier}</button>
         `).join('')}
       </div>
     `;
@@ -799,26 +858,26 @@ function renderTierSelector() {
     box.innerHTML = `
       <div class="p-4 rounded-2xl bg-accent-soft/60 border border-accent/35 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-extrabold text-white">مسار الترقية</span>
-          <span class="mono-num text-sm px-3 py-0.5 rounded-full bg-black/50 border border-accent/40 text-accent-2 font-bold">${state.promoteFromTier} ← ${state.promoteToTier}</span>
+          <span class="text-sm font-extrabold text-white">${escapeHtml(t('step2.promoPath'))}</span>
+          <span class="mono-num text-sm px-3 py-0.5 rounded-full bg-black/50 border border-accent/40 text-accent-2 font-bold">${state.promoteFromTier} ${arrow} ${state.promoteToTier}</span>
         </div>
 
         <div class="space-y-1.5">
-          <span class="text-sm font-bold text-slate-200 block">من المستوى الحالي:</span>
+          <span class="text-sm font-bold text-slate-200 block">${escapeHtml(t('step2.promoFrom'))}</span>
           <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
-            ${TROOP_TIERS.slice(0, 9).map(t => `
-              <button type="button" onclick="setPromoteFrom('${t}')" class="tier-btn mono-num ${state.promoteFromTier === t ? 'is-active' : ''}">${t}</button>
+            ${TROOP_TIERS.slice(0, 9).map(tier => `
+              <button type="button" onclick="setPromoteFrom('${tier}')" class="tier-btn mono-num ${state.promoteFromTier === tier ? 'is-active' : ''}">${tier}</button>
             `).join('')}
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <span class="text-sm font-bold text-slate-200 block">إلى المستوى الهدف:</span>
+          <span class="text-sm font-bold text-slate-200 block">${escapeHtml(t('step2.promoTo'))}</span>
           <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
-            ${TROOP_TIERS.slice(1).map(t => {
-              const disabled = getTierIndex(t) <= fromIdx;
+            ${TROOP_TIERS.slice(1).map(tier => {
+              const disabled = getTierIndex(tier) <= fromIdx;
               return `
-                <button type="button" ${disabled ? 'disabled' : ''} onclick="setPromoteTo('${t}')" class="tier-btn mono-num ${state.promoteToTier === t ? 'is-active' : ''}">${t}</button>
+                <button type="button" ${disabled ? 'disabled' : ''} onclick="setPromoteTo('${tier}')" class="tier-btn mono-num ${state.promoteToTier === tier ? 'is-active' : ''}">${tier}</button>
               `;
             }).join('')}
           </div>
@@ -834,9 +893,9 @@ function renderEventPresets() {
   box.innerHTML = TROOP_EVENT_PRESETS.map(p => {
     const active = state.troopEventPreset === p.id;
     return `
-      <button type="button" onclick="setTroopEventPreset('${p.id}')" class="p-3 rounded-xl border text-right transition-all ${active ? 'pill-amber-active' : 'bg-white/[0.03] border-white/10 text-slate-200 hover:border-accent/50'}">
-        <strong class="text-sm block leading-snug">${p.title}</strong>
-        <span class="text-sm block mt-0.5 ${active ? 'text-[#050608]/85 font-bold' : (p.verified ? 'text-emerald-300' : 'text-slate-400')}">${p.badge}</span>
+      <button type="button" onclick="setTroopEventPreset('${p.id}')" class="p-3 rounded-xl border text-right rtl-text-right transition-all ${active ? 'pill-amber-active' : 'bg-white/[0.03] border-white/10 text-slate-200 hover:border-accent/50'}">
+        <strong class="text-sm block leading-snug">${escapeHtml(L(p.title))}</strong>
+        <span class="text-sm block mt-0.5 ${active ? 'text-[#050608]/85 font-bold' : (p.verified ? 'text-emerald-300' : 'text-slate-400')}">${escapeHtml(L(p.badge))}</span>
       </button>
     `;
   }).join('');
@@ -849,8 +908,14 @@ function renderEventPointsPanel() {
 
   if (ev.preset.verified) {
     const activeDetail = state.troopMode === 'promote'
-      ? `فارق الترقية (${state.promoteFromTier} ← ${state.promoteToTier}): <strong class="mono-num text-white">${ev.toPts} − ${ev.fromPts} = ${ev.troopPts} نقطة/جندي</strong>`
-      : `نقاط ${state.troopTier}: <strong class="mono-num text-white">${ev.troopPts} نقطة/جندي</strong>`;
+      ? t('step2.promoDiffDetail', {
+          from: state.promoteFromTier,
+          to: state.promoteToTier,
+          toPts: ev.toPts,
+          fromPts: ev.fromPts,
+          pts: ev.troopPts
+        })
+      : t('step2.newPtsDetail', { tier: state.troopTier, pts: ev.troopPts });
 
     box.innerHTML = `
       <div class="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 space-y-1.5">
@@ -863,22 +928,22 @@ function renderEventPointsPanel() {
   } else {
     const cfg = state.customEventConfig[ev.preset.id] || { troopPts: '', speedupPtsPerMin: '' };
     const troopLabel = state.troopMode === 'promote'
-      ? `نقاط الترقية الصافية للجندي (${state.promoteFromTier} ← ${state.promoteToTier})`
-      : `نقاط الجندي الواحد (${state.troopTier})`;
+      ? t('step2.customPromoLabel', { from: state.promoteFromTier, to: state.promoteToTier })
+      : t('step2.customNewLabel', { tier: state.troopTier });
 
     box.innerHTML = `
       <div class="p-3.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/35 space-y-3">
         <p class="text-sm text-amber-200">
-          لا نضع أرقاماً تخمينية لـ <strong>${ev.preset.title}</strong> — أدخل القيم من شاشة الفعالية في سيرفرك وستُحفظ تلقائياً.
+          ${t('step2.customEventWarn', { title: escapeHtml(L(ev.preset.title)) })}
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="inp-custom-troopPts" class="text-sm font-bold text-slate-200 block mb-1">${troopLabel}</label>
-            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="مثلاً: 118" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+            <label for="inp-custom-troopPts" class="text-sm font-bold text-slate-200 block mb-1">${escapeHtml(troopLabel)}</label>
+            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customTroopPh'))}" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
           </div>
           <div>
-            <label for="inp-custom-speedupPts" class="text-sm font-bold text-slate-200 block mb-1">نقاط دقيقة التسريع (اختياري)</label>
-            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="0 (لأيام تسريع التدريب)" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+            <label for="inp-custom-speedupPts" class="text-sm font-bold text-slate-200 block mb-1">${escapeHtml(t('step2.customSpeedLabel'))}</label>
+            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customSpeedPh'))}" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
           </div>
         </div>
       </div>
@@ -891,57 +956,58 @@ function renderCalcModeInputs() {
   if (!box) return;
 
   if (state.calcMode === 'by_count') {
+    const q = state.troopMode === 'promote' ? t('step2.askTroopsPromote') : t('step2.askTroopsNew');
     box.innerHTML = `
       <div class="space-y-3">
-        <label for="inp-targetTroopCount" class="text-sm sm:text-base font-bold text-white block">كم جندياً تريد ${state.troopMode === 'promote' ? 'ترقيته' : 'تدريبه'}؟</label>
+        <label for="inp-targetTroopCount" class="text-sm sm:text-base font-bold text-white block">${escapeHtml(q)}</label>
         <input id="inp-targetTroopCount" type="number" inputmode="numeric" min="0" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="tactik-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="addTroopCount(1000)" class="quick-chip mono-num">+1K</button>
           <button type="button" onclick="addTroopCount(5000)" class="quick-chip mono-num">+5K</button>
           <button type="button" onclick="addTroopCount(10000)" class="quick-chip mono-num">+10K</button>
           <button type="button" onclick="addTroopCount(50000)" class="quick-chip mono-num">+50K</button>
-          <button type="button" onclick="clearTroopCount()" class="quick-chip quick-chip-clear mr-auto">مسح</button>
+          <button type="button" onclick="clearTroopCount()" class="quick-chip quick-chip-clear mr-auto rtl-mr-auto">${escapeHtml(t('step2.clear'))}</button>
         </div>
       </div>
     `;
   } else if (state.calcMode === 'by_speedups') {
     box.innerHTML = `
       <div class="space-y-3">
-        <span class="text-sm sm:text-base font-bold text-white block">كم رصيد التسريعات المتاح لديك؟</span>
+        <span class="text-sm sm:text-base font-bold text-white block">${escapeHtml(t('step2.askSpeedups'))}</span>
         <div class="grid grid-cols-3 gap-2.5">
           <div>
-            <label for="inp-speedDays" class="text-sm text-slate-300 block mb-1">أيام</label>
+            <label for="inp-speedDays" class="text-sm text-slate-300 block mb-1">${escapeHtml(t('step2.days'))}</label>
             <input id="inp-speedDays" type="number" inputmode="numeric" min="0" max="999" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
           </div>
           <div>
-            <label for="inp-speedHours" class="text-sm text-slate-300 block mb-1">ساعات</label>
+            <label for="inp-speedHours" class="text-sm text-slate-300 block mb-1">${escapeHtml(t('step2.hours'))}</label>
             <input id="inp-speedHours" type="number" inputmode="numeric" min="0" max="23" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
           </div>
           <div>
-            <label for="inp-speedMins" class="text-sm text-slate-300 block mb-1">دقائق</label>
+            <label for="inp-speedMins" class="text-sm text-slate-300 block mb-1">${escapeHtml(t('step2.mins'))}</label>
             <input id="inp-speedMins" type="number" inputmode="numeric" min="0" max="59" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="setSpeedupPreset(1)" class="quick-chip">1 يوم</button>
-          <button type="button" onclick="setSpeedupPreset(3)" class="quick-chip">3 أيام</button>
-          <button type="button" onclick="setSpeedupPreset(7)" class="quick-chip">7 أيام</button>
-          <button type="button" onclick="setSpeedupPreset(14)" class="quick-chip">14 يوم</button>
-          <button type="button" onclick="setSpeedupPreset(0)" class="quick-chip quick-chip-clear mr-auto">مسح</button>
+          <button type="button" onclick="setSpeedupPreset(1)" class="quick-chip">${escapeHtml(t('step2.day1'))}</button>
+          <button type="button" onclick="setSpeedupPreset(3)" class="quick-chip">${escapeHtml(t('step2.day3'))}</button>
+          <button type="button" onclick="setSpeedupPreset(7)" class="quick-chip">${escapeHtml(t('step2.day7'))}</button>
+          <button type="button" onclick="setSpeedupPreset(14)" class="quick-chip">${escapeHtml(t('step2.day14'))}</button>
+          <button type="button" onclick="setSpeedupPreset(0)" class="quick-chip quick-chip-clear mr-auto rtl-mr-auto">${escapeHtml(t('step2.clear'))}</button>
         </div>
       </div>
     `;
   } else {
     box.innerHTML = `
       <div class="space-y-3">
-        <label for="inp-targetPoints" class="text-sm sm:text-base font-bold text-white block">ما هو هدف نقاط الصندوق المطلوب؟</label>
+        <label for="inp-targetPoints" class="text-sm sm:text-base font-bold text-white block">${escapeHtml(t('step2.askPoints'))}</label>
         <input id="inp-targetPoints" type="number" inputmode="numeric" min="0" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="tactik-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="addTargetPoints(50000)" class="quick-chip mono-num">+50K</button>
           <button type="button" onclick="addTargetPoints(100000)" class="quick-chip mono-num">+100K</button>
           <button type="button" onclick="addTargetPoints(250000)" class="quick-chip mono-num">+250K</button>
           <button type="button" onclick="addTargetPoints(500000)" class="quick-chip mono-num">+500K</button>
-          <button type="button" onclick="clearTargetPoints()" class="quick-chip quick-chip-clear mr-auto">مسح</button>
+          <button type="button" onclick="clearTargetPoints()" class="quick-chip quick-chip-clear mr-auto rtl-mr-auto">${escapeHtml(t('step2.clear'))}</button>
         </div>
       </div>
     `;
@@ -1005,8 +1071,8 @@ function renderStep3AutoGenBadge() {
   if (!badge) return;
   const prof = getCurrentServerProfile();
   badge.textContent = prof.hasServer
-    ? `${prof.gen} • ~${prof.ageDays} يوم`
-    : `${prof.gen} • افتراضي`;
+    ? t('step3.genAutoDays', { gen: prof.gen, days: prof.ageDays })
+    : t('step3.genAutoDefault', { gen: prof.gen });
 }
 
 function toggleTempBuff(key) {
@@ -1016,28 +1082,32 @@ function toggleTempBuff(key) {
   updateCalibrationReadout();
 }
 
+function getTempBuffItems() {
+  return [
+    { key: 'speed10', label: t('buffs.speed10') },
+    { key: 'speed20', label: t('buffs.speed20') },
+    { key: 'speed50', label: t('buffs.speed50') },
+    { key: 'cap200', label: t('buffs.cap200') }
+  ];
+}
+
 function renderTempBuffs() {
   const box = document.getElementById('temp-buffs-bar');
   const badge = document.getElementById('active-buffs-badge');
   if (!box) return;
-  const items = [
-    { key: 'speed10', label: 'سرعة +10%' },
-    { key: 'speed20', label: 'سرعة +20%' },
-    { key: 'speed50', label: 'سرعة +50%' },
-    { key: 'cap200', label: 'سعة +200%' }
-  ];
+  const items = getTempBuffItems();
   box.innerHTML = items.map(it => `
     <button type="button" onclick="toggleTempBuff('${it.key}')" class="buff-pill ${state.tempBuffs[it.key] ? 'is-on' : ''}">
-      ${state.tempBuffs[it.key] ? '✓ ' : ''}${it.label}
+      ${state.tempBuffs[it.key] ? '✓ ' : ''}${escapeHtml(it.label)}
     </button>
   `).join('');
 
   if (badge) {
     const cal = getCampCalibration();
     const parts = [];
-    if (cal.speedBuffPct > 0) parts.push(`سرعة +${cal.speedBuffPct}%`);
-    if (cal.capMultiplier > 1) parts.push('سعة +200%');
-    badge.textContent = parts.length ? `مفعّل: ${parts.join(' • ')}` : 'بدون بوفات مؤقتة';
+    if (cal.speedBuffPct > 0) parts.push(t('buffs.speedSum', { pct: cal.speedBuffPct }));
+    if (cal.capMultiplier > 1) parts.push(t('buffs.capSum'));
+    badge.textContent = parts.length ? t('step3.activeBuffs', { list: parts.join(' • ') }) : t('step3.noBuffs');
     badge.className = parts.length ? 'text-sm font-bold text-accent-2' : 'text-sm text-slate-400';
   }
 }
@@ -1047,10 +1117,13 @@ function updateCalibrationReadout() {
   const pill = document.getElementById('calibrated-speed-pill');
   const sum = document.getElementById('calibrated-batch-summary');
   if (pill) {
-    pill.textContent = `السرعة: ${cal.effectiveSecPerTroop.toFixed(1)} ث/جندي`;
+    pill.textContent = t('step3.speedPill', { sec: cal.effectiveSecPerTroop.toFixed(1) });
   }
   if (sum) {
-    sum.textContent = `الدفعة الفعلية: ${fmtNum(cal.effectiveBatchSize)} جندي خلال ${formatDurationCompact(cal.effectiveBatchSec)}`;
+    sum.textContent = t('step3.batchSummary', {
+      size: fmtNum(cal.effectiveBatchSize),
+      dur: formatDurationCompact(cal.effectiveBatchSec)
+    });
   }
 }
 
@@ -1068,7 +1141,7 @@ function completeStep3AndCalculate() {
       void box.offsetWidth;
       box.classList.add('consent-attention');
     }
-    showToast('فضلاً فعّل مربع الموافقة على الشروط والخصوصية لحفظ معسكرك والمتابعة.', 'info');
+    showToast(t('toasts.needConsent'), 'info');
     return;
   }
 
@@ -1078,7 +1151,7 @@ function completeStep3AndCalculate() {
   state.campProfileSaved = true;
   autoSave();
   updateHeaderCampIndicator();
-  showToast('تم حفظ ملف معسكرك على جهازك بنجاح!', 'success');
+  showToast(t('toasts.campSaved'), 'success');
   goToStep(4, true);
 }
 
@@ -1093,12 +1166,13 @@ function renderResultsScreen() {
   if (!resBox) return;
 
   const unitObj = TROOP_CLASSES.find(u => u.id === state.troopClass) || TROOP_CLASSES[0];
+  const eventTitle = L(r.ev.preset.title);
   const opLabel = state.troopMode === 'promote'
-    ? `ترقية ${state.promoteFromTier} ← ${state.promoteToTier}`
-    : `تدريب ${state.troopTier} جديد`;
+    ? t('step4.opPromote', { from: state.promoteFromTier, to: state.promoteToTier })
+    : t('step4.opNew', { tier: state.troopTier });
 
   if (ctxLine) {
-    ctxLine.textContent = `${opLabel} • ${unitObj.label} • ${r.ev.preset.title}`;
+    ctxLine.textContent = `${opLabel} • ${L(unitObj.label)} • ${eventTitle}`;
   }
 
   const batchesRounded = Math.ceil(r.batches);
@@ -1106,59 +1180,59 @@ function renderResultsScreen() {
 
   const missingPtsBanner = !r.pointsReady
     ? `<div class="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-sm text-amber-200">
-         أدخل <strong>نقاط الجندي</strong> في خانة «${r.ev.preset.title}» بالخطوة 2 لحساب النقاط بدقة 100% بدون تخمين.
+         ${t('step4.missingPts', { title: escapeHtml(eventTitle) })}
        </div>`
     : '';
 
   const ptsBreakdown = (r.pointsReady && r.ev.speedupPtsPerMin > 0)
-    ? `<p class="text-sm text-slate-300 mt-1.5">نقاط الجنود: <span class="mono-num text-white">${fmtNum(r.troopPointsTotal)}</span> + تسريعات: <span class="mono-num text-accent-2">${fmtNum(r.speedupPointsTotal)}</span></p>`
+    ? `<p class="text-sm text-slate-300 mt-1.5">${t('step4.ptsBreakdown', { troopPts: fmtNum(r.troopPointsTotal), speedPts: fmtNum(r.speedupPointsTotal) })}</p>`
     : '';
 
-  let primaryTitle = 'إجمالي النقاط المتوقعة';
-  let primaryValue = r.pointsReady ? `${fmtNum(r.totalPoints)} نقطة` : '—';
-  let primarySub = `${fmtNum(r.troops)} جندي • ${r.ev.preset.title}`;
+  let primaryTitle = t('step4.priPointsTitle');
+  let primaryValue = r.pointsReady ? t('step4.priPointsVal', { pts: fmtNum(r.totalPoints) }) : '—';
+  let primarySub = t('step4.priPointsSub', { troops: fmtNum(r.troops), event: eventTitle });
 
   if (r.mode === 'by_speedups') {
-    primaryTitle = state.troopMode === 'promote' ? 'الجنود الذين ستتم ترقيتهم' : 'الجنود الناتجون بالضبط';
-    primaryValue = `${fmtNum(r.troops)} جندي`;
+    primaryTitle = state.troopMode === 'promote' ? t('step4.priSpeedTitlePromote') : t('step4.priSpeedTitleNew');
+    primaryValue = t('step4.priTroopsVal', { troops: fmtNum(r.troops) });
     primarySub = r.pointsReady
-      ? `إجمالي النقاط: ${fmtNum(r.totalPoints)} نقطة`
-      : 'أدخل نقاط الفعالية في الخطوة 2 لحساب النقاط';
+      ? t('step4.priSpeedSubPts', { pts: fmtNum(r.totalPoints) })
+      : t('step4.priSpeedSubNeed');
   } else if (r.mode === 'by_target_points') {
-    primaryTitle = 'أقل عدد جنود مطلوب للهدف';
-    primaryValue = r.pointsReady ? `${fmtNum(r.troops)} جندي` : '—';
+    primaryTitle = t('step4.priGoalTitle');
+    primaryValue = r.pointsReady ? t('step4.priTroopsVal', { troops: fmtNum(r.troops) }) : '—';
     primarySub = r.pointsReady
-      ? `يحقق ${fmtNum(r.totalPoints)} نقطة بدون هدر دقيقة واحدة`
-      : 'أدخل نقاط الفعالية في الخطوة 2 لحساب أقل عدد مطلوب';
+      ? t('step4.priGoalSubOk', { pts: fmtNum(r.totalPoints) })
+      : t('step4.priGoalSubNeed');
   }
 
   resBox.innerHTML = `
     ${missingPtsBanner}
     <div class="kpi-tile kpi-tile-accent">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm font-bold text-accent-2">${primaryTitle}</span>
-        <span class="mono-num text-sm px-2.5 py-0.5 rounded-lg bg-black/45 text-slate-200">${opLabel}</span>
+        <span class="text-sm font-bold text-accent-2">${escapeHtml(primaryTitle)}</span>
+        <span class="mono-num text-sm px-2.5 py-0.5 rounded-lg bg-black/45 text-slate-200">${escapeHtml(opLabel)}</span>
       </div>
-      <p class="mono-num text-3xl sm:text-4xl font-extrabold text-white mt-2 tracking-tight">${primaryValue}</p>
-      <p class="text-sm text-slate-200 mt-1">${primarySub}</p>
+      <p class="mono-num text-3xl sm:text-4xl font-extrabold text-white mt-2 tracking-tight">${escapeHtml(primaryValue)}</p>
+      <p class="text-sm text-slate-200 mt-1">${escapeHtml(primarySub)}</p>
       ${ptsBreakdown}
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       <div class="kpi-tile">
-        <span class="text-sm text-slate-400 block">${r.mode === 'by_speedups' ? 'النقاط المحصودة' : 'الوقت / التسريعات المطلوبة'}</span>
+        <span class="text-sm text-slate-400 block">${escapeHtml(r.mode === 'by_speedups' ? t('step4.secPointsTitle') : t('step4.secTimeTitle'))}</span>
         <strong class="mono-num text-xl font-extrabold text-white mt-1 block">
-          ${r.mode === 'by_speedups' ? (r.pointsReady ? `${fmtNum(r.totalPoints)} نقطة` : '—') : formatDurationAr(r.totalSec)}
+          ${escapeHtml(r.mode === 'by_speedups' ? (r.pointsReady ? t('step4.priPointsVal', { pts: fmtNum(r.totalPoints) }) : '—') : formatDurationAr(r.totalSec))}
         </strong>
         <span class="text-sm text-slate-400 mono-num block mt-1">
-          ${r.mode === 'by_speedups' ? `متبقي غير مستخدم: ${formatDurationCompact(r.unusedSec)}` : `${fmtNum(Math.ceil(r.totalSec / 60))} دقيقة تسريع`}
+          ${escapeHtml(r.mode === 'by_speedups' ? t('step4.secUnused', { dur: formatDurationCompact(r.unusedSec) }) : t('step4.secMins', { mins: fmtNum(Math.ceil(r.totalSec / 60)) }))}
         </span>
       </div>
 
       <div class="kpi-tile">
-        <span class="text-sm text-slate-400 block">عدد الدفعات</span>
-        <strong class="mono-num text-xl font-extrabold text-white mt-1 block">${fmtNum(batchesRounded)} دفعة</strong>
-        <span class="text-sm text-slate-400 mono-num block mt-1">دقيق: ${batchesExact} × ${fmtNum(r.cal.effectiveBatchSize)} جندي</span>
+        <span class="text-sm text-slate-400 block">${escapeHtml(t('step4.secBatchesTitle'))}</span>
+        <strong class="mono-num text-xl font-extrabold text-white mt-1 block">${escapeHtml(t('step4.secBatchesVal', { count: fmtNum(batchesRounded) }))}</strong>
+        <span class="text-sm text-slate-400 mono-num block mt-1">${escapeHtml(t('step4.secBatchesSub', { exact: batchesExact, size: fmtNum(r.cal.effectiveBatchSize) }))}</span>
       </div>
     </div>
 
@@ -1166,53 +1240,50 @@ function renderResultsScreen() {
     <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.1] flex items-start gap-3">
       <div class="w-10 h-10 rounded-xl bg-accent-soft border border-accent/35 flex items-center justify-center shrink-0 text-accent-2 font-bold text-base" aria-hidden="true">⏱</div>
       <div class="text-sm leading-relaxed text-slate-200">
-        <strong class="text-white block">توقيت البدء المسبق للدفعة الواحدة:</strong>
-        ابدأ دفعة واحدة (<span class="mono-num text-accent-2 font-bold">${fmtNum(r.cal.effectiveBatchSize)}</span> جندي) قبل دخول يوم الفعالية بـ
-        <strong class="mono-num text-white">${formatDurationAr(r.cal.effectiveBatchSec)}</strong>
-        لتنتهي جاهزة للاستلام فور التصفير بدون صرف أي تسريع عليها.
+        <strong class="text-white block">${escapeHtml(t('step4.preStartTitle'))}</strong>
+        ${t('step4.preStartBody', { size: fmtNum(r.cal.effectiveBatchSize), dur: formatDurationAr(r.cal.effectiveBatchSec) })}
       </div>
     </div>
   `;
 
-  // Automatic Promotion vs Fresh Training Comparison
   if (cmpBox) {
     if (r.comparison) {
       const c = r.comparison;
       const pctText = c.pointsReady ? `${c.pctDiff >= 0 ? '+' : ''}${c.pctDiff.toFixed(0)}%` : '—';
       const verdict = !c.pointsReady
-        ? `أدخل نقاط الفعالية لمقارنة النقاط/ساعة؛ التدريب الجديد يضيف +${fmtNum(c.freshTroops)} جندي جديد لجيشك.`
+        ? t('step4.cmpVerdictNoPts', { fresh: fmtNum(c.freshTroops) })
         : c.pctDiff >= 0
-          ? `ترقية ${state.promoteFromTier} ← ${state.promoteToTier} تمنحك نقاطاً أعلى لكل ساعة تسريع (${pctText})، بينما تدريب ${state.promoteToTier} الجديد يزيد حجم جيشك بـ +${fmtNum(c.freshTroops)} جندي.`
-          : `تدريب ${state.promoteToTier} الجديد يتفوق في النقاط وحجم الجيش معاً (+${fmtNum(c.freshTroops)} جندي).`;
+          ? t('step4.cmpVerdictPromo', { from: state.promoteFromTier, to: state.promoteToTier, pct: pctText, fresh: fmtNum(c.freshTroops) })
+          : t('step4.cmpVerdictFresh', { to: state.promoteToTier, fresh: fmtNum(c.freshTroops) });
 
       cmpBox.classList.remove('hidden');
       cmpBox.innerHTML = `
         <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-orange-500/[0.11] to-black/60 border border-accent/40 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-white">مقارنة تلقائية: الترقية مقابل التدريب الجديد</h3>
-            <span class="mono-num text-sm px-2.5 py-0.5 rounded-full bg-black/50 text-accent-2 border border-accent/30">بنفس الوقت (${formatDurationCompact(c.compareSec)})</span>
+            <h3 class="text-base font-extrabold text-white">${escapeHtml(t('step4.cmpTitle'))}</h3>
+            <span class="mono-num text-sm px-2.5 py-0.5 rounded-full bg-black/50 text-accent-2 border border-accent/30">${escapeHtml(t('step4.cmpTimeBadge', { dur: formatDurationCompact(c.compareSec) }))}</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div class="p-3.5 rounded-xl bg-black/45 border border-accent/45 space-y-1">
-              <strong class="text-accent-2 block">ترقية ${state.promoteFromTier} ← ${state.promoteToTier}</strong>
-              <p class="text-slate-300">نقاط/ساعة: <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.promoPtsPerHour) : '—'}</strong></p>
-              <p class="text-slate-300">إجمالي النقاط: <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.promoTotalPts) : '—'}</strong></p>
-              <p class="text-slate-300">العدد المُرقّى: <strong class="mono-num text-white">${fmtNum(c.promoTroops)}</strong></p>
-              <p class="text-slate-300">زيادة حجم الجيش: <strong class="mono-num text-amber-200">+0</strong> (ترقية قوة)</p>
+              <strong class="text-accent-2 block">${escapeHtml(t('step4.cmpPromoHead', { from: state.promoteFromTier, to: state.promoteToTier }))}</strong>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpPtsPerHr'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.promoPtsPerHour) : '—'}</strong></p>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpTotalPts'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.promoTotalPts) : '—'}</strong></p>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpPromoCount'))} <strong class="mono-num text-white">${fmtNum(c.promoTroops)}</strong></p>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpArmyGain'))} <strong class="mono-num text-amber-200">${escapeHtml(t('step4.cmpPromoGain'))}</strong> ${escapeHtml(t('step4.cmpPromoGainNote'))}</p>
             </div>
 
             <div class="p-3.5 rounded-xl bg-black/45 border border-white/15 space-y-1">
-              <strong class="text-white block">تدريب ${state.promoteToTier} جديد</strong>
-              <p class="text-slate-300">نقاط/ساعة: <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.freshPtsPerHour) : '—'}</strong></p>
-              <p class="text-slate-300">إجمالي النقاط: <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.freshTotalPts) : '—'}</strong></p>
-              <p class="text-slate-300">العدد الجديد: <strong class="mono-num text-white">${fmtNum(c.freshTroops)}</strong></p>
-              <p class="text-emerald-300">زيادة حجم الجيش: <strong class="mono-num">+${fmtNum(c.freshTroops)}</strong></p>
+              <strong class="text-white block">${escapeHtml(t('step4.cmpFreshHead', { to: state.promoteToTier }))}</strong>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpPtsPerHr'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.freshPtsPerHour) : '—'}</strong></p>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpTotalPts'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.freshTotalPts) : '—'}</strong></p>
+              <p class="text-slate-300">${escapeHtml(t('step4.cmpFreshCount'))} <strong class="mono-num text-white">${fmtNum(c.freshTroops)}</strong></p>
+              <p class="text-emerald-300">${escapeHtml(t('step4.cmpArmyGain'))} <strong class="mono-num">+${fmtNum(c.freshTroops)}</strong></p>
             </div>
           </div>
 
           <p class="text-sm text-slate-100 bg-black/45 rounded-xl px-3.5 py-2.5 border border-white/[0.08] leading-relaxed">
-            <strong class="text-accent-2">الخلاصة:</strong> ${verdict}
+            <strong class="text-accent-2">${escapeHtml(t('step4.cmpVerdictLabel'))}</strong> ${escapeHtml(verdict)}
           </p>
         </div>
       `;
@@ -1231,20 +1302,18 @@ function renderAllianceDuelReminder() {
   const prof = getCurrentServerProfile();
   const autoDay = getAutoAllianceDuelDay(prof);
   const stages = getFilteredAllianceDuelStages(prof);
-  const seasonalLine = TROOP_TIERS.map(t => `${t}=${VERIFIED_SEASONAL_POINTS[t]}`).join(' • ');
+  const seasonalLine = TROOP_TIERS.map(tier => `${tier}=${VERIFIED_SEASONAL_POINTS[tier]}`).join(' • ');
 
   const serverScopeLabel = prof.hasServer
-    ? `مقاطعة #${prof.serverNum} (${prof.gen} • ~${prof.ageDays} يوم)`
-    : `${prof.gen} (افتراضي — أدخل رقم سيرفرك للتخصيص)`;
+    ? t('duel.scopeServer', { num: prof.serverNum, gen: prof.gen, days: prof.ageDays })
+    : t('duel.scopeDefault', { gen: prof.gen });
 
-  const svsNote = prof.features.svsRaid
-    ? ' — وبعد غارة SvS تعيد الإغاثة الميدانية حتى 100% من الجرحى.'
-    : ' — ستُفتح مهام سفن الشحن وSvS تلقائياً في الجدول مع تقدّم عمر سيرفرك.';
+  const svsNote = prof.features.svsRaid ? t('duel.svsYes') : t('duel.svsNo');
 
   box.innerHTML = `
     <div class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm font-extrabold text-white">جدول المراحل الست — مبارزة التحالف (VS)</span>
+        <span class="text-sm font-extrabold text-white">${escapeHtml(t('duel.heading'))}</span>
         <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">${escapeHtml(autoDay.shortLabel)} • ${escapeHtml(serverScopeLabel)}</span>
       </div>
       ${autoDay.isRestDay ? `<div class="duel-stage-row is-today text-xs sm:text-sm text-amber-100 font-bold">${escapeHtml(autoDay.detailLabel)}</div>` : ''}
@@ -1254,20 +1323,20 @@ function renderAllianceDuelReminder() {
           return `
             <div class="duel-stage-row ${isToday ? 'is-today' : ''}">
               <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <strong class="text-sm ${isToday ? 'text-accent-2' : 'text-white'}">${st.title}</strong>
-                ${isToday ? '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent text-[#050608]">مرحلة اليوم (UTC)</span>' : ''}
+                <strong class="text-sm ${isToday ? 'text-accent-2' : 'text-white'}">${escapeHtml(st.title)}</strong>
+                ${isToday ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent text-[#050608]">${escapeHtml(t('duel.todayBadge'))}</span>` : ''}
               </div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed">${st.tasks}</p>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed">${escapeHtml(st.tasks)}</p>
             </div>
           `;
         }).join('')}
       </div>
     </div>
     <p class="text-xs sm:text-sm text-amber-100 bg-accent-soft/60 border border-accent/30 rounded-xl px-3.5 py-2.5 leading-relaxed">
-      تذكير: يمكنك بدء دفعة تدريب طويلة يوم التدريب وإنهاؤها بالتسريعات في يوم التسريعات${svsNote}
+      ${escapeHtml(t('duel.reminderPrefix') + svsNote)}
     </p>
     <div class="text-xs text-slate-300 bg-black/35 border border-white/[0.07] rounded-xl px-3 py-2 space-y-0.5">
-      <span class="font-bold text-emerald-300 block">مرجع نقاط الفعالية الموسمية الموثّق 100%:</span>
+      <span class="font-bold text-emerald-300 block">${escapeHtml(t('duel.seasonalRef'))}</span>
       <span class="mono-num text-slate-200 block leading-relaxed">${seasonalLine}</span>
     </div>
   `;
@@ -1278,37 +1347,39 @@ function startNewCalculation() {
 }
 
 // ---------------------------------------------------------------------
-// 10. ONE-CLICK ALLIANCE SUMMARY COPY
+// 10. ONE-CLICK ALLIANCE SUMMARY COPY (ACTIVE LANGUAGE + CLEAN SIGNATURE)
 // ---------------------------------------------------------------------
 function copyTroopSummary() {
   const r = runtime.lastCalcSnapshot || computeCalculation();
   const unitObj = TROOP_CLASSES.find(u => u.id === state.troopClass) || TROOP_CLASSES[0];
   const opText = state.troopMode === 'promote'
-    ? `ترقية (${state.promoteFromTier} → ${state.promoteToTier})`
-    : `تدريب جديد (${state.troopTier})`;
+    ? t('copy.opPromote', { from: state.promoteFromTier, to: state.promoteToTier })
+    : t('copy.opNew', { tier: state.troopTier });
   const modeNames = {
-    by_count: 'حسب العدد',
-    by_speedups: 'حسب التسريعات',
-    by_target_points: 'هدف نقاط الصندوق'
+    by_count: t('copy.modeByCount'),
+    by_speedups: t('copy.modeBySpeedups'),
+    by_target_points: t('copy.modeByPoints')
   };
 
   const metaParts = [];
-  if (state.stateNum) metaParts.push(`مقاطعة #${state.stateNum}`);
+  if (state.stateNum) metaParts.push(t('copy.stateMeta', { num: state.stateNum }));
   metaParts.push(getEffectiveGen());
   if (state.commanderUid) metaParts.push(`UID: ${state.commanderUid}`);
 
+  const ptsText = r.pointsReady ? t('copy.ptsValue', { pts: fmtNum(r.totalPoints) }) : t('copy.ptsUnset');
+
   const lines = [
-    `ملخص حاسبة الجنود — منارة النجاة (${metaParts.join(' • ')})`,
-    `• العملية: ${opText} | النوع: ${unitObj.label}`,
-    `• الفعالية: ${r.ev.preset.title} | الوضع: ${modeNames[r.mode]}`,
-    `• العدد: ${fmtNum(r.troops)} جندي (${Math.ceil(r.batches)} دفعة × ${fmtNum(r.cal.effectiveBatchSize)})`,
-    `• الوقت / التسريعات: ${formatDurationAr(r.totalSec)} (${fmtNum(Math.ceil(r.totalSec / 60))} دقيقة)`,
-    `• إجمالي النقاط: ${r.pointsReady ? fmtNum(r.totalPoints) + ' نقطة' : 'غير محددة'}`,
-    `• البدء المسبق لدفعة واحدة: قبل ${formatDurationAr(r.cal.effectiveBatchSec)}`,
+    t('copy.summaryTitle', { meta: metaParts.join(' • ') }),
+    t('copy.lineOp', { op: opText, unit: L(unitObj.label) }),
+    t('copy.lineEvent', { event: L(r.ev.preset.title), mode: modeNames[r.mode] }),
+    t('copy.lineCount', { troops: fmtNum(r.troops), batches: Math.ceil(r.batches), size: fmtNum(r.cal.effectiveBatchSize) }),
+    t('copy.lineTime', { dur: formatDurationAr(r.totalSec), mins: fmtNum(Math.ceil(r.totalSec / 60)) }),
+    t('copy.linePoints', { pts: ptsText }),
+    t('copy.linePreStart', { dur: formatDurationAr(r.cal.effectiveBatchSec) }),
     'TactikOps | https://tactikops.pages.dev'
   ];
 
-  copyTextSafe(lines.join('\n'), 'تم نسخ ملخص الحسبة جاهزاً للصق في ديسكورد أو شات التحالف!');
+  copyTextSafe(lines.join('\n'), t('toasts.summaryCopied'));
 }
 
 function copyTextSafe(text, msg) {
@@ -1337,7 +1408,6 @@ function fallbackCopy(text, msg) {
 // 11. SECRET PRIVATE VOTING & FORMSUBMIT AJAX DISPATCH (ZERO COUNTERS)
 // ---------------------------------------------------------------------
 function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) {
-  // Anti-spam honeypot check
   if (String(honeypot || '').trim() !== '') return Promise.resolve({ skipped: true });
 
   const endpoint = String(PRIVATE_VOTE_ENDPOINT || '').trim();
@@ -1356,13 +1426,14 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        _subject: type === 'vote' ? '[TACTIKOPS-VOTE] تصويت جديد' : '[TACTIKOPS-IDEA] اقتراح جديد',
+        _subject: type === 'vote' ? '[TACTIKOPS-VOTE] New Vote' : '[TACTIKOPS-IDEA] New Suggestion',
         _captcha: 'false',
         _template: 'table',
         _honey: '',
         type,
         choice,
         message,
+        lang: getLang(),
         state: state.stateNum || '',
         gen: getEffectiveGen(),
         clientId: getClientId()
@@ -1390,13 +1461,13 @@ function voteUpcomingTool(toolId) {
   saveVotes(votedTools);
   renderUpcomingTools();
 
-  const toolObj = UPCOMING_TOOLS.find(t => t.id === toolId);
-  showToast('تم تسجيل صوتك بنجاح — شكراً لمشاركتك!', 'success');
+  const toolObj = UPCOMING_TOOLS.find(item => item.id === toolId);
+  showToast(t('toasts.voteSaved'), 'success');
 
   sendPrivatePayload({
     type: 'vote',
     choice: toolId,
-    message: toolObj ? toolObj.title : toolId
+    message: toolObj ? L(toolObj.title) : toolId
   }).finally(() => {
     runtime.pendingVotes.delete(voteKey);
   });
@@ -1408,17 +1479,19 @@ function renderUpcomingTools() {
 
   grid.innerHTML = UPCOMING_TOOLS.map(tool => {
     const voted = Boolean(votedTools[tool.id]);
+    const title = L(tool.title);
+    const subtitle = L(tool.subtitle);
     return `
       <article class="upcoming-card p-4 sm:p-5 flex flex-col justify-between gap-4">
         <div class="space-y-3">
-          <img src="${tool.thumb}" alt="${escapeHtml(tool.title)}" loading="lazy" class="upcoming-thumb" />
+          <img src="${tool.thumb}" alt="${escapeHtml(title)}" loading="lazy" class="upcoming-thumb" />
           <div class="space-y-1">
-            <h3 class="font-display text-base sm:text-lg font-extrabold text-white">${tool.title}</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">${tool.subtitle}</p>
+            <h3 class="font-display text-base sm:text-lg font-extrabold text-white">${escapeHtml(title)}</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(subtitle)}</p>
           </div>
         </div>
         <button type="button" id="vote-btn-${tool.id}" onclick="voteUpcomingTool('${tool.id}')" ${voted ? 'disabled' : ''} class="vote-btn ${voted ? 'is-voted' : ''}">
-          ${voted ? 'تم تسجيل صوتك ✓' : 'صوّت لهذه الأداة'}
+          ${escapeHtml(voted ? t('upcoming.votedBtn') : t('upcoming.voteBtn'))}
         </button>
       </article>
     `;
@@ -1449,11 +1522,11 @@ function buildAutoServerPreviewHtml(rawServerNum) {
     return `
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-300">المعاينة التلقائية للسيرفر</span>
-          <span class="mono-num text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300">افتراضي: ${prof.gen}</span>
+          <span class="text-xs font-bold text-slate-300">${escapeHtml(t('preview.emptyTitle'))}</span>
+          <span class="mono-num text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300">${escapeHtml(t('preview.emptyDefault', { gen: prof.gen }))}</span>
         </div>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          اكتب رقم سيرفرك بالأعلى ليعرض لك النظام تلقائياً الجيل (<span class="mono-num text-white">G1–G4</span>)، العمر التقديري، والأنظمة المفتوحة حالياً في سيرفرك.
+          ${t('preview.emptyDesc')}
         </p>
       </div>
     `;
@@ -1464,33 +1537,34 @@ function buildAutoServerPreviewHtml(rawServerNum) {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="mono-num text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent text-[#050608]">${prof.gen}</span>
-          <strong class="text-sm text-white">مقاطعة #${escapeHtml(prof.serverNum)}</strong>
+          <strong class="text-sm text-white">${escapeHtml(t('preview.stateLabel', { num: prof.serverNum }))}</strong>
         </div>
-        <span class="mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/50 border border-accent/35 text-accent-2">~${prof.ageDays} يوم (${prof.ageRangeLabel})</span>
+        <span class="mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/50 border border-accent/35 text-accent-2">${escapeHtml(t('preview.ageLabel', { days: prof.ageDays, range: prof.ageRangeLabel }))}</span>
       </div>
       <div class="space-y-1.5">
-        <span class="text-xs font-bold text-slate-300 block">الأنظمة المفتوحة حالياً في سيرفرك:</span>
+        <span class="text-xs font-bold text-slate-300 block">${escapeHtml(t('preview.unlocksTitle'))}</span>
         <div class="flex flex-wrap gap-1.5">
           ${prof.unlocks.map((u, idx) => `<span class="unlock-chip ${idx === 0 ? 'is-accent' : ''}">✓ ${escapeHtml(u)}</span>`).join('')}
         </div>
       </div>
       <p class="text-xs text-slate-300 pt-1.5 border-t border-white/[0.08]">
-        <strong class="text-accent-2">حالة اليوم (UTC):</strong> ${escapeHtml(autoDay.detailLabel)}
+        <strong class="text-accent-2">${escapeHtml(t('preview.todayUtc'))}</strong> ${escapeHtml(autoDay.detailLabel)}
       </p>
       <p class="text-[11px] text-slate-400 leading-relaxed">
-        ملاحظة: العمر والجيل تقدير مبني على نقاط الارتكاز (<span class="mono-num">S1–S72</span>) وقابل للمعايرة.
+        ${t('preview.note')}
       </p>
     </div>
   `;
 }
 
 function openServerOnboarding(isEdit = false) {
+  runtime.onboardingIsEdit = Boolean(isEdit);
   const inp = document.getElementById('ob-stateNum');
   if (inp) inp.value = state.stateNum || '';
 
   const skipBtn = document.getElementById('btn-ob-skip');
   if (skipBtn) {
-    skipBtn.textContent = isEdit ? 'إغلاق بدون تعديل' : 'تخطّي للحاسبة مباشرة ←';
+    skipBtn.textContent = isEdit ? t('modals.obCloseNoEdit') : t('modals.obSkip');
   }
 
   renderOnboardingAutoPreview(state.stateNum || '');
@@ -1516,7 +1590,7 @@ function saveServerOnboarding() {
   renderServerTacticalStrip();
   renderAllianceDuelReminder();
   if (runtime.currentStep === 3) renderStep3All();
-  showToast('تم حفظ إعدادات سيرفرك وتخصيص التوصيات تلقائياً!', 'success');
+  showToast(t('toasts.serverSaved'), 'success');
 }
 
 function skipServerOnboarding() {
@@ -1546,7 +1620,7 @@ function renderServerTacticalStrip() {
 
   if (stateBadge) {
     if (prof.hasServer) {
-      stateBadge.textContent = `مقاطعة #${prof.serverNum}`;
+      stateBadge.textContent = `${t('strip.statePrefix')}${prof.serverNum}`;
       stateBadge.classList.remove('hidden');
     } else {
       stateBadge.textContent = '';
@@ -1554,7 +1628,8 @@ function renderServerTacticalStrip() {
     }
   }
   if (genBadge) {
-    genBadge.textContent = prof.hasServer ? `${prof.gen} • ~${prof.ageDays}ي` : prof.gen;
+    const daySuffix = t('duration.cDay');
+    genBadge.textContent = prof.hasServer ? `${prof.gen} • ~${prof.ageDays}${daySuffix}` : prof.gen;
   }
   if (dayBadge) {
     dayBadge.textContent = autoDay.shortLabel;
@@ -1623,15 +1698,10 @@ function renderModalServerAutoPreview(rawVal) {
 function renderModalTempBuffs() {
   const box = document.getElementById('m-temp-buffs');
   if (!box) return;
-  const items = [
-    { key: 'speed10', label: 'سرعة +10%' },
-    { key: 'speed20', label: 'سرعة +20%' },
-    { key: 'speed50', label: 'سرعة +50%' },
-    { key: 'cap200', label: 'سعة +200%' }
-  ];
+  const items = getTempBuffItems();
   box.innerHTML = items.map(it => `
     <button type="button" onclick="toggleModalBuff('${it.key}')" class="buff-pill ${runtime.modalTempBuffs[it.key] ? 'is-on' : ''}">
-      ${runtime.modalTempBuffs[it.key] ? '✓ ' : ''}${it.label}
+      ${runtime.modalTempBuffs[it.key] ? '✓ ' : ''}${escapeHtml(it.label)}
     </button>
   `).join('');
 }
@@ -1649,7 +1719,7 @@ function saveCampModal() {
   const terms = Boolean(document.getElementById('m-termsAccepted')?.checked);
 
   if (!terms) {
-    showToast('فضلاً فعّل الموافقة على الشروط والخصوصية لحفظ ملف معسكرك.', 'info');
+    showToast(t('toasts.needModalTerms'), 'info');
     return;
   }
 
@@ -1672,7 +1742,7 @@ function saveCampModal() {
   if (runtime.currentStep === 4) renderResultsScreen();
 
   closeModal('modal-camp');
-  showToast('تم تحديث ملف معسكرك بنجاح!', 'success');
+  showToast(t('toasts.campUpdated'), 'success');
 }
 
 function resetCampProfile() {
@@ -1687,7 +1757,7 @@ function resetCampProfile() {
   renderAllianceDuelReminder();
   closeModal('modal-camp');
   goToStep(1);
-  showToast('تم مسح ملف المعسكر المحفوظ من هذا الجهاز.', 'info');
+  showToast(t('toasts.campReset'), 'info');
 }
 
 function submitSuggestion(event) {
@@ -1703,7 +1773,7 @@ function submitSuggestion(event) {
   const sender = String(document.getElementById('c-sender')?.value || '').trim();
   const message = String(document.getElementById('c-message')?.value || '').trim();
   if (!message) {
-    showToast('اكتب اقتراحك أو ملاحظتك أولاً.', 'info');
+    showToast(t('toasts.needMsg'), 'info');
     return;
   }
 
@@ -1714,7 +1784,7 @@ function submitSuggestion(event) {
 
   sendPrivatePayload({
     type: 'idea',
-    choice: sender || 'اقتراح ميزة',
+    choice: sender || 'Feature Suggestion',
     message,
     honeypot
   }).finally(() => {
@@ -1724,21 +1794,21 @@ function submitSuggestion(event) {
 
   if (form) form.reset();
   closeModal('modal-contact');
-  showToast('تم إرسال اقتراحك بنجاح — شكراً لك!', 'success');
+  showToast(t('toasts.ideaSent'), 'success');
 }
 
 function copySuggestionText() {
   const sender = String(document.getElementById('c-sender')?.value || '').trim();
   const message = String(document.getElementById('c-message')?.value || '').trim();
   if (!message) {
-    showToast('اكتب اقتراحك أولاً ثم اضغط نسخ.', 'info');
+    showToast(t('toasts.needCopyMsg'), 'info');
     return;
   }
   const header = sender
-    ? `اقتراح لـ TactikOps من (${sender}):`
-    : 'اقتراح لـ TactikOps:';
+    ? t('copy.ideaFrom', { sender })
+    : t('copy.ideaAnon');
   const text = `${header}\n${message}\n\nTactikOps | https://tactikops.pages.dev`;
-  copyTextSafe(text, 'تم نسخ نص الاقتراح بنجاح!');
+  copyTextSafe(text, t('toasts.ideaCopied'));
 }
 
 function openModal(id) {
@@ -1758,11 +1828,11 @@ function closeModal(id) {
 function showToast(msg, type = 'info') {
   const stack = document.getElementById('toast-stack');
   if (!stack) return;
-  const t = document.createElement('div');
-  t.className = `pointer-events-auto glass-modal ${type === 'success' ? 'border-emerald-500/50' : 'border-accent/50'} rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-2xl`;
-  t.textContent = msg;
-  stack.appendChild(t);
-  setTimeout(() => t.remove(), 3400);
+  const tEl = document.createElement('div');
+  tEl.className = `pointer-events-auto glass-modal ${type === 'success' ? 'border-emerald-500/50' : 'border-accent/50'} rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-2xl`;
+  tEl.textContent = msg;
+  stack.appendChild(tEl);
+  setTimeout(() => tEl.remove(), 3400);
 }
 
 window.addEventListener('keydown', e => {
@@ -1779,6 +1849,7 @@ window.addEventListener('keydown', e => {
 // 13. INITIALIZATION
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
+  applyDocumentLanguage();
   resizeEmberCanvas();
   startEmberLoop();
   startUtcResetTimer();
