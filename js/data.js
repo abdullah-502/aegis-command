@@ -453,22 +453,26 @@ window.TACTIKOPS_DATA = (() => {
 
     if (utcDay === 0) {
       if (L === 'en') {
+        const sundayDetail = hasSvs
+          ? 'Sunday: Rest & Field Relief Day after SvS Raid (recovers up to 100% wounded)'
+          : 'Sunday: Rest Day & preparation for the next Alliance Duel cycle (Monday)';
         return {
           day: 0,
           isRestDay: true,
           shortLabel: hasSvs ? 'Sun: Rest / SvS Relief' : 'Sun: Rest Day',
-          detailLabel: hasSvs
-            ? 'Sunday: Rest & Field Relief Day after SvS Raid (recovers up to 100% wounded)'
-            : 'Sunday: Rest Day & preparation for the next Alliance Duel cycle (Monday)'
+          stageLabel: sundayDetail,
+          detailLabel: sundayDetail
         };
       }
+      const sundayDetailAr = hasSvs
+        ? 'الأحد: يوم راحة وإغاثة ميدانية بعد غارة SvS (تعيد حتى 100% من الجرحى)'
+        : 'الأحد: يوم راحة واستعداد لبداية دورة مبارزة التحالف (الإثنين)';
       return {
         day: 0,
         isRestDay: true,
         shortLabel: hasSvs ? 'الأحد: راحة / إغاثة SvS' : 'الأحد: يوم راحة',
-        detailLabel: hasSvs
-          ? 'الأحد: يوم راحة وإغاثة ميدانية بعد غارة SvS (تعيد حتى 100% من الجرحى)'
-          : 'الأحد: يوم راحة واستعداد لبداية دورة مبارزة التحالف (الإثنين)'
+        stageLabel: sundayDetailAr,
+        detailLabel: sundayDetailAr
       };
     }
 
@@ -480,6 +484,7 @@ window.TACTIKOPS_DATA = (() => {
         day: utcDay,
         isRestDay: false,
         shortLabel: `Today: Stage ${utcDay}`,
+        stageLabel: stageName,
         detailLabel: `Today (UTC): ${stageName}`
       };
     }
@@ -487,6 +492,7 @@ window.TACTIKOPS_DATA = (() => {
       day: utcDay,
       isRestDay: false,
       shortLabel: `اليوم: المرحلة ${utcDay}`,
+      stageLabel: stageName,
       detailLabel: `اليوم (UTC): ${stageName}`
     };
   }

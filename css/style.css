@@ -23,7 +23,8 @@ html, body {
   font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
   font-size: 15px;
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
   min-height: 100vh;
 }
 
@@ -173,6 +174,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 0;
   padding: 9px 8px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.035);
@@ -265,6 +267,7 @@ html, body {
 
 /* Inputs */
 .tactik-input {
+  min-width: 0;
   background: rgba(0, 0, 0, 0.54);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #FFFFFF;

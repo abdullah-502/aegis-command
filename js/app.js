@@ -1548,7 +1548,7 @@ function buildAutoServerPreviewHtml(rawServerNum) {
         </div>
       </div>
       <p class="text-xs text-slate-300 pt-1.5 border-t border-white/[0.08]">
-        <strong class="text-accent-2">${escapeHtml(t('preview.todayUtc'))}</strong> ${escapeHtml(autoDay.detailLabel)}
+        <strong class="text-accent-2">${escapeHtml(t('preview.todayUtc'))}</strong> ${escapeHtml(autoDay.stageLabel || autoDay.detailLabel)}
       </p>
       <p class="text-[11px] text-slate-400 leading-relaxed">
         ${t('preview.note')}
