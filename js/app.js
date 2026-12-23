@@ -1458,6 +1458,9 @@ function buildAutoServerPreviewHtml(rawServerNum) {
       <p class="text-xs text-slate-300 pt-1.5 border-t border-white/[0.08]">
         <strong class="text-accent-2">حالة اليوم (UTC):</strong> ${escapeHtml(autoDay.detailLabel)}
       </p>
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        ملاحظة: العمر والجيل تقدير مبني على نقاط الارتكاز (<span class="mono-num">S1–S72</span>) وقابل للمعايرة.
+      </p>
     </div>
   `;
 }
