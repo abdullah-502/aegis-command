@@ -1,5 +1,5 @@
 /* =====================================================================
-   Beacon Tactik | بيكون تاكتيك — رفيق منارة النجاة (js/app.js)
+   TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (js/app.js)
    100% Silent (Zero Web Audio) • Verified Troop Math • Saved Camp Shortcut
    Auto Promote vs Fresh Comparison • Secret Private Voting (Zero Counters)
    ===================================================================== */
@@ -17,15 +17,15 @@ const {
   resolveServerProfile,
   getAutoAllianceDuelDay,
   getFilteredAllianceDuelStages
-} = window.AEGIS_DATA;
+} = window.TACTIKOPS_DATA;
 
 // ---------------------------------------------------------------------
 // 1. PERSISTED STATE (localStorage — strictly local on user's device)
 // ---------------------------------------------------------------------
-const STORAGE_STATE = 'aegis_clean_v1_state';
-const STORAGE_VOTES = 'aegis_private_votes_v1';
-const STORAGE_CLIENT_ID = 'aegis_client_id_v1';
-const STORAGE_SERVER_ONBOARDING = 'aegis_server_onboarding_v1';
+const STORAGE_STATE = 'tactikops_v1_state';
+const STORAGE_VOTES = 'tactikops_private_votes_v1';
+const STORAGE_CLIENT_ID = 'tactikops_client_id_v1';
+const STORAGE_SERVER_ONBOARDING = 'tactikops_server_onboarding_v1';
 
 function createDefaultState() {
   return {
@@ -145,12 +145,12 @@ function getClientId() {
     if (!cid) {
       cid = (window.crypto && typeof window.crypto.randomUUID === 'function')
         ? window.crypto.randomUUID()
-        : `aegis-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+        : `tactikops-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       localStorage.setItem(STORAGE_CLIENT_ID, cid);
     }
     return cid;
   } catch {
-    return `aegis-ephemeral-${Date.now().toString(36)}`;
+    return `tactikops-ephemeral-${Date.now().toString(36)}`;
   }
 }
 
@@ -872,11 +872,11 @@ function renderEventPointsPanel() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="inp-custom-troopPts" class="text-sm font-bold text-slate-200 block mb-1">${troopLabel}</label>
-            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="مثلاً: 118" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="aegis-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="مثلاً: 118" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
           </div>
           <div>
             <label for="inp-custom-speedupPts" class="text-sm font-bold text-slate-200 block mb-1">نقاط دقيقة التسريع (اختياري)</label>
-            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="0 (لأيام تسريع التدريب)" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="aegis-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="0 (لأيام تسريع التدريب)" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
           </div>
         </div>
       </div>
@@ -892,7 +892,7 @@ function renderCalcModeInputs() {
     box.innerHTML = `
       <div class="space-y-3">
         <label for="inp-targetTroopCount" class="text-sm sm:text-base font-bold text-white block">كم جندياً تريد ${state.troopMode === 'promote' ? 'ترقيته' : 'تدريبه'}؟</label>
-        <input id="inp-targetTroopCount" type="number" inputmode="numeric" min="0" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="aegis-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
+        <input id="inp-targetTroopCount" type="number" inputmode="numeric" min="0" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="tactik-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="addTroopCount(1000)" class="quick-chip mono-num">+1K</button>
           <button type="button" onclick="addTroopCount(5000)" class="quick-chip mono-num">+5K</button>
@@ -909,15 +909,15 @@ function renderCalcModeInputs() {
         <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label for="inp-speedDays" class="text-sm text-slate-300 block mb-1">أيام</label>
-            <input id="inp-speedDays" type="number" inputmode="numeric" min="0" max="999" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="aegis-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
+            <input id="inp-speedDays" type="number" inputmode="numeric" min="0" max="999" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
           </div>
           <div>
             <label for="inp-speedHours" class="text-sm text-slate-300 block mb-1">ساعات</label>
-            <input id="inp-speedHours" type="number" inputmode="numeric" min="0" max="23" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="aegis-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
+            <input id="inp-speedHours" type="number" inputmode="numeric" min="0" max="23" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
           </div>
           <div>
             <label for="inp-speedMins" class="text-sm text-slate-300 block mb-1">دقائق</label>
-            <input id="inp-speedMins" type="number" inputmode="numeric" min="0" max="59" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="aegis-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
+            <input id="inp-speedMins" type="number" inputmode="numeric" min="0" max="59" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -933,7 +933,7 @@ function renderCalcModeInputs() {
     box.innerHTML = `
       <div class="space-y-3">
         <label for="inp-targetPoints" class="text-sm sm:text-base font-bold text-white block">ما هو هدف نقاط الصندوق المطلوب؟</label>
-        <input id="inp-targetPoints" type="number" inputmode="numeric" min="0" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="aegis-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
+        <input id="inp-targetPoints" type="number" inputmode="numeric" min="0" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="tactik-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="addTargetPoints(50000)" class="quick-chip mono-num">+50K</button>
           <button type="button" onclick="addTargetPoints(100000)" class="quick-chip mono-num">+100K</button>
@@ -1303,7 +1303,7 @@ function copyTroopSummary() {
     `• الوقت / التسريعات: ${formatDurationAr(r.totalSec)} (${fmtNum(Math.ceil(r.totalSec / 60))} دقيقة)`,
     `• إجمالي النقاط: ${r.pointsReady ? fmtNum(r.totalPoints) + ' نقطة' : 'غير محددة'}`,
     `• البدء المسبق لدفعة واحدة: قبل ${formatDurationAr(r.cal.effectiveBatchSec)}`,
-    '— Beacon Tactik | بيكون تاكتيك'
+    '— TactikOps | تاكتيك أوبس'
   ];
 
   copyTextSafe(lines.join('\n'), 'تم نسخ ملخص الحسبة جاهزاً للصق في ديسكورد أو شات التحالف!');
@@ -1349,7 +1349,7 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        _subject: type === 'vote' ? '[BEACON-TACTIK-VOTE] تصويت جديد' : '[BEACON-TACTIK-IDEA] اقتراح جديد',
+        _subject: type === 'vote' ? '[TACTIKOPS-VOTE] تصويت جديد' : '[TACTIKOPS-IDEA] اقتراح جديد',
         _captcha: 'false',
         _template: 'table',
         _honey: '',
@@ -1706,7 +1706,7 @@ function copySuggestionText() {
     showToast('اكتب اقتراحك أولاً ثم اضغط نسخ.', 'info');
     return;
   }
-  const text = sender ? `اقتراح لـ Beacon Tactik (بيكون تاكتيك) من (${sender}):\n${message}` : `اقتراح لـ Beacon Tactik (بيكون تاكتيك):\n${message}`;
+  const text = sender ? `اقتراح لـ TactikOps (تاكتيك أوبس) من (${sender}):\n${message}` : `اقتراح لـ TactikOps (تاكتيك أوبس):\n${message}`;
   copyTextSafe(text, 'تم نسخ نص الاقتراح بنجاح!');
 }
 

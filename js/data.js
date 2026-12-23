@@ -1,11 +1,11 @@
 /* =====================================================================
-   Beacon Tactik | بيكون تاكتيك — رفيق منارة النجاة (js/data.js)
+   TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (js/data.js)
    Verified Seasonal Points • 3 Wizard Modes • 2 Upcoming Tools
    Private Silent Voting Endpoint (Secret Token — Zero Email in Code)
    ===================================================================== */
 'use strict';
 
-window.AEGIS_DATA = (() => {
+window.TACTIKOPS_DATA = (() => {
   // Private FormSubmit AJAX endpoint (secret token — zero personal email in code, zero public counters)
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
 

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Beacon Tactik | بيكون تاكتيك — CLEAN FOCUSED WIZARD THEME
+   TactikOps | تاكتيك أوبس — CLEAN FOCUSED WIZARD THEME
    #050608 Charcoal Black • #FF6B1A / #FFB067 Amber-Orange • RTL
    ===================================================================== */
 
@@ -110,7 +110,7 @@ html, body {
   color: #FFFFFF;
 }
 
-.brand-aegis {
+.brand-tactikops {
   font-family: 'JetBrains Mono', monospace;
   letter-spacing: 0.12em;
   color: #FFFFFF;
@@ -264,7 +264,7 @@ html, body {
 }
 
 /* Inputs */
-.aegis-input {
+.tactik-input {
   background: rgba(0, 0, 0, 0.54);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #FFFFFF;
@@ -272,10 +272,10 @@ html, body {
   font-size: 15px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.aegis-input::placeholder {
+.tactik-input::placeholder {
   color: #94A3B8;
 }
-.aegis-input:focus {
+.tactik-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.25);
 }
