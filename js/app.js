@@ -164,7 +164,9 @@ const runtime = {
   utcTimerId: null,
   lastUtcDay: null,
   lastCalcSnapshot: null,
-  modalTempBuffs: null
+  modalTempBuffs: null,
+  pendingVotes: new Set(),
+  submittingSuggestion: false
 };
 
 function autoSave() {
@@ -1296,14 +1298,14 @@ function copyTroopSummary() {
   if (state.commanderUid) metaParts.push(`UID: ${state.commanderUid}`);
 
   const lines = [
-    `🔥 ملخص حاسبة الجنود — منارة النجاة (${metaParts.join(' • ')})`,
+    `ملخص حاسبة الجنود — منارة النجاة (${metaParts.join(' • ')})`,
     `• العملية: ${opText} | النوع: ${unitObj.label}`,
     `• الفعالية: ${r.ev.preset.title} | الوضع: ${modeNames[r.mode]}`,
     `• العدد: ${fmtNum(r.troops)} جندي (${Math.ceil(r.batches)} دفعة × ${fmtNum(r.cal.effectiveBatchSize)})`,
     `• الوقت / التسريعات: ${formatDurationAr(r.totalSec)} (${fmtNum(Math.ceil(r.totalSec / 60))} دقيقة)`,
     `• إجمالي النقاط: ${r.pointsReady ? fmtNum(r.totalPoints) + ' نقطة' : 'غير محددة'}`,
     `• البدء المسبق لدفعة واحدة: قبل ${formatDurationAr(r.cal.effectiveBatchSec)}`,
-    '— TactikOps | تاكتيك أوبس'
+    'TactikOps | https://tactikops.pages.dev'
   ];
 
   copyTextSafe(lines.join('\n'), 'تم نسخ ملخص الحسبة جاهزاً للصق في ديسكورد أو شات التحالف!');
@@ -1336,14 +1338,19 @@ function fallbackCopy(text, msg) {
 // ---------------------------------------------------------------------
 function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) {
   // Anti-spam honeypot check
-  if (String(honeypot || '').trim() !== '') return;
+  if (String(honeypot || '').trim() !== '') return Promise.resolve({ skipped: true });
 
   const endpoint = String(PRIVATE_VOTE_ENDPOINT || '').trim();
-  if (!endpoint || endpoint.includes('YOUR_EMAIL')) return;
+  if (!endpoint || endpoint.includes('YOUR_EMAIL')) return Promise.resolve({ skipped: true });
+
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
 
   try {
-    fetch(endpoint, {
+    return fetch(endpoint, {
       method: 'POST',
+      keepalive: true,
+      signal: controller ? controller.signal : undefined,
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
@@ -1360,27 +1367,39 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
         gen: getEffectiveGen(),
         clientId: getClientId()
       })
-    }).catch(() => {});
-  } catch {}
+    })
+      .then(res => ({ ok: res.ok, status: res.status }))
+      .catch(() => ({ ok: false, aborted: Boolean(controller && controller.signal.aborted) }))
+      .finally(() => {
+        if (timeoutId !== null) clearTimeout(timeoutId);
+      });
+  } catch {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    return Promise.resolve({ ok: false });
+  }
 }
 
 function voteUpcomingTool(toolId) {
   const cid = getClientId();
   const voteKey = `${toolId}`;
-  if (votedTools[voteKey] || votedTools[`${cid}:${toolId}`]) return;
+  if (votedTools[voteKey] || votedTools[`${cid}:${toolId}`] || runtime.pendingVotes.has(voteKey)) return;
 
+  runtime.pendingVotes.add(voteKey);
   votedTools[voteKey] = true;
   votedTools[`${cid}:${toolId}`] = true;
   saveVotes(votedTools);
   renderUpcomingTools();
 
   const toolObj = UPCOMING_TOOLS.find(t => t.id === toolId);
+  showToast('تم تسجيل صوتك بنجاح — شكراً لمشاركتك!', 'success');
+
   sendPrivatePayload({
     type: 'vote',
     choice: toolId,
     message: toolObj ? toolObj.title : toolId
+  }).finally(() => {
+    runtime.pendingVotes.delete(voteKey);
   });
-  showToast('تم تسجيل صوتك بنجاح — شكراً لمشاركتك!', 'success');
 }
 
 function renderUpcomingTools() {
@@ -1673,6 +1692,8 @@ function resetCampProfile() {
 
 function submitSuggestion(event) {
   event.preventDefault();
+  if (runtime.submittingSuggestion) return;
+
   const honeypot = String(document.getElementById('c-honey')?.value || '').trim();
   if (honeypot) {
     closeModal('modal-contact');
@@ -1686,14 +1707,21 @@ function submitSuggestion(event) {
     return;
   }
 
+  runtime.submittingSuggestion = true;
+  const form = document.getElementById('contact-form');
+  const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+  if (submitBtn) submitBtn.disabled = true;
+
   sendPrivatePayload({
     type: 'idea',
     choice: sender || 'اقتراح ميزة',
     message,
     honeypot
+  }).finally(() => {
+    runtime.submittingSuggestion = false;
+    if (submitBtn) submitBtn.disabled = false;
   });
 
-  const form = document.getElementById('contact-form');
   if (form) form.reset();
   closeModal('modal-contact');
   showToast('تم إرسال اقتراحك بنجاح — شكراً لك!', 'success');
@@ -1706,7 +1734,10 @@ function copySuggestionText() {
     showToast('اكتب اقتراحك أولاً ثم اضغط نسخ.', 'info');
     return;
   }
-  const text = sender ? `اقتراح لـ TactikOps (تاكتيك أوبس) من (${sender}):\n${message}` : `اقتراح لـ TactikOps (تاكتيك أوبس):\n${message}`;
+  const header = sender
+    ? `اقتراح لـ TactikOps من (${sender}):`
+    : 'اقتراح لـ TactikOps:';
+  const text = `${header}\n${message}\n\nTactikOps | https://tactikops.pages.dev`;
   copyTextSafe(text, 'تم نسخ نص الاقتراح بنجاح!');
 }
 
