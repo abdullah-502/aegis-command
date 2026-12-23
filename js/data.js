@@ -1,7 +1,7 @@
 /* =====================================================================
-   TactikOps — Last Beacon Survival Tactical Data (js/data.js)
-   Zero-Guess UTC Calendar • 100% Original Geometric SVGs • Zero Emojis
-   Bilingual AR / EN • Verified Seasonal Points • 3 Wizard Modes
+   TactikOps — Last Beacon Survival Tactical Data & Math Engine (js/data.js)
+   Zero-Guess UTC Calendar • Late-2026 v2.8.0 Sync • Additive Denominator Law
+   100% Original Geometric SVGs • Zero Emojis • Bilingual AR / EN
    ===================================================================== */
 'use strict';
 
@@ -16,10 +16,11 @@ window.TACTIKOPS_DATA = (() => {
   const HERO_GENERATIONS = [
     {
       gen: 'G1',
+      eraTag: null,
       stageTitle: { ar: 'الجيل الأول (G1)', en: 'Generation 1 (G1)' },
       tip: {
-        ar: 'احفظ التسريعات لأيام مبارزة التحالف ولا تصرفها خارج الحدث.',
-        en: 'Hold speedups for Alliance Duel days — zero off-day waste.'
+        ar: 'احفظ التسريعات لأيام مبارزة التحالف (اليوم 4 جنود / 5–6 تسريعات) بلا هدر.',
+        en: 'Hold speedups for Alliance Duel days (Day 4 troops / Days 5–6 speedups).'
       },
       features: {
         baseSystems: true,
@@ -36,10 +37,11 @@ window.TACTIKOPS_DATA = (() => {
     },
     {
       gen: 'G2',
+      eraTag: null,
       stageTitle: { ar: 'الجيل الثاني (G2)', en: 'Generation 2 (G2)' },
       tip: {
-        ar: 'نسّق سفن الشحن ومتجر الواحة مع مراحل مبارزة التحالف.',
-        en: 'Align Cargo Ships and Oasis Shop with Alliance Duel stages.'
+        ar: 'نسّق سفن الشحن ومتجر الواحة مع مراحل مبارزة التحالف الستة.',
+        en: 'Align Cargo Ships and Oasis Shop with the 6 Alliance Duel phases.'
       },
       features: {
         baseSystems: true,
@@ -56,10 +58,11 @@ window.TACTIKOPS_DATA = (() => {
     },
     {
       gen: 'G3',
-      stageTitle: { ar: 'الجيل الثالث (G3)', en: 'Generation 3 (G3)' },
+      eraTag: { ar: 'عصر اللومن', en: 'Lumen Era' },
+      stageTitle: { ar: 'الجيل الثالث (G3) — عصر اللومن', en: 'Generation 3 (G3) — Lumen Era' },
       tip: {
-        ar: 'طابق دفعات التدريب والعتاد الحصري مع SvS (الإغاثة الميدانية 100%).',
-        en: 'Sync training batches & Exclusive Gear with SvS (100% Field Relief).'
+        ar: 'عصر اللومن: طابق دفعات التدريب والعتاد الحصري مع SvS (إسعاف ساحة المعركة 100%).',
+        en: 'Lumen Era: Sync training batches & Exclusive Gear with SvS (100% Battlefield Relief).'
       },
       features: {
         baseSystems: true,
@@ -70,71 +73,74 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: true
       },
       unlocks: {
-        ar: ['أبطال G3', 'سفن الشحن والواحة', 'عصر اللومن والعتاد الحصري', 'غارة SvS + إغاثة 100%'],
-        en: ['G3 Heroes', 'Cargo & Oasis', 'Lumen Era & Exclusive Gear', 'SvS Raid + 100% Relief']
+        ar: ['أبطال G3', 'عصر اللومن (Lumen Era)', 'العتاد الحصري', 'يوم الحرب SvS + إسعاف 100%'],
+        en: ['G3 Heroes', 'Lumen Era', 'Exclusive Gear', 'SvS Alliance Raid + 100% Relief']
       }
     }
   ];
 
+  // Late-2026 Last Beacon: Survival v2.8.0 — 6 Alliance Duel Phases + Relief/Rest Day
   const DUEL_DAY_OPTIONS = [
-    { day: 1, short: { ar: 'يوم 1', en: 'Day 1' }, name: { ar: 'توسّع سريع', en: 'Expansion' } },
+    { day: 1, short: { ar: 'يوم 1', en: 'Day 1' }, name: { ar: 'التوسع السريع', en: 'Rapid Expansion' } },
     { day: 2, short: { ar: 'يوم 2', en: 'Day 2' }, name: { ar: 'نمو الأبطال', en: 'Hero Growth' } },
-    { day: 3, short: { ar: 'يوم 3', en: 'Day 3' }, name: { ar: 'تطهير التهديدات', en: 'Threats' } },
-    { day: 4, short: { ar: 'يوم 4', en: 'Day 4' }, name: { ar: 'تدريب الجنود', en: 'Training' } },
-    { day: 5, short: { ar: 'يوم 5', en: 'Day 5' }, name: { ar: 'جاهزية كاملة', en: 'Readiness' } },
-    { day: 6, short: { ar: 'يوم 6', en: 'Day 6' }, name: { ar: 'طفرة القوة', en: 'Power Surge' } },
-    { day: 0, short: { ar: 'خارج الجولة', en: 'Off-Cycle' }, name: { ar: 'راحة / بين الجولات', en: 'Rest Day' } }
+    { day: 3, short: { ar: 'يوم 3', en: 'Day 3' }, name: { ar: 'تنظيف التهديدات', en: 'Threat Cleanup' } },
+    { day: 4, short: { ar: 'يوم 4', en: 'Day 4' }, name: { ar: 'تدريب الجنود', en: 'Troop Training' } },
+    { day: 5, short: { ar: 'يوم 5', en: 'Day 5' }, name: { ar: 'الاستعداد الكامل', en: 'Full Readiness' } },
+    { day: 6, short: { ar: 'يوم 6', en: 'Day 6' }, name: { ar: 'تصاعد القوة / SvS', en: 'Power Surge / SvS' } },
+    { day: 0, short: { ar: 'إسعاف / راحة', en: 'Relief / Off' }, name: { ar: 'إسعاف ساحة المعركة / راحة', en: 'Battlefield Relief / Rest' } }
   ];
 
   const ALLIANCE_DUEL_STAGES = [
     {
       day: 1,
-      title: { ar: 'المرحلة 1 — توسّع سريع', en: 'Stage 1 — Rapid Expansion' },
+      title: { ar: 'اليوم 1 — التوسع السريع', en: 'Day 1 — Rapid Expansion' },
       tasksList: [
-        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships', requires: 'cargoShips' },
-        { ar: 'تسريعات بناء/أبحاث (بدون ياقوت)', en: 'Build/Tech Speedups (no gems)' }
+        { ar: 'سفن الشحن', en: 'Cargo Ships', requires: 'cargoShips' },
+        { ar: 'تسريعات البناء والأبحاث', en: 'Build & Research Speedups' },
+        { ar: 'الياقوت', en: 'Rubies' }
       ]
     },
     {
       day: 2,
-      title: { ar: 'المرحلة 2 — نمو الأبطال', en: 'Stage 2 — Hero Growth' },
+      title: { ar: 'اليوم 2 — نمو الأبطال', en: 'Day 2 — Hero Growth' },
       tasksList: [
-        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships', requires: 'cargoShips' },
-        { ar: 'نجوم الأبطال (برتقالي/بنفسجي/أزرق)', en: 'Hero Stars (Orange/Purple/Blue)' }
+        { ar: 'شظايا الأبطال (برتقالي/بنفسجي/أزرق)', en: 'Hero Shards (Orange/Purple/Blue)' },
+        { ar: 'سفن الشحن', en: 'Cargo Ships', requires: 'cargoShips' }
       ]
     },
     {
       day: 3,
-      title: { ar: 'المرحلة 3 — تطهير التهديدات', en: 'Stage 3 — Threat Elimination' },
+      title: { ar: 'اليوم 3 — تنظيف التهديدات', en: 'Day 3 — Threat Cleanup' },
       tasksList: [
-        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships', requires: 'cargoShips' },
-        { ar: 'وحوش Lv.1-40 + حشود قراصنة Lv.1-7', en: 'Beasts Lv.1-40 + Pirate Rallies Lv.1-7' }
+        { ar: 'وحوش + قراصنة مسلحون', en: 'Beasts + Armed Pirates' },
+        { ar: 'سفن الشحن', en: 'Cargo Ships', requires: 'cargoShips' }
       ]
     },
     {
       day: 4,
-      title: { ar: 'المرحلة 4 — تدريب الجنود', en: 'Stage 4 — Troop Training' },
+      title: { ar: 'اليوم 4 — تدريب الجنود', en: 'Day 4 — Troop Training' },
       tasksList: [
-        { ar: 'تدريب الجنود T1-T10', en: 'Train Troops T1–T10' },
-        { ar: 'نوى ذكية', en: 'Smart Cores' },
-        { ar: 'عتاد حصري', en: 'Exclusive Gear', requires: 'exclusiveGear' }
+        { ar: 'تدريب وترقية الوحدات T1–T10 نفسها', en: 'Train & Promote T1–T10 Units' },
+        { ar: 'شظايا العتاد الحصري', en: 'Exclusive Gear Shards', requires: 'exclusiveGear' },
+        { ar: 'النوى الذكية', en: 'Smart Cores' }
       ]
     },
     {
       day: 5,
-      title: { ar: 'المرحلة 5 — جاهزية كاملة', en: 'Stage 5 — Full Readiness' },
+      title: { ar: 'اليوم 5 — الاستعداد الكامل', en: 'Day 5 — Full Readiness' },
       tasksList: [
-        { ar: 'استخبارات + أجزاء الدرون + تسريعات (بناء/أبحاث/تدريب)', en: 'Intel + Drone Parts + Speedups (Build/Tech/Train)' }
+        { ar: 'تسريعات التدريب والبناء والأبحاث', en: 'Training, Build & Research Speedups' },
+        { ar: 'مهام الاستخبارات + الدرون', en: 'Intel Missions + Drone' }
       ]
     },
     {
       day: 6,
-      title: { ar: 'المرحلة 6 — طفرة القوة', en: 'Stage 6 — Power Surge' },
-      svsTitle: { ar: 'المرحلة 6 — طفرة القوة / غارة SvS', en: 'Stage 6 — Power Surge / SvS Raid' },
+      title: { ar: 'اليوم 6 — تصاعد القوة', en: 'Day 6 — Power Surge' },
+      svsTitle: { ar: 'اليوم 6 — تصاعد القوة / يوم الحرب SvS', en: 'Day 6 — Power Surge / Alliance Raid (SvS)' },
       tasksList: [
-        { ar: 'تسريعات (بناء/أبحاث/تدريب) + شظايا برتقالية', en: 'Speedups + Orange Hero Shards' },
-        { ar: 'عتاد حصري', en: 'Exclusive Gear', requires: 'exclusiveGear' },
-        { ar: 'غارة SvS + إغاثة ميدانية 100%', en: 'SvS Raid + 100% Field Relief', requires: 'svsRaid' }
+        { ar: 'كل التسريعات + شظايا الأبطال', en: 'All Speedups + Hero Shards' },
+        { ar: 'شظايا العتاد الحصري', en: 'Exclusive Gear Shards', requires: 'exclusiveGear' },
+        { ar: 'يتبعه يوم إسعاف ساحة المعركة (استعادة 100% من الجرحى مجاناً)', en: 'Followed by Battlefield Relief Day (100% Free Wounded Recovery)', requires: 'svsRaid' }
       ]
     }
   ];
@@ -195,26 +201,22 @@ window.TACTIKOPS_DATA = (() => {
 
   // 100% Original Sharp Geometric Tactical Emblems (Zero Glow Boxes, Inherit currentColor)
   const TACTICAL_SVGS = {
-    // Infantry / Shielder: Angular beveled tactical shield chevron
     shielder: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-badge-svg" aria-hidden="true">
       <polygon points="12,2 20,5 20,13 12,22 4,13 4,5" stroke="currentColor" stroke-width="1.8" fill="none"/>
       <path d="M12 7.5V15.5M9 11H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
     </svg>`,
 
-    // Marksman / Ranger: Precision tactical reticle & vector arrow
     ranger: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-badge-svg" aria-hidden="true">
       <polygon points="12,3 21,12 12,21 3,12" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.7" fill="none"/>
       <path d="M12 1V5M12 19V23M1 12H5M19 12H23" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
       <rect x="10.7" y="10.7" width="2.6" height="2.6" fill="currentColor"/>
     </svg>`,
 
-    // Lancer / Rider: Twin forward thrust spearhead
     rider: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-badge-svg" aria-hidden="true">
       <path d="M4 20L19 5M13 5H19V11" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"/>
       <path d="M8 12L12 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
     </svg>`,
 
-    // Troop Calculator Goal Modes
     mode_count: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
       <rect x="3" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.8"/>
       <rect x="14" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.8"/>
@@ -234,7 +236,6 @@ window.TACTIKOPS_DATA = (() => {
       <rect x="10.5" y="12.5" width="3" height="3" fill="currentColor"/>
     </svg>`,
 
-    // Device / Store Geometric Icons (100% Original)
     device_ios: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
       <rect x="6" y="2" width="12" height="20" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
       <path d="M10 5H14M10 19H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
@@ -258,7 +259,6 @@ window.TACTIKOPS_DATA = (() => {
       <path d="M2.5 8H21.5M8 20H16M12 17V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
     </svg>`,
 
-    // Payment Card Preset Geometric Icons
     card_mada: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
       <rect x="2.5" y="5" width="19" height="14" stroke="currentColor" stroke-width="1.8"/>
       <path d="M2.5 9.5H21.5" stroke="currentColor" stroke-width="1.6"/>
@@ -301,7 +301,6 @@ window.TACTIKOPS_DATA = (() => {
       <path d="M10 5.5V14.5M12.2 8.2C12.2 7.3 11.2 6.8 10 6.8C8.8 6.8 7.8 7.4 7.8 8.3C7.8 9.2 8.7 9.6 10 9.9C11.3 10.2 12.2 10.7 12.2 11.7C12.2 12.6 11.2 13.2 10 13.2C8.7 13.2 7.8 12.6 7.8 11.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
     </svg>`,
 
-    // Top-Up Route Geometric Emblems
     route_web: `<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" class="route-emblem" aria-hidden="true">
       <rect x="3" y="4" width="22" height="16" stroke="currentColor" stroke-width="1.8"/>
       <path d="M3 9H25M9 24H19M14 20V24" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
@@ -360,11 +359,13 @@ window.TACTIKOPS_DATA = (() => {
     </svg>`
   };
 
+  // Calibratable default T1-T10 seasonal points table
   const VERIFIED_SEASONAL_POINTS = {
     T1: 5, T2: 7, T3: 10, T4: 15, T5: 22,
     T6: 32, T7: 46, T8: 64, T9: 88, T10: 118
   };
 
+  // Strictly monotonic base training time weights per troop (seconds at 0% speed buff)
   const TIER_BASE_TIME_WEIGHT = {
     T1: 12, T2: 17, T3: 24, T4: 34, T5: 48,
     T6: 66, T7: 88, T8: 114, T9: 146, T10: 184
@@ -376,21 +377,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops12',
+      img: 'assets/unit-infantry.webp?v=tactikops13',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops12',
+      img: 'assets/unit-marksman.webp?v=tactikops13',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops12',
+      img: 'assets/unit-lancer.webp?v=tactikops13',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
@@ -432,29 +433,30 @@ window.TACTIKOPS_DATA = (() => {
     }
   ];
 
+  // Late-2026 Events (v2.8.0 — Alliance Duel, Seasonal/Lumen Era, Supreme Sea King)
   const TROOP_EVENT_PRESETS = [
     {
       id: 'seasonal',
-      title: { ar: 'الموسمية', en: 'Seasonal' },
-      badge: { ar: 'موثّق 100%', en: 'Verified' },
+      title: { ar: 'الموسمية / عصر اللومن', en: 'Seasonal / Lumen Era' },
+      badge: { ar: 'تقديري قابل للمعايرة', en: 'Calibratable' },
       verified: true
     },
     {
       id: 'vs',
-      title: { ar: 'مبارزة VS', en: 'Alliance VS' },
-      badge: { ar: 'قيم سيرفرك', en: 'Custom' },
+      title: { ar: 'مبارزة التحالف (VS)', en: 'Alliance Duel (VS)' },
+      badge: { ar: 'اليوم 4 جنود / 5–6 تسريعات', en: 'D4 Troops / D5–6 Speedups' },
       verified: false
     },
     {
       id: 'kots',
-      title: { ar: 'ملك البحار', en: 'King of Seas' },
-      badge: { ar: 'قيم سيرفرك', en: 'Custom' },
+      title: { ar: 'ملك البحار (Supreme Sea King)', en: 'Supreme Sea King' },
+      badge: { ar: 'قابل للمعايرة', en: 'Calibratable' },
       verified: false
     },
     {
       id: 'custom',
-      title: { ar: 'مخصصة', en: 'Custom' },
-      badge: { ar: 'يدوي', en: 'Manual' },
+      title: { ar: 'فعالية مخصصة', en: 'Custom Event' },
+      badge: { ar: 'إدخال يدوي', en: 'Manual' },
       verified: false
     }
   ];
@@ -482,6 +484,475 @@ window.TACTIKOPS_DATA = (() => {
       svg: TACTICAL_SVGS.rally_sync
     }
   ];
+
+  // -------------------------------------------------------------------
+  // PURE MATHEMATICAL ENGINE (Additive Denominator Law + Promotion Guard)
+  // -------------------------------------------------------------------
+  const MINISTRY_BUFF_PCT = 50;
+
+  function clampFinite(val, fallback, min = 0, max = 1e12) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function parseOptionalPositiveNumber(val) {
+    if (val === null || val === undefined) return null;
+    const str = String(val).trim();
+    if (!str) return null;
+    const n = Number(str);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return n;
+  }
+
+  function getTierIndexSafe(tierId) {
+    const idx = TROOP_TIERS.indexOf(tierId);
+    return idx >= 0 ? idx : 0;
+  }
+
+  function sanitizePromotionTiers(fromTier, toTier) {
+    let fromIdx = getTierIndexSafe(fromTier);
+    let toIdx = getTierIndexSafe(toTier);
+    if (fromIdx >= TROOP_TIERS.length - 1) fromIdx = TROOP_TIERS.length - 2;
+    if (toIdx <= fromIdx) toIdx = Math.min(TROOP_TIERS.length - 1, fromIdx + 1);
+    return {
+      fromTier: TROOP_TIERS[fromIdx],
+      toTier: TROOP_TIERS[toIdx],
+      fromIdx,
+      toIdx,
+      wasAdjusted: (TROOP_TIERS[fromIdx] !== fromTier || TROOP_TIERS[toIdx] !== toTier)
+    };
+  }
+
+  /**
+   * Additive Denominator Law (True 4X Training Time Formula):
+   *   ActualTime = BaseTime / (1 + currentSpeedBuff + ministryBuff + tempOrderBuff)
+   */
+  function computeAdditiveTime(baseTimeSec, currentSpeedBuffPct = 0, ministryBuffPct = 0, tempOrderBuffPct = 0) {
+    const safeBase = clampFinite(baseTimeSec, 0, 0, 1e12);
+    const cur = clampFinite(currentSpeedBuffPct, 0, 0, 10000) / 100;
+    const min = clampFinite(ministryBuffPct, 0, 0, 10000) / 100;
+    const tmp = clampFinite(tempOrderBuffPct, 0, 0, 10000) / 100;
+    const denom = Math.max(1, 1 + cur + min + tmp);
+    return safeBase / denom;
+  }
+
+  function computeRealBuffSavingsPct(baseDenom, boostedDenom) {
+    const d0 = Math.max(1, clampFinite(baseDenom, 1, 1, 1e6));
+    const d1 = Math.max(d0, clampFinite(boostedDenom, d0, d0, 1e6));
+    if (d1 <= d0) return 0;
+    return (1 - d0 / d1) * 100;
+  }
+
+  function resolveCalibrationAndSpeed(params) {
+    const troopMode = params.troopMode === 'promote' ? 'promote' : 'new';
+    const safeTier = TROOP_TIERS.includes(params.troopTier) ? params.troopTier : 'T9';
+    const promo = sanitizePromotionTiers(params.promoteFromTier || 'T8', params.promoteToTier || 'T9');
+    const targetTier = troopMode === 'promote' ? promo.toTier : safeTier;
+
+    const currentSpeedBuffPct = clampFinite(params.currentSpeedBuffPct, 0, 0, 5000);
+    const tb = params.tempBuffs || {};
+    const ministryActive = Boolean(tb.ministry50 || tb.speed50);
+    const ministryBuffPct = ministryActive ? MINISTRY_BUFF_PCT : 0;
+    const tempOrderBuffPct = (tb.speed10 ? 10 : 0) + (tb.speed20 ? 20 : 0);
+    const totalAddedSpeedBuffPct = ministryBuffPct + tempOrderBuffPct;
+    const capMultiplier = tb.cap200 ? 3 : 1;
+
+    const baseDenom = 1 + currentSpeedBuffPct / 100;
+    const noMinistryDenom = 1 + (currentSpeedBuffPct + tempOrderBuffPct) / 100;
+    const withMinistryDenom = 1 + (currentSpeedBuffPct + tempOrderBuffPct + MINISTRY_BUFF_PCT) / 100;
+    const actualDenom = 1 + (currentSpeedBuffPct + ministryBuffPct + tempOrderBuffPct) / 100;
+
+    // Standard Step 3 barracks batch inputs (shown at currentSpeedBuffPct, before temp/ministry)
+    const step3BatchSize = Math.max(1, Math.floor(clampFinite(params.batchSize, 1000, 1, 1e7)));
+    const step3Hours = Math.max(0, Math.floor(clampFinite(params.batchHours, 8, 0, 9999)));
+    const step3Mins = Math.max(0, Math.floor(clampFinite(params.batchMins, 0, 0, 59)));
+    const step3BatchSec = Math.max(60, step3Hours * 3600 + step3Mins * 60);
+
+    // Optional Barracks Calibration Override (inside Advanced Settings)
+    const calCfg = params.calibration || {};
+    const ovSize = parseOptionalPositiveNumber(calCfg.barracksBatchSize);
+    const ovH = parseOptionalPositiveNumber(calCfg.barracksHours) || 0;
+    const ovM = parseOptionalPositiveNumber(calCfg.barracksMins) || 0;
+    const ovS = parseOptionalPositiveNumber(calCfg.barracksSecs) || 0;
+    const ovTotalSec = Math.round(ovH * 3600 + ovM * 60 + ovS);
+    const isBarracksCalibrated = Boolean(
+      calCfg.barracksEnabled && ovSize !== null && ovSize >= 1 && ovTotalSec >= 1
+    );
+    const barracksTimeMode = calCfg.barracksTimeMode === 'base' ? 'base' : 'shown';
+
+    const wFrom = TIER_BASE_TIME_WEIGHT[promo.fromTier] || 114;
+    const wTo = TIER_BASE_TIME_WEIGHT[targetTier] || 146;
+    const wPromo = Math.max(1, wTo - wFrom);
+
+    let baseBatchSize = step3BatchSize;
+    let baseSecFreshTarget = 0;
+    let baseSecFromTier = 0;
+    let baseSecPromo = 0;
+    let baseSecPerTroop = 0;
+
+    if (isBarracksCalibrated) {
+      baseBatchSize = Math.max(1, Math.floor(ovSize));
+      const calSecPerTroop = ovTotalSec / baseBatchSize;
+      // Infer true 0%-buff BaseTime(TargetTier) to 100.00% precision
+      baseSecFreshTarget = barracksTimeMode === 'base'
+        ? calSecPerTroop
+        : calSecPerTroop * baseDenom;
+      baseSecFromTier = baseSecFreshTarget * (wFrom / wTo);
+      baseSecPromo = Math.max(0.0001, baseSecFreshTarget - baseSecFromTier);
+      baseSecPerTroop = troopMode === 'promote' ? baseSecPromo : baseSecFreshTarget;
+    } else {
+      const shownSecPerTroop = step3BatchSec / step3BatchSize;
+      const inferredOpBaseSec = shownSecPerTroop * baseDenom;
+      if (troopMode === 'promote') {
+        baseSecPromo = inferredOpBaseSec;
+        baseSecFreshTarget = inferredOpBaseSec * (wTo / wPromo);
+        baseSecFromTier = Math.max(0, baseSecFreshTarget - baseSecPromo);
+        baseSecPerTroop = baseSecPromo;
+      } else {
+        baseSecFreshTarget = inferredOpBaseSec;
+        const prevIdx = Math.max(0, getTierIndexSafe(targetTier) - 1);
+        const wPrev = TIER_BASE_TIME_WEIGHT[TROOP_TIERS[prevIdx]] || 12;
+        baseSecFromTier = baseSecFreshTarget * (wPrev / wTo);
+        baseSecPromo = Math.max(0.0001, baseSecFreshTarget - baseSecFromTier);
+        baseSecPerTroop = baseSecFreshTarget;
+      }
+    }
+
+    // Enforce Additive Denominator Law across every derived time metric
+    const shownSecAtCurrent = baseSecPerTroop / baseDenom;
+    const secPerTroopWithoutMinistry = baseSecPerTroop / noMinistryDenom;
+    const secPerTroopWithMinistry = baseSecPerTroop / withMinistryDenom;
+    const effectiveSecPerTroop = baseSecPerTroop / actualDenom;
+
+    const effectiveBatchSize = baseBatchSize * capMultiplier;
+    const baseBatchSec = baseBatchSize * shownSecAtCurrent;
+    const effectiveBatchSec = effectiveBatchSize * effectiveSecPerTroop;
+
+    const realMinistryTimeSavedPct = computeRealBuffSavingsPct(noMinistryDenom, withMinistryDenom);
+    const realTotalBuffTimeSavedPct = computeRealBuffSavingsPct(baseDenom, actualDenom);
+
+    return {
+      troopMode,
+      targetTier,
+      fromTier: promo.fromTier,
+      toTier: promo.toTier,
+      promoAdjusted: promo.wasAdjusted,
+
+      currentSpeedBuffPct,
+      ministryActive,
+      ministryBuffPct,
+      tempOrderBuffPct,
+      speedBuffPct: totalAddedSpeedBuffPct,
+      capMultiplier,
+
+      baseDenom,
+      noMinistryDenom,
+      withMinistryDenom,
+      actualDenom,
+
+      baseBatchSize,
+      baseBatchSec,
+      baseSecPerTroop,
+      baseSecFreshTarget,
+      baseSecFromTier,
+      baseSecPromo,
+
+      shownSecAtCurrent,
+      secPerTroopWithoutMinistry,
+      secPerTroopWithMinistry,
+      effectiveSecPerTroop,
+      effectiveBatchSize,
+      effectiveBatchSec,
+
+      realMinistryTimeSavedPct,
+      realTotalBuffTimeSavedPct,
+      isBarracksCalibrated,
+      barracksTimeMode
+    };
+  }
+
+  function resolveEventPoints(params) {
+    const presetId = params.troopEventPreset || 'seasonal';
+    const preset = TROOP_EVENT_PRESETS.find(p => p.id === presetId) || TROOP_EVENT_PRESETS[0];
+    const troopMode = params.troopMode === 'promote' ? 'promote' : 'new';
+    const safeTier = TROOP_TIERS.includes(params.troopTier) ? params.troopTier : 'T9';
+    const promo = sanitizePromotionTiers(params.promoteFromTier || 'T8', params.promoteToTier || 'T9');
+    const targetTier = troopMode === 'promote' ? promo.toTier : safeTier;
+
+    const overrides = (params.calibration && params.calibration.pointsOverrides) || {};
+    const ovTo = parseOptionalPositiveNumber(overrides[targetTier]);
+    const ovFrom = troopMode === 'promote' ? parseOptionalPositiveNumber(overrides[promo.fromTier]) : null;
+    const hasPointsOverride = ovTo !== null || ovFrom !== null;
+
+    const defaultToPts = VERIFIED_SEASONAL_POINTS[targetTier] || 0;
+    const defaultFromPts = troopMode === 'promote' ? (VERIFIED_SEASONAL_POINTS[promo.fromTier] || 0) : 0;
+
+    // If user explicitly calibrated tier points in Advanced Settings, apply exact Points(Target) - Points(From)
+    if (hasPointsOverride) {
+      const toPts = ovTo !== null ? ovTo : defaultToPts;
+      const fromPts = troopMode === 'promote'
+        ? (ovFrom !== null ? ovFrom : defaultFromPts)
+        : 0;
+      const troopPts = troopMode === 'promote' ? Math.max(0, toPts - fromPts) : toPts;
+      const cfg = (params.customEventConfig && params.customEventConfig[presetId]) || {};
+      const speedupPtsPerMin = preset.verified ? 0 : (parseOptionalPositiveNumber(cfg.speedupPtsPerMin) || 0);
+      return {
+        preset,
+        hasTroopPts: true,
+        troopPts,
+        freshTargetPts: toPts,
+        fromPts,
+        toPts,
+        speedupPtsPerMin,
+        isPointsCalibrated: true
+      };
+    }
+
+    if (preset.verified) {
+      if (troopMode === 'promote') {
+        const diffPts = Math.max(0, defaultToPts - defaultFromPts);
+        return {
+          preset,
+          hasTroopPts: true,
+          troopPts: diffPts,
+          freshTargetPts: defaultToPts,
+          fromPts: defaultFromPts,
+          toPts: defaultToPts,
+          speedupPtsPerMin: 0,
+          isPointsCalibrated: false
+        };
+      }
+      return {
+        preset,
+        hasTroopPts: true,
+        troopPts: defaultToPts,
+        freshTargetPts: defaultToPts,
+        fromPts: 0,
+        toPts: defaultToPts,
+        speedupPtsPerMin: 0,
+        isPointsCalibrated: false
+      };
+    }
+
+    // Custom / VS / Supreme Sea King event inputs
+    const cfg = (params.customEventConfig && params.customEventConfig[presetId]) || {};
+    const troopPtsVal = parseOptionalPositiveNumber(cfg.troopPts);
+    const speedupPtsPerMin = parseOptionalPositiveNumber(cfg.speedupPtsPerMin) || 0;
+
+    let freshTargetPts = troopPtsVal !== null ? troopPtsVal : 0;
+    let fromPts = 0;
+    let toPts = troopPtsVal !== null ? troopPtsVal : 0;
+    if (troopMode === 'promote' && troopPtsVal !== null) {
+      const vDiff = Math.max(1, defaultToPts - defaultFromPts);
+      freshTargetPts = troopPtsVal * (defaultToPts / vDiff);
+      fromPts = Math.max(0, freshTargetPts - troopPtsVal);
+      toPts = freshTargetPts;
+    }
+
+    return {
+      preset,
+      hasTroopPts: troopPtsVal !== null,
+      troopPts: troopPtsVal !== null ? troopPtsVal : 0,
+      freshTargetPts,
+      fromPts,
+      toPts,
+      speedupPtsPerMin,
+      isPointsCalibrated: troopPtsVal !== null
+    };
+  }
+
+  function computeTrainingPlan(params) {
+    const cal = resolveCalibrationAndSpeed(params);
+    const ev = resolveEventPoints(params);
+    const mode = ['by_count', 'by_speedups', 'by_target_points'].includes(params.calcMode)
+      ? params.calcMode
+      : 'by_count';
+
+    let troops = 0;
+    let totalSec = 0;
+    let batches = 0;
+    let troopPointsTotal = 0;
+    let speedupPointsTotal = 0;
+    let totalPoints = 0;
+    let unusedSec = 0;
+    let availSec = 0;
+    const pointsReady = ev.hasTroopPts || ev.speedupPtsPerMin > 0;
+
+    if (mode === 'by_count') {
+      troops = Math.max(0, Math.floor(clampFinite(params.targetTroopCount, 0, 0, 1e9)));
+      totalSec = troops * cal.effectiveSecPerTroop;
+      batches = troops > 0 ? troops / cal.effectiveBatchSize : 0;
+      troopPointsTotal = troops * ev.troopPts;
+      speedupPointsTotal = Math.floor(totalSec / 60) * ev.speedupPtsPerMin;
+      totalPoints = troopPointsTotal + speedupPointsTotal;
+    } else if (mode === 'by_speedups') {
+      const d = Math.max(0, Math.floor(clampFinite(params.speedDays, 0, 0, 9999)));
+      const h = Math.max(0, Math.floor(clampFinite(params.speedHours, 0, 0, 23)));
+      const m = Math.max(0, Math.floor(clampFinite(params.speedMins, 0, 0, 59)));
+      availSec = d * 86400 + h * 3600 + m * 60;
+      troops = (availSec > 0 && cal.effectiveSecPerTroop > 0)
+        ? Math.floor(availSec / cal.effectiveSecPerTroop)
+        : 0;
+      totalSec = troops * cal.effectiveSecPerTroop;
+      unusedSec = Math.max(0, availSec - totalSec);
+      batches = troops > 0 ? troops / cal.effectiveBatchSize : 0;
+      troopPointsTotal = troops * ev.troopPts;
+      speedupPointsTotal = Math.floor(availSec / 60) * ev.speedupPtsPerMin;
+      totalPoints = troopPointsTotal + speedupPointsTotal;
+    } else {
+      const goal = Math.max(0, Math.floor(clampFinite(params.targetPoints, 0, 0, 1e12)));
+      const ptsPerTroopCombined = ev.troopPts + (cal.effectiveSecPerTroop / 60) * ev.speedupPtsPerMin;
+      if (goal > 0 && ptsPerTroopCombined > 0) {
+        troops = Math.ceil(goal / ptsPerTroopCombined);
+        totalSec = troops * cal.effectiveSecPerTroop;
+        batches = troops / cal.effectiveBatchSize;
+        troopPointsTotal = troops * ev.troopPts;
+        speedupPointsTotal = Math.floor(totalSec / 60) * ev.speedupPtsPerMin;
+        totalPoints = troopPointsTotal + speedupPointsTotal;
+      }
+    }
+
+    const totalSecAtCurrentSpeed = troops * cal.shownSecAtCurrent;
+    const timeSavedByBuffsSec = Math.max(0, totalSecAtCurrentSpeed - totalSec);
+    const ptsPerHour = (pointsReady && totalSec > 0) ? (totalPoints / (totalSec / 3600)) : 0;
+
+    // Ministry Buff Comparison (Additive Denominator Law: noMinistryDenom -> withMinistryDenom)
+    let minTimeWithoutSec = troops * cal.secPerTroopWithoutMinistry;
+    let minTimeWithSec = troops * cal.secPerTroopWithMinistry;
+    let minTroopsWithout = troops;
+    let minTroopsWith = troops;
+    let minExtraPoints = 0;
+
+    if (mode === 'by_speedups') {
+      minTroopsWithout = (availSec > 0 && cal.secPerTroopWithoutMinistry > 0)
+        ? Math.floor(availSec / cal.secPerTroopWithoutMinistry)
+        : 0;
+      minTroopsWith = (availSec > 0 && cal.secPerTroopWithMinistry > 0)
+        ? Math.floor(availSec / cal.secPerTroopWithMinistry)
+        : 0;
+      minTimeWithoutSec = minTroopsWith * cal.secPerTroopWithoutMinistry;
+      minTimeWithSec = minTroopsWith * cal.secPerTroopWithMinistry;
+      minExtraPoints = Math.max(0, minTroopsWith - minTroopsWithout) * ev.troopPts;
+    } else if (mode === 'by_target_points' && pointsReady) {
+      const goal = Math.max(0, Math.floor(clampFinite(params.targetPoints, 0, 0, 1e12)));
+      const pNo = ev.troopPts + (cal.secPerTroopWithoutMinistry / 60) * ev.speedupPtsPerMin;
+      const pWi = ev.troopPts + (cal.secPerTroopWithMinistry / 60) * ev.speedupPtsPerMin;
+      minTroopsWithout = (goal > 0 && pNo > 0) ? Math.ceil(goal / pNo) : 0;
+      minTroopsWith = (goal > 0 && pWi > 0) ? Math.ceil(goal / pWi) : 0;
+      minTimeWithoutSec = minTroopsWithout * cal.secPerTroopWithoutMinistry;
+      minTimeWithSec = minTroopsWith * cal.secPerTroopWithMinistry;
+    }
+
+    const ministryComparison = {
+      active: cal.ministryActive,
+      rawBuffPct: MINISTRY_BUFF_PCT,
+      currentSpeedBuffPct: cal.currentSpeedBuffPct,
+      tempOrderBuffPct: cal.tempOrderBuffPct,
+      withoutDenom: cal.noMinistryDenom,
+      withDenom: cal.withMinistryDenom,
+      realTimeSavedPct: cal.realMinistryTimeSavedPct,
+      timeWithoutSec: Math.max(0, minTimeWithoutSec),
+      timeWithSec: Math.max(0, minTimeWithSec),
+      timeSavedSec: Math.max(0, minTimeWithoutSec - minTimeWithSec),
+      troopsWithout: minTroopsWithout,
+      troopsWith: minTroopsWith,
+      extraTroops: Math.max(0, minTroopsWith - minTroopsWithout),
+      extraPoints: Math.max(0, minExtraPoints)
+    };
+
+    // Promotion vs New Training Comparison
+    let comparison = null;
+    if (cal.troopMode === 'promote') {
+      const compareSec = totalSec > 0 ? totalSec : cal.effectiveBatchSec;
+      const promoSecPerTroop = Math.max(0.0001, cal.baseSecPromo / cal.actualDenom);
+      const freshSecPerTroop = Math.max(0.0001, cal.baseSecFreshTarget / cal.actualDenom);
+
+      const promoTroops = Math.floor(compareSec / promoSecPerTroop);
+      const freshTroops = Math.floor(compareSec / freshSecPerTroop);
+
+      const speedPtsSame = Math.floor(compareSec / 60) * ev.speedupPtsPerMin;
+      const promoTotalPts = promoTroops * ev.troopPts + speedPtsSame;
+      const freshTotalPts = freshTroops * ev.freshTargetPts + speedPtsSame;
+
+      const hoursUsed = Math.max(1 / 60, compareSec / 3600);
+      const promoPtsPerHour = promoTotalPts / hoursUsed;
+      const freshPtsPerHour = freshTotalPts / hoursUsed;
+      const pctDiff = freshPtsPerHour > 0
+        ? ((promoPtsPerHour - freshPtsPerHour) / freshPtsPerHour) * 100
+        : 0;
+
+      comparison = {
+        fromTier: cal.fromTier,
+        toTier: cal.toTier,
+        compareSec,
+        promoTroops,
+        freshTroops,
+        promoTotalPts,
+        freshTotalPts,
+        promoPtsPerHour,
+        freshPtsPerHour,
+        pctDiff: Number.isFinite(pctDiff) ? pctDiff : 0,
+        pointsReady: ev.hasTroopPts
+      };
+    }
+
+    // Reference Promotion Efficiency check even in 'new' mode (for T2..T10) for Smart Radar
+    let promoEfficiencyHint = null;
+    if (cal.troopMode === 'promote' && comparison && comparison.pointsReady) {
+      promoEfficiencyHint = {
+        fromTier: cal.fromTier,
+        toTier: cal.toTier,
+        pctDiff: comparison.pctDiff,
+        requiredStock: troops > 0 ? troops : comparison.promoTroops,
+        isCurrentPromote: true
+      };
+    } else if (cal.troopMode === 'new' && ev.hasTroopPts) {
+      const tIdx = getTierIndexSafe(cal.targetTier);
+      if (tIdx >= 1) {
+        const prevTier = TROOP_TIERS[tIdx - 1];
+        const overrides = (params.calibration && params.calibration.pointsOverrides) || {};
+        const prevPts = parseOptionalPositiveNumber(overrides[prevTier]) ?? (VERIFIED_SEASONAL_POINTS[prevTier] || 0);
+        const curPts = ev.freshTargetPts;
+        const promoPts = Math.max(0, curPts - prevPts);
+        const wPrev = TIER_BASE_TIME_WEIGHT[prevTier] || 12;
+        const wCur = TIER_BASE_TIME_WEIGHT[cal.targetTier] || 17;
+        const wDiff = Math.max(1, wCur - wPrev);
+        const freshRate = wCur > 0 ? curPts / wCur : 0;
+        const promoRate = wDiff > 0 ? promoPts / wDiff : 0;
+        const pctDiff = freshRate > 0 ? ((promoRate - freshRate) / freshRate) * 100 : 0;
+        if (Number.isFinite(pctDiff) && pctDiff > 0 && (ev.preset.verified || ev.isPointsCalibrated)) {
+          promoEfficiencyHint = {
+            fromTier: prevTier,
+            toTier: cal.targetTier,
+            pctDiff,
+            requiredStock: troops,
+            isCurrentPromote: false
+          };
+        }
+      }
+    }
+
+    return {
+      cal,
+      ev,
+      mode,
+      troops,
+      totalSec,
+      batches,
+      troopPointsTotal,
+      speedupPointsTotal,
+      totalPoints,
+      unusedSec,
+      ptsPerHour,
+      timeSavedByBuffsSec,
+      pointsReady,
+      isCalibrated: cal.isBarracksCalibrated || ev.isPointsCalibrated,
+      ministryComparison,
+      comparison,
+      promoEfficiencyHint
+    };
+  }
 
   function getUtcDayStartMs(dateObj = new Date()) {
     return Date.UTC(dateObj.getUTCFullYear(), dateObj.getUTCMonth(), dateObj.getUTCDate(), 0, 0, 0, 0);
@@ -540,7 +1011,7 @@ window.TACTIKOPS_DATA = (() => {
         day: null,
         isRestDay: false,
         shortLabel: L === 'en' ? 'Day Unset' : 'ضبط اليوم',
-        stageLabel: L === 'en' ? 'Select current Alliance Duel day (1–6 or Off-Cycle)' : 'اختر يوم مبارزة التحالف الحالي (1–6 أو خارج الجولة)',
+        stageLabel: L === 'en' ? 'Select current Alliance Duel day (1–6 or Relief/Off)' : 'اختر يوم مبارزة التحالف الحالي (1–6 أو إسعاف/راحة)',
         detailLabel: L === 'en' ? 'Not set — pick current day once for UTC tracking' : 'غير محدد — اختر يومك الحالي للمتابعة بتوقيت UTC'
       };
     }
@@ -553,20 +1024,20 @@ window.TACTIKOPS_DATA = (() => {
     if (currentDay === 0) {
       if (L === 'en') {
         const restDetail = hasSvs
-          ? 'Off-Cycle: SvS Field Relief (up to 100% wounded recovery)'
+          ? 'Battlefield Relief Day: 100% free wounded recovery after SvS'
           : 'Off-Cycle: Rest & prep before next duel cycle';
         return {
           configured: true, day: 0, isRestDay: true,
-          shortLabel: hasSvs ? 'SvS Relief' : 'Off-Cycle',
+          shortLabel: hasSvs ? 'Battlefield Relief' : 'Off-Cycle',
           stageLabel: restDetail, detailLabel: restDetail
         };
       }
       const restDetailAr = hasSvs
-        ? 'خارج الجولة: إغاثة ميدانية بعد SvS (حتى 100%)'
+        ? 'يوم إسعاف ساحة المعركة: استعادة 100% من الجرحى مجاناً بعد SvS'
         : 'خارج الجولة: راحة واستعداد للدورة القادمة';
       return {
         configured: true, day: 0, isRestDay: true,
-        shortLabel: hasSvs ? 'إغاثة SvS' : 'خارج الجولة',
+        shortLabel: hasSvs ? 'إسعاف ساحة المعركة' : 'خارج الجولة',
         stageLabel: restDetailAr, detailLabel: restDetailAr
       };
     }
@@ -605,6 +1076,7 @@ window.TACTIKOPS_DATA = (() => {
 
   return {
     PRIVATE_VOTE_ENDPOINT,
+    MINISTRY_BUFF_PCT,
     HERO_GENERATIONS,
     DUEL_DAY_OPTIONS,
     ALLIANCE_DUEL_STAGES,
@@ -617,6 +1089,12 @@ window.TACTIKOPS_DATA = (() => {
     CALC_MODES,
     TROOP_EVENT_PRESETS,
     UPCOMING_TOOLS,
+    sanitizePromotionTiers,
+    computeAdditiveTime,
+    computeRealBuffSavingsPct,
+    resolveCalibrationAndSpeed,
+    resolveEventPoints,
+    computeTrainingPlan,
     getUtcDayStartMs,
     resolveDistrictProfile,
     getTrackedAllianceDuelDay,

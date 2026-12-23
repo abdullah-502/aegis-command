@@ -76,10 +76,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops12" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops12" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops12" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops12" />
+  <link rel="manifest" href="manifest.json?v=tactikops13" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops13" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops13" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops13" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -101,7 +101,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops12" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops13" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -308,41 +308,67 @@
             </div>
           </div>
 
-          <!-- Optional Temp Buffs -->
+          <!-- Current Permanent Training Speed Buff (Additive Denominator Base) -->
+          <div class="tac-section space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="inp-currentSpeedBuff" data-i18n="step3.currentSpeedLabel" class="text-xs font-bold text-[#B4BAC5]">سرعة التدريب الحالية (%)</label>
+              <span id="current-speed-denom-pill" class="mono-num text-xs font-bold text-[#EAECEF]" dir="ltr">2.50x</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="inp-currentSpeedBuff" type="text" lang="en" dir="ltr" inputmode="decimal" oninput="onCurrentSpeedBuffInput(this.value)" class="tactik-input w-28 px-3 py-2 mono-num text-base font-bold text-center" />
+              <div class="flex flex-wrap gap-1.5 flex-1">
+                <button type="button" onclick="setCurrentSpeedBuff(0)" class="quick-chip mono-num">0%</button>
+                <button type="button" onclick="setCurrentSpeedBuff(100)" class="quick-chip mono-num">100%</button>
+                <button type="button" onclick="setCurrentSpeedBuff(150)" class="quick-chip mono-num">150%</button>
+                <button type="button" onclick="setCurrentSpeedBuff(200)" class="quick-chip mono-num">200%</button>
+                <button type="button" onclick="setCurrentSpeedBuff(300)" class="quick-chip mono-num">300%</button>
+              </div>
+            </div>
+            <p data-i18n="step3.currentSpeedHint" class="text-[11.5px] text-muted">تُطبق معادلة المقام التراكمي: الوقت الأساسي ÷ (1 + الحالية + الوزارة + المؤقت)</p>
+          </div>
+
+          <!-- Ministry Buff + Optional Temp Order Buffs -->
           <div class="tac-section space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span data-i18n="step3.tempBuffsLabel" class="text-xs font-bold text-[#B4BAC5]">بوفات مؤقتة</span>
+              <span data-i18n="step3.tempBuffsLabel" class="text-xs font-bold text-[#B4BAC5]">بوفات الأوامر المؤقتة</span>
               <span id="active-buffs-badge" class="text-xs text-muted">مطفأة</span>
             </div>
             <div id="temp-buffs-bar" class="flex flex-wrap gap-2"></div>
+            <div id="step3-ministry-preview" class="text-xs text-muted"></div>
           </div>
 
-          <!-- Collapsible Advanced Settings Drawer (Closed by Default): UTC District Day & Hero Gen -->
+          <!-- Collapsible Advanced Settings Drawer (Closed by Default): Calibration Override + UTC District Calendar -->
           <details id="troop-advanced-drawer" class="adv-drawer">
             <summary>
-              <span data-i18n="step3.advTitle">إعدادات متقدمة (يوم المقاطعة UTC والجيل)</span>
+              <span data-i18n="step3.advTitle">إعدادات متقدمة (معايرة الثكنة والنقاط + تقويم المقاطعة UTC)</span>
               <span class="flex items-center gap-2 text-xs text-muted">
-                <span data-i18n="step3.advHint">اختياري</span>
+                <span id="adv-cal-summary-badge" class="cal-status-badge">تقديري قابل للمعايرة</span>
                 <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
                 </svg>
               </span>
             </summary>
-            <div class="adv-drawer-body space-y-4">
-              <p data-i18n="step3.calendarNote" class="text-xs text-muted">اختر يوم مبارزة التحالف الحالي مرة واحدة للمتابعة التلقائية بـ UTC.</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">رقم المقاطعة (اختياري)</label>
-                  <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
+            <div class="adv-drawer-body space-y-5">
+              <!-- Barracks & Event Calibration Override -->
+              <div id="step3-calibration-box" class="space-y-3"></div>
+
+              <!-- UTC District Calendar & Hero Generation -->
+              <div class="pt-4 border-t border-white/[0.07] space-y-3.5">
+                <p data-i18n="step3.calendarNote" class="text-xs text-muted">اختر يوم مبارزة التحالف الحالي مرة واحدة للمتابعة التلقائية بـ UTC.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">رقم المقاطعة (اختياري)</label>
+                    <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
+                  </div>
+                  <div>
+                    <span data-i18n="step3.genLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
+                    <div id="step3-gen-grid" class="grid grid-cols-3 gap-2"></div>
+                  </div>
                 </div>
-                <div>
-                  <span data-i18n="step3.genLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
-                  <div id="step3-gen-grid" class="grid grid-cols-3 gap-2"></div>
+                <div class="space-y-1.5">
+                  <span data-i18n="step3.duelDayLabel" class="text-xs font-bold text-[#B4BAC5] block">يوم مبارزة التحالف الحالي</span>
+                  <div id="step3-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                 </div>
-              </div>
-              <div class="space-y-1.5">
-                <span data-i18n="step3.duelDayLabel" class="text-xs font-bold text-[#B4BAC5] block">يوم مبارزة التحالف الحالي</span>
-                <div id="step3-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
               </div>
             </div>
           </details>
@@ -376,6 +402,12 @@
 
           <!-- Main Chamfered KPI + Hairline Metrics -->
           <div id="calc-results-area" class="space-y-4"></div>
+
+          <!-- Smart Training Radar (Only shown when real tactical conditions trigger) -->
+          <div id="training-radar-area" class="hidden"></div>
+
+          <!-- Ministry Buff Comparison Card (Additive Denominator Real Time Saved %) -->
+          <div id="ministry-compare-card" class="hidden"></div>
 
           <!-- Promotion vs Fresh Visual Comparison (Crisp Data Bars) -->
           <div id="auto-compare-card" class="hidden"></div>
@@ -609,9 +641,9 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops12"></script>
-  <script src="js/data.js?v=tactikops12"></script>
-  <script src="js/topup.js?v=tactikops12"></script>
-  <script src="js/app.js?v=tactikops12"></script>
+  <script src="js/i18n.js?v=tactikops13"></script>
+  <script src="js/data.js?v=tactikops13"></script>
+  <script src="js/topup.js?v=tactikops13"></script>
+  <script src="js/app.js?v=tactikops13"></script>
 </body>
 </html>
