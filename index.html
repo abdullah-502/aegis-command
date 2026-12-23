@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة</title>
-  <meta name="description" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود والتسريعات والدفعات وترقية الجنود، ومتابعة تقويم مبارزة التحالف بتوقيت UTC بدقة 100% وحفظ محلي آمن." />
+  <meta name="description" content="TactikOps | تاكتيك أوبس — حاسبة الجنود والتسريعات وترقية الوحدات، ومقارِن الشحن الرسمي الآمن لمنارة النجاة (Last Beacon Survival)." />
   <meta name="keywords" content="TactikOps, تاكتيك أوبس, منارة النجاة, Last Beacon Survival, Troop Calculator, حاسبة الجنود, تقويم السيرفرات, مبارزة التحالف, Alliance Duel" />
   <link rel="canonical" href="https://tactikops.pages.dev/" />
   <meta name="theme-color" content="#050608" />
@@ -19,7 +19,7 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:site_name" content="TactikOps" />
   <meta property="og:title" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة" />
-  <meta property="og:description" content="TactikOps — حاسبة الجنود والتسريعات وتقويم مبارزة التحالف بتوقيت UTC للعبة منارة النجاة (Last Beacon Survival) بدقة 100% بدون زحمة." />
+  <meta property="og:description" content="TactikOps — حاسبة الجنود والتسريعات ومقارِن الشحن الرسمي لمنارة النجاة (Last Beacon Survival)." />
   <meta property="og:image" content="https://tactikops.pages.dev/assets/og-tactikops.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
@@ -28,7 +28,7 @@
   <meta property="og:url" content="https://tactikops.pages.dev/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="TactikOps | تاكتيك أوبس — أدوات وحاسبة منارة النجاة" />
-  <meta name="twitter:description" content="TactikOps — أدوات وحاسبة منارة النجاة (Last Beacon Survival): حاسبة الجنود وتقويم مبارزة التحالف بتوقيت UTC في 3 خطوات سريعة." />
+  <meta name="twitter:description" content="TactikOps — حاسبة الجنود والتسريعات ومقارِن الشحن الرسمي لمنارة النجاة (Last Beacon Survival)." />
   <meta name="twitter:image" content="https://tactikops.pages.dev/assets/og-tactikops.png" />
   <meta name="twitter:image:alt" content="TactikOps | تاكتيك أوبس — حاسبة وأدوات منارة النجاة" />
 
@@ -43,7 +43,7 @@
           "url": "https://tactikops.pages.dev/",
           "name": "TactikOps",
           "alternateName": ["تاكتيك أوبس", "TactikOps Tools"],
-          "description": "TactikOps — Tactical tools and precision calculators for strategy games, starting with Last Beacon Survival (منارة النجاة).",
+          "description": "TactikOps — Tactical tools and precision calculators for strategy games, starting with Last Beacon Survival.",
           "image": "https://tactikops.pages.dev/assets/og-tactikops.png",
           "logo": "https://tactikops.pages.dev/assets/icon-512.png",
           "inLanguage": ["ar", "en"]
@@ -59,7 +59,7 @@
           "browserRequirements": "Requires JavaScript",
           "isAccessibleForFree": true,
           "inLanguage": ["ar", "en"],
-          "description": "Troop training & promotion calculator, speedups & batches planner, and zero-guess UTC Alliance Duel calendar tracker for Last Beacon Survival (منارة النجاة).",
+          "description": "Troop training & promotion calculator, speedups & batches planner, clean Top-Up Comparator, and zero-guess UTC Alliance Duel tracker for Last Beacon Survival.",
           "image": "https://tactikops.pages.dev/assets/og-tactikops.png",
           "logo": "https://tactikops.pages.dev/assets/icon-512.png",
           "isPartOf": {
@@ -70,13 +70,13 @@
     }
   </script>
 
-  <!-- Icons for Safari/Apple, Google Search, Bing & PWA -->
+  <!-- Icons -->
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops7" />
+  <link rel="manifest" href="manifest.json?v=tactikops8" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -98,37 +98,31 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops7" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops8" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
-  <div class="studio-wall" aria-hidden="true"></div>
-  <canvas id="ember-canvas" aria-hidden="true"></canvas>
+  <div class="tactical-grid" aria-hidden="true"></div>
   <div class="film-grain" aria-hidden="true"></div>
 
   <!-- Toast Stack -->
-  <div id="toast-stack" aria-live="polite" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+  <div id="toast-stack" aria-live="polite" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
 
   <!-- =====================================================================
-       ULTRA-CLEAN TOP HEADER (Logo + Brand + Compact AR|EN + My Plans)
+       DISCIPLINED TOP HEADER (Matte Solid Bar • Zero Glow • Zero Blur)
        ===================================================================== -->
-  <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
+  <header class="fixed top-0 inset-x-0 z-50 h-14 tac-header">
     <div class="max-w-4xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
-      <!-- Brand -->
-      <a href="#top" onclick="switchActiveTool('troops'); goToStep(1); return false;" class="flex items-center gap-2 sm:gap-2.5 min-w-0 focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/45 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
-            <circle cx="12" cy="11.5" r="2.2" fill="currentColor" />
-          </svg>
-        </div>
-        <span class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <span class="brand-tactikops font-display font-extrabold text-sm sm:text-base tracking-wide whitespace-nowrap">TactikOps</span>
-          <span data-i18n="header.gameBadge" class="hidden xs:inline-block sm:inline-block text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/12 text-slate-300 whitespace-nowrap truncate max-w-[140px] sm:max-w-none">منارة النجاة</span>
-        </span>
+      <a href="#top" onclick="switchActiveTool('troops'); goToStep(1); return false;" class="flex items-center gap-2 min-w-0 focus:outline-none">
+        <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="12,2 21,6.5 21,14 12,22 3,14 3,6.5" />
+          <rect x="10.5" y="10" width="3" height="3" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="brand-tactikops font-bold text-sm sm:text-base whitespace-nowrap">TactikOps</span>
+        <span class="text-white/15 hidden sm:inline">/</span>
+        <span data-i18n="header.gameBadge" class="hidden sm:inline text-xs font-semibold text-muted whitespace-nowrap">منارة النجاة</span>
       </a>
 
-      <!-- Header Right Controls: Compact AR|EN Switcher + Lightweight My Plans -->
       <div class="flex items-center gap-2 shrink-0">
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-btn-ar" onclick="switchLanguage('ar')" class="lang-switch-btn is-active" aria-pressed="true">AR</button>
@@ -136,8 +130,8 @@
         </div>
 
         <button type="button" id="header-plans-btn" onclick="openPlansModal()" class="header-plans-btn">
-          <svg class="w-4 h-4 text-accent-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          <svg class="w-3.5 h-3.5 text-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="square" stroke-linejoin="miter" d="M6 3h12v18l-6-4-6 4V3z" />
           </svg>
           <span data-i18n="header.plansBtn">خططي</span>
           <span id="header-plans-count" class="plans-count-badge mono-num hidden">0</span>
@@ -147,154 +141,144 @@
   </header>
 
   <!-- =====================================================================
-       MAIN CONTENT — FOCUSED 3-STEP WIZARD
+       MAIN COMMAND WORKSPACE
        ===================================================================== -->
-  <main id="top" class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-22 pb-14 space-y-10">
+  <main id="top" class="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 pt-20-tac pb-14 space-y-6">
 
-    <!-- Ultra-Compact Hero (1-line title + 1-line subtitle) -->
-    <section class="text-center space-y-1.5 pt-2">
-      <h1 data-i18n="hero.title" class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-snug">
-        حاسبة الجنود الذكية لمنارة النجاة
-      </h1>
-      <p data-i18n="hero.subtitle" class="text-sm sm:text-base text-slate-300">
-        احسب نقاط الفعالية والتسريعات والدفعات بدقة 100% في 3 خطوات سريعة.
-      </p>
+    <!-- Compact Direct Header -->
+    <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-1">
+      <div class="space-y-0.5">
+        <h1 data-i18n="hero.title" class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF] leading-tight">
+          غرفة عمليات منارة النجاة
+        </h1>
+        <p data-i18n="hero.subtitle" class="text-xs sm:text-sm text-muted">
+          حساب الجنود والتسريعات ومقارنة قنوات الشحن الرسمية — بلا حشو.
+        </p>
+      </div>
     </section>
 
-    <!-- Primary Tool Switcher (Troop Calculator | Smart Top-Up Optimizer) -->
-    <nav data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher -mt-4">
+    <!-- Primary Tool Switcher -->
+    <nav data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher">
       <button type="button" id="tool-tab-troops" onclick="switchActiveTool('troops')" class="tool-tab-btn is-active" aria-pressed="true">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v8m-3-5h6" />
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="12,3 20,7 20,14 12,21 4,14 4,7" />
+          <path stroke-linecap="square" d="M12 8v7M9 11.5h6" />
         </svg>
-        <span data-i18n="nav.troopCalc" class="truncate">حاسبة الجنود</span>
+        <span data-i18n="nav.troopCalc" class="truncate">حاسبة التدريب</span>
       </button>
       <button type="button" id="tool-tab-topup" onclick="switchActiveTool('topup')" class="tool-tab-btn" aria-pressed="false">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="14" rx="2.5" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h4" />
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" />
+          <path stroke-linecap="square" d="M3 10h18M7 15h4" />
         </svg>
         <span data-i18n="nav.topupCalc" class="truncate">مقارِن الشحن</span>
       </button>
     </nav>
 
-    <!-- Single-Line Quiet Tactical District Strip (Zero-Guess UTC Calendar, 1-Click Editable) -->
-    <div id="server-tactical-strip-wrap" class="hidden -mt-4">
-      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" data-i18n-title="strip.editTitle" title="اضغط لتعديل يوم الجولة أو الجيل أو رقم المقاطعة">
-        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-full flex-wrap">
-          <span id="strip-state-badge" class="hidden mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-white"></span>
-          <span id="strip-gen-badge" class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">اختر الجيل</span>
-          <span id="strip-day-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/12 text-slate-200"></span>
-          <span class="mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-black/55 border border-white/12 text-slate-200" dir="ltr">
-            <span class="text-accent-2">UTC</span> <span id="utc-reset-countdown">--:--:--</span>
+    <!-- Quiet Single-Line District UTC Strip (Always Accessible, 1-Click Editable) -->
+    <div id="server-tactical-strip-wrap">
+      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" data-i18n-title="strip.editTitle" title="تعديل يوم المقاطعة والجيل">
+        <div class="flex items-center gap-2 min-w-0 flex-wrap text-xs">
+          <span id="strip-state-badge" class="hidden mono-num font-bold text-[#EAECEF]"></span>
+          <span id="strip-gen-badge" class="mono-num font-bold text-accent-2">الجيل</span>
+          <span class="text-white/15">/</span>
+          <span id="strip-day-badge" class="font-semibold text-[#B4BAC5]"></span>
+          <span class="text-white/15">/</span>
+          <span class="mono-num font-semibold text-muted" dir="ltr">
+            UTC <span id="utc-reset-countdown" class="text-[#EAECEF]">--:--:--</span>
           </span>
         </div>
-        <span id="strip-gen-tip" class="tactical-strip-tip text-xs sm:text-sm text-slate-200"></span>
-        <span data-i18n="strip.edit" class="text-xs font-bold text-accent-2 shrink-0 underline underline-offset-4">تعديل اليوم</span>
+        <span id="strip-gen-tip" class="tactical-strip-tip text-xs text-muted"></span>
+        <span data-i18n="strip.edit" class="text-xs font-bold text-accent-2 shrink-0">ضبط</span>
       </button>
     </div>
 
-    <!-- Guided Wizard Card -->
-    <section id="wizard-shell" class="glass-panel-hero rounded-3xl p-4 sm:p-7 space-y-6">
-
-      <!-- Clickable Progress Stepper -->
-      <nav data-i18n-aria="stepper.aria" aria-label="خطوات الحسبة" class="wizard-stepper grid grid-cols-4 gap-1.5 sm:gap-2.5 pb-4 border-b border-white/[0.08]">
-        <button type="button" id="stepper-btn-1" onclick="jumpToStep(1)" class="step-pill">
-          <span class="step-num mono-num">1</span>
-          <span data-i18n="stepper.step1" class="step-label">هدف الحسبة</span>
-        </button>
-        <button type="button" id="stepper-btn-2" onclick="jumpToStep(2)" class="step-pill">
-          <span class="step-num mono-num">2</span>
-          <span data-i18n="stepper.step2" class="step-label">التفاصيل</span>
-        </button>
-        <button type="button" id="stepper-btn-3" onclick="jumpToStep(3)" class="step-pill">
-          <span class="step-num mono-num">3</span>
-          <span data-i18n="stepper.step3" class="step-label">معسكرك</span>
-        </button>
-        <button type="button" id="stepper-btn-4" onclick="jumpToStep(4)" class="step-pill">
-          <span class="step-num mono-num">✓</span>
-          <span data-i18n="stepper.step4" class="step-label">النتيجة</span>
-        </button>
-      </nav>
-
-      <!-- STEP 1: Choose Goal -->
-      <div id="wizard-step-1" class="wizard-panel space-y-5">
-        <div class="space-y-1">
-          <h2 data-i18n="step1.title" class="font-display text-xl sm:text-2xl font-extrabold text-white">1. وش تبي تحسب اليوم؟</h2>
-          <p data-i18n="step1.subtitle" class="text-sm text-slate-300">اختر نوع الحسبة للانتقال مباشرة إلى الخطوة التالية.</p>
-        </div>
-
-        <div id="step1-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+    <!-- ===================================================================
+         TOOL 1: TROOP CALCULATOR (SMART FOCUS FLOW)
+         =================================================================== -->
+    <section id="wizard-shell" class="tac-shell">
+      <!-- 2px Linear Top Progress Bar -->
+      <div class="tool-progress-track" aria-hidden="true">
+        <div id="wizard-progress-fill" class="tool-progress-fill" style="width: 25%"></div>
       </div>
 
-      <!-- STEP 2: Operation, Tier, Unit, Event & Value -->
-      <div id="wizard-step-2" class="wizard-panel hidden space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 data-i18n="step2.title" class="font-display text-xl sm:text-2xl font-extrabold text-white">2. اختر العملية والمستوى والفعالية</h2>
-            <p id="step2-mode-caption" class="text-sm text-accent-2 mt-0.5"></p>
+      <!-- Interactive Top Summary Breadcrumb Bar -->
+      <nav id="wizard-crumb-bar" data-i18n-aria="stepper.aria" aria-label="مسار الحسبة" class="focus-crumb-bar"></nav>
+
+      <div class="p-4 sm:p-6">
+        <!-- STEP 1: Choose Goal -->
+        <div id="wizard-step-1" class="wizard-panel space-y-4">
+          <div class="space-y-0.5">
+            <h2 data-i18n="step1.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">اختر هدف الحسبة</h2>
+            <p data-i18n="step1.subtitle" class="text-xs sm:text-sm text-muted">اضغط للانتقال مباشرة للتكوين.</p>
           </div>
-          <button type="button" onclick="goToStep(1)" data-i18n="step2.changeGoal" class="text-sm font-semibold text-slate-300 hover:text-white underline underline-offset-4">
-            تغيير هدف الحسبة
-          </button>
+          <div id="step1-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
         </div>
 
-        <!-- Operation Switcher: Fresh Training vs Promotion -->
-        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-black/50 border border-white/[0.1]">
-          <button type="button" id="op-btn-new" onclick="setTroopMode('new')" data-i18n="step2.opNew" class="mode-tab-btn text-center">
-            تدريب جديد
-          </button>
-          <button type="button" id="op-btn-promote" onclick="setTroopMode('promote')" class="mode-tab-btn text-center">
-            <span data-i18n="step2.opPromote">ترقية جنود</span> <span data-i18n="step2.opPromoteNote" class="text-xs opacity-90 font-semibold block sm:inline">(معسكر Lv.10+)</span>
-          </button>
-        </div>
-
-        <!-- Tier Selector (T1-T10 or From -> To) -->
-        <div id="tier-selector-container" class="space-y-2.5"></div>
-
-        <!-- Unit Type Selector (Uncropped object-fit: contain) -->
-        <div class="space-y-2.5">
-          <span data-i18n="step2.unitLabel" class="text-sm font-bold text-slate-200 block">نوع الجندي</span>
-          <div id="unit-class-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3.5"></div>
-        </div>
-
-        <!-- Event Type Selector -->
-        <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.09] space-y-3.5">
+        <!-- STEP 2: Operation, Tier, Unit, Event & Volume -->
+        <div id="wizard-step-2" class="wizard-panel hidden space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span data-i18n="step2.eventTitle" class="text-sm font-extrabold text-white">نوع الفعالية</span>
-            <span data-i18n="step2.eventSub" class="text-sm text-slate-400">دقة 100% بدون تخمين</span>
+            <div>
+              <h2 data-i18n="step2.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">التكوين والكمية</h2>
+              <p id="step2-mode-caption" class="text-xs text-muted mt-0.5"></p>
+            </div>
+            <button type="button" onclick="goToStep(1)" data-i18n="step2.changeGoal" class="text-xs font-bold text-muted hover:text-[#EAECEF] transition-colors">
+              تغيير الهدف
+            </button>
           </div>
-          <div id="event-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-          <div id="event-points-panel"></div>
+
+          <!-- Operation Switcher -->
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="op-btn-new" onclick="setTroopMode('new')" data-i18n="step2.opNew" class="mode-tab-btn">
+              تدريب جديد
+            </button>
+            <button type="button" id="op-btn-promote" onclick="setTroopMode('promote')" class="mode-tab-btn">
+              <span data-i18n="step2.opPromote">ترقية جنود</span>
+              <span data-i18n="step2.opPromoteNote" class="mono-num text-[11px] text-muted ms-1">Lv.10+</span>
+            </button>
+          </div>
+
+          <!-- Tier Selector (Flattened) -->
+          <div id="tier-selector-container" class="tac-section space-y-2.5"></div>
+
+          <!-- Unit Type Selector (Sharp Geometric Emblems) -->
+          <div class="tac-section space-y-2.5">
+            <span data-i18n="step2.unitLabel" class="text-xs font-bold text-muted uppercase tracking-wider block">الوحدة</span>
+            <div id="unit-class-grid" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- Event Type Selector (Flattened) -->
+          <div class="tac-section space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span data-i18n="step2.eventTitle" class="text-xs font-bold text-muted uppercase tracking-wider">الفعالية</span>
+              <span data-i18n="step2.eventSub" class="mono-num text-xs text-muted">دقة 100%</span>
+            </div>
+            <div id="event-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            <div id="event-points-panel"></div>
+          </div>
+
+          <!-- Dynamic Value Input (Focus Anchor) -->
+          <div id="calc-mode-input-area" class="tac-section"></div>
+
+          <!-- Step 2 Footer Navigation -->
+          <div id="step2-nav-bar" class="pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5"></div>
         </div>
 
-        <!-- Dynamic Value Input for Chosen Calc Mode -->
-        <div id="calc-mode-input-area" class="p-4 rounded-2xl bg-black/45 border border-accent/25"></div>
-
-        <!-- Step 2 Footer Navigation (Includes Smart Saved-Camp Shortcut) -->
-        <div id="step2-nav-bar" class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"></div>
-      </div>
-
-      <!-- STEP 3: Batch Speed, Buffs & Server (Zero-Friction Silent Auto-Save) -->
-      <div id="wizard-step-3" class="wizard-panel hidden space-y-6">
-        <div class="space-y-1">
-          <h2 data-i18n="step3.title" class="font-display text-xl sm:text-2xl font-extrabold text-white">3. سرعة الدفعة والبوفات</h2>
-          <p data-i18n="step3.subtitle" class="text-sm text-slate-300">أدخل سعة ووقت الدفعة الواحدة — تُحفظ أرقامك وسيرفرك تلقائياً بصمت على جهازك لتجدها جاهزة عند العودة.</p>
-        </div>
-
-        <!-- 2 Required Numbers from Camp -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-black/40 border border-white/[0.1] space-y-4">
+        <!-- STEP 3: Batch Speed, Buffs + Collapsible Advanced Settings -->
+        <div id="wizard-step-3" class="wizard-panel hidden space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span data-i18n="step3.campDataTitle" class="text-sm font-extrabold text-white">بيانات الدفعة (رقمان فقط)</span>
-            <span id="calibrated-speed-pill" class="mono-num text-sm px-3 py-1 rounded-full bg-accent-soft border border-accent/35 text-accent-2 font-bold">--</span>
+            <div>
+              <h2 data-i18n="step3.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">سرعة الدفعة والبوفات</h2>
+              <p data-i18n="step3.subtitle" class="text-xs sm:text-sm text-muted">تُحفظ القيم تلقائياً على جهازك.</p>
+            </div>
+            <span id="calibrated-speed-pill" class="mono-num text-xs font-bold text-accent-2">--</span>
           </div>
 
+          <!-- 2 Core Numbers from Camp (Flattened) -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Batch Capacity -->
             <div class="space-y-2">
-              <label for="inp-batchSize" data-i18n="step3.batchSizeLabel" class="text-sm font-bold text-slate-200 block">سعة الدفعة الواحدة (جندي)</label>
-              <input id="inp-batchSize" type="number" inputmode="numeric" min="1" step="1" oninput="onBatchInput('batchSize', this.value)" class="tactik-input w-full rounded-xl px-3.5 py-2.5 mono-num text-base font-bold text-center" />
+              <label for="inp-batchSize" data-i18n="step3.batchSizeLabel" class="text-xs font-bold text-[#B4BAC5] block">سعة الدفعة (جندي)</label>
+              <input id="inp-batchSize" type="number" inputmode="numeric" min="1" step="1" oninput="onBatchInput('batchSize', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" onclick="setCampField('batchSize', 500)" class="quick-chip mono-num">500</button>
                 <button type="button" onclick="setCampField('batchSize', 800)" class="quick-chip mono-num">800</button>
@@ -304,261 +288,254 @@
               </div>
             </div>
 
-            <!-- Batch Duration (Hours + Minutes) -->
             <div class="space-y-2">
-              <span data-i18n="step3.batchDurationLabel" class="text-sm font-bold text-slate-200 block">وقت الدفعة الواحدة</span>
-              <div class="grid grid-cols-2 gap-2.5">
+              <span data-i18n="step3.batchDurationLabel" class="text-xs font-bold text-[#B4BAC5] block">وقت الدفعة</span>
+              <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label for="inp-batchHours" data-i18n="step3.hours" class="text-sm text-slate-300 block mb-1">ساعات</label>
-                  <input id="inp-batchHours" type="number" inputmode="numeric" min="0" max="999" oninput="onBatchInput('batchHours', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-base font-bold text-center" />
+                  <label for="inp-batchHours" data-i18n="step3.hours" class="text-xs text-muted block mb-1">ساعات</label>
+                  <input id="inp-batchHours" type="number" inputmode="numeric" min="0" max="999" oninput="onBatchInput('batchHours', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
                 </div>
                 <div>
-                  <label for="inp-batchMins" data-i18n="step3.mins" class="text-sm text-slate-300 block mb-1">دقائق</label>
-                  <input id="inp-batchMins" type="number" inputmode="numeric" min="0" max="59" oninput="onBatchInput('batchMins', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-base font-bold text-center" />
+                  <label for="inp-batchMins" data-i18n="step3.mins" class="text-xs text-muted block mb-1">دقائق</label>
+                  <input id="inp-batchMins" type="number" inputmode="numeric" min="0" max="59" oninput="onBatchInput('batchMins', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
                 </div>
               </div>
-              <p id="calibrated-batch-summary" class="text-sm text-slate-300 mono-num">--</p>
+              <p id="calibrated-batch-summary" class="text-xs text-muted mono-num">--</p>
             </div>
           </div>
 
-          <!-- Optional Temp Buffs (OFF by default) -->
-          <div class="pt-4 border-t border-white/[0.08] space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span data-i18n="step3.tempBuffsLabel" class="text-sm font-bold text-slate-200">بوفات مؤقتة (اختيارية — مطفأة افتراضياً):</span>
-              <span id="active-buffs-badge" class="text-sm text-slate-400">بدون بوفات مؤقتة</span>
+          <!-- Optional Temp Buffs -->
+          <div class="tac-section space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span data-i18n="step3.tempBuffsLabel" class="text-xs font-bold text-[#B4BAC5]">بوفات مؤقتة</span>
+              <span id="active-buffs-badge" class="text-xs text-muted">مطفأة</span>
             </div>
             <div id="temp-buffs-bar" class="flex flex-wrap gap-2"></div>
           </div>
-        </div>
 
-        <!-- Zero-Guess District Calendar & Hero Generation (1-Click, UTC Auto-Tracking) -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] space-y-4">
-          <div class="space-y-1">
-            <span data-i18n="step3.optionalTitle" class="text-sm font-extrabold text-white block">تقويم مقاطعتك وجيل الأبطال (بضغطة واحدة — بدون تخمين)</span>
-            <p data-i18n="step3.calendarNote" class="text-xs sm:text-sm text-slate-300 leading-relaxed">جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-xs sm:text-sm font-bold text-slate-200 block mb-1.5">رقم المقاطعة (اختياري للتسمية فقط)</label>
-              <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+          <!-- Collapsible Advanced Settings Drawer (Closed by Default): UTC District Day & Hero Gen -->
+          <details id="troop-advanced-drawer" class="adv-drawer">
+            <summary>
+              <span data-i18n="step3.advTitle">إعدادات متقدمة (يوم المقاطعة UTC والجيل)</span>
+              <span class="flex items-center gap-2 text-xs text-muted">
+                <span data-i18n="step3.advHint">اختياري</span>
+                <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+                </svg>
+              </span>
+            </summary>
+            <div class="adv-drawer-body space-y-4">
+              <p data-i18n="step3.calendarNote" class="text-xs text-muted">اختر يوم مبارزة التحالف الحالي مرة واحدة للمتابعة التلقائية بـ UTC.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">رقم المقاطعة (اختياري)</label>
+                  <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
+                </div>
+                <div>
+                  <span data-i18n="step3.genLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
+                  <div id="step3-gen-grid" class="grid grid-cols-3 gap-2"></div>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <span data-i18n="step3.duelDayLabel" class="text-xs font-bold text-[#B4BAC5] block">يوم مبارزة التحالف الحالي</span>
+                <div id="step3-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+              </div>
             </div>
-            <div>
-              <span data-i18n="step3.genLabel" class="text-xs sm:text-sm font-bold text-slate-200 block mb-1.5">جيل الأبطال المفتوح حالياً</span>
-              <div id="step3-gen-grid" class="grid grid-cols-3 gap-2"></div>
-            </div>
-          </div>
+          </details>
 
-          <div class="space-y-1.5">
-            <span data-i18n="step3.duelDayLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">يوم مبارزة التحالف الحالي في مقاطعتك</span>
-            <div id="step3-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-          </div>
-        </div>
+          <p data-i18n="step3.trustNote" class="text-xs text-muted">
+            حفظ محلي صامت (localStorage) — بلا تسجيل دخول أو بيانات حساب.
+          </p>
 
-        <!-- Quiet Zero-Friction Auto-Save Trust Note -->
-        <p data-i18n="step3.trustNote" class="text-xs sm:text-sm text-slate-300 bg-white/[0.03] border border-white/[0.08] rounded-2xl px-4 py-3 leading-relaxed">
-          🔒 حفظ تلقائي صامت على جهازك فقط — لا تسجيل دخول ولا كلمة مرور أبداً.
-        </p>
-
-        <!-- Step 3 Navigation -->
-        <div class="pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <button type="button" onclick="goToStep(2)" data-i18n="step3.backDetails" class="btn-ghost py-3 px-5 rounded-2xl text-sm font-bold">
-            → رجوع للتفاصيل
-          </button>
-          <button type="button" id="btn-save-and-calc" onclick="completeStep3AndCalculate()" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
-            <span data-i18n="step3.saveAndCalc">عرض النتيجة ⚡</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- STEP 4: Clean Results Screen -->
-      <div id="wizard-step-4" class="wizard-panel hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 data-i18n="step4.title" class="font-display text-xl sm:text-2xl font-extrabold text-white">نتيجة الحسبة</h2>
-            <p id="result-context-line" class="text-sm text-slate-300 mt-0.5"></p>
-          </div>
-          <button type="button" onclick="goToStep(2)" data-i18n="step4.editDetails" class="text-sm font-bold text-accent-2 hover:text-white underline underline-offset-4">
-            تعديل التفاصيل
-          </button>
-        </div>
-
-        <!-- Main KPI Results -->
-        <div id="calc-results-area" class="space-y-3.5"></div>
-
-        <!-- Automatic Promotion vs Fresh Comparison (Shown automatically in Promote mode) -->
-        <div id="auto-compare-card" class="hidden"></div>
-
-        <!-- Collapsible Timing & Alliance Duel 6-Stage Reminder -->
-        <details id="timing-reminder-details" class="timing-tip rounded-2xl bg-white/[0.03] border border-white/[0.1] px-4 py-3">
-          <summary class="flex items-center justify-between gap-2 text-sm font-bold text-accent-2 select-none">
-            <span data-i18n="step4.timingToggle">؟ تذكير التوقيت والفعاليات</span>
-            <span data-i18n="step4.timingShow" class="text-sm text-slate-400">اضغط للعرض ▾</span>
-          </summary>
-          <div id="alliance-duel-reminder-body" class="mt-3 pt-3 border-t border-white/[0.08] space-y-3"></div>
-        </details>
-
-        <!-- Optional Quick Plan Label + Primary Result Actions -->
-        <div class="pt-2 space-y-3">
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input id="inp-plan-label" type="text" maxlength="44" data-i18n-placeholder="step4.planLabelPh" placeholder="تسمية سريعة اختيارية للخطة (مثلاً: يوم التدريب)..." class="tactik-input flex-1 rounded-xl px-3.5 py-2.5 text-sm" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button type="button" id="btn-copy-summary" onclick="copyTroopSummary()" class="btn-molten py-3.5 px-5 rounded-2xl text-base flex items-center justify-center gap-2">
-              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <span data-i18n="step4.copySummaryBtn">نسخ ملخص الحسبة للتحالف</span>
+          <!-- Step 3 Navigation -->
+          <div class="pt-3 border-t border-white/[0.07] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <button type="button" onclick="goToStep(2)" data-i18n="step3.backDetails" class="btn-ghost py-2.5 px-5 text-sm font-bold">
+              رجوع
             </button>
-            <button type="button" id="btn-save-plan" onclick="saveCurrentPlan()" class="btn-plan-save py-3.5 px-5 rounded-2xl text-base flex items-center justify-center gap-2">
-              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-              </svg>
-              <span data-i18n="step4.savePlanBtn">حفظ الخطة</span>
+            <button type="button" id="btn-save-and-calc" onclick="completeStep3AndCalculate()" class="btn-molten py-3 px-6 text-sm sm:text-base flex items-center justify-center gap-2">
+              <span data-i18n="step3.saveAndCalc">عرض النتيجة</span>
             </button>
           </div>
-          <button type="button" onclick="startNewCalculation()" data-i18n="step4.newCalcBtn" class="btn-ghost w-full py-3 px-5 rounded-2xl text-sm sm:text-base font-bold">
-            حسبة جديدة
-          </button>
         </div>
 
-        <!-- Compact Saved Plans Preview Strip (Shown when user has saved plans) -->
-        <div id="results-saved-plans-strip" class="hidden pt-2 border-t border-white/[0.08]"></div>
+        <!-- STEP 4: Final Output (Chamfered Result Panel + Data Bars) -->
+        <div id="wizard-step-4" class="wizard-panel hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 data-i18n="step4.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">النتيجة النهائية</h2>
+              <p id="result-context-line" class="text-xs text-muted mt-0.5"></p>
+            </div>
+            <button type="button" onclick="goToStep(2)" data-i18n="step4.editDetails" class="text-xs font-bold text-accent-2 hover:text-[#EAECEF] transition-colors">
+              تعديل
+            </button>
+          </div>
 
-        <!-- Single Quiet Contextual Link to Smart Top-Up Comparator -->
-        <div class="pt-1">
+          <!-- Main Chamfered KPI + Hairline Metrics -->
+          <div id="calc-results-area" class="space-y-4"></div>
+
+          <!-- Promotion vs Fresh Visual Comparison (Crisp Data Bars) -->
+          <div id="auto-compare-card" class="hidden"></div>
+
+          <!-- Collapsible Alliance Duel 6-Stage Reference -->
+          <details id="timing-reminder-details" class="adv-drawer">
+            <summary>
+              <span data-i18n="step4.timingToggle">جدول مبارزة التحالف (VS) ومرجع النقاط</span>
+              <span class="flex items-center gap-2 text-xs text-muted">
+                <span data-i18n="step4.timingShow">عرض</span>
+                <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+                </svg>
+              </span>
+            </summary>
+            <div id="alliance-duel-reminder-body" class="adv-drawer-body space-y-3"></div>
+          </details>
+
+          <!-- Plan Save & Primary Actions -->
+          <div class="tac-section space-y-3">
+            <input id="inp-plan-label" type="text" maxlength="44" data-i18n-placeholder="step4.planLabelPh" placeholder="اسم اختياري للخطة (مثلاً: يوم التدريب)..." class="tactik-input w-full px-3 py-2 text-sm" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" id="btn-copy-summary" onclick="copyTroopSummary()" class="btn-molten py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" />
+                  <path stroke-linecap="square" d="M5 15H4V4h11v1" />
+                </svg>
+                <span data-i18n="step4.copySummaryBtn">نسخ للتحالف</span>
+              </button>
+              <button type="button" id="btn-save-plan" onclick="saveCurrentPlan()" class="btn-plan-save py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="square" d="M6 3h12v18l-6-4-6 4V3z" />
+                </svg>
+                <span data-i18n="step4.savePlanBtn">حفظ الخطة</span>
+              </button>
+            </div>
+            <button type="button" onclick="startNewCalculation()" data-i18n="step4.newCalcBtn" class="btn-ghost w-full py-2.5 px-4 text-sm font-bold">
+              حسبة جديدة
+            </button>
+          </div>
+
+          <!-- Saved Plans Strip -->
+          <div id="results-saved-plans-strip" class="hidden tac-section"></div>
+
+          <!-- Quiet Top-Up Link -->
           <button type="button" id="results-topup-nudge" onclick="switchActiveTool('topup')" class="topup-nudge-link">
-            <span data-i18n="step4.topupNudge">تحتاج شحناً لإغلاق الصندوق؟ قارن أرخص وأأمن طريق لبلدك قبل تدفع ←</span>
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="14" rx="2.5" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h4" />
+            <span data-i18n="step4.topupNudge">تحتاج شحناً لإغلاق الصندوق؟ قارن أرخص قناة رسمية لبلدك</span>
+            <svg class="w-4 h-4 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" />
+              <path stroke-linecap="square" d="M3 10h18M7 15h4" />
             </svg>
           </button>
         </div>
       </div>
-
     </section>
 
     <!-- ===================================================================
-         SMART TOP-UP COMPARATOR V1 (Clean Legal Routes Only)
+         TOOL 2: SMART TOP-UP COMPARATOR (SMART FOCUS FLOW)
          =================================================================== -->
-    <section id="topup-shell" class="hidden glass-panel-hero rounded-3xl p-4 sm:p-7">
+    <section id="topup-shell" class="hidden tac-shell">
       <div id="topup-root"></div>
     </section>
 
     <!-- ===================================================================
-         COMING SOON — ONLY 2 CARDS WITH SILENT PRIVATE VOTING
+         UPCOMING TOOLS VOTING (2 FLAT MATTE CARDS)
          =================================================================== -->
-    <section aria-labelledby="coming-soon-heading" class="space-y-4 pt-2">
-      <div class="space-y-1">
-        <h2 id="coming-soon-heading" class="font-display text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-accent shrink-0"></span>
-          <span data-i18n="upcoming.heading">القادم قريباً — شاركنا اختيار الأداة التالية</span>
+    <section aria-labelledby="coming-soon-heading" class="pt-4 border-t border-white/[0.07] space-y-3.5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="coming-soon-heading" data-i18n="upcoming.heading" class="font-display text-base sm:text-lg font-extrabold text-[#EAECEF]">
+          الأدوات القادمة
         </h2>
-        <p data-i18n="upcoming.subtitle" class="text-sm text-slate-400">صوتك يساعدنا في ترتيب أولوية الإطلاق القادم لمنارة النجاة.</p>
+        <p data-i18n="upcoming.subtitle" class="text-xs text-muted">صوّت لتحديد الأولوية القادمة.</p>
       </div>
-
-      <div id="upcoming-tools-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      <div id="upcoming-tools-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
 
     <!-- ===================================================================
-         CLEAN PROFESSIONAL FOOTER
+         QUIET FOOTER + PERMANENT INDEPENDENT DISCLAIMER & LEGAL LINKS
          =================================================================== -->
-    <footer class="pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
-      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
-        <button type="button" onclick="openModal('modal-about')" data-i18n="footer.about" class="hover:text-accent-2 transition-colors font-semibold">
-          عن المنصة وسجل الإصدار (v1.0)
-        </button>
-        <a href="terms.html" data-i18n="footer.terms" class="hover:text-accent-2 transition-colors font-semibold">
-          شروط الاستخدام
-        </a>
-        <a href="privacy.html" data-i18n="footer.privacy" class="hover:text-accent-2 transition-colors font-semibold">
-          سياسة الخصوصية
-        </a>
-        <a href="refund.html" data-i18n="footer.refund" class="hover:text-accent-2 transition-colors font-semibold">
-          سياسة الاسترجاع
-        </a>
-        <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-accent-2 transition-colors font-semibold">
-          اقتراح ميزة / تواصل معنا
-        </button>
+    <footer class="pt-5 border-t border-white/[0.07] space-y-3 text-xs text-muted">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
+          <button type="button" onclick="openModal('modal-about')" data-i18n="footer.about" class="hover:text-[#EAECEF] transition-colors font-semibold">
+            عن المنصة (v1.0)
+          </button>
+          <a href="terms.html" data-i18n="footer.terms" class="hover:text-[#EAECEF] transition-colors font-semibold">الشروط</a>
+          <a href="privacy.html" data-i18n="footer.privacy" class="hover:text-[#EAECEF] transition-colors font-semibold">الخصوصية</a>
+          <a href="refund.html" data-i18n="footer.refund" class="hover:text-[#EAECEF] transition-colors font-semibold">الاسترجاع</a>
+          <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-[#EAECEF] transition-colors font-semibold">
+            اقتراح / تواصل
+          </button>
+        </div>
+        <span class="mono-num text-muted">TactikOps • v1.0</span>
       </div>
-      <p class="mono-num text-sm text-slate-400">TactikOps • v1.0</p>
+      <p data-i18n="footer.disclaimer" class="text-[11.5px] text-muted/85 text-center sm:text-start">
+        مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. جميع الأيقونات أصلية 100%.
+      </p>
     </footer>
   </main>
 
   <!-- =====================================================================
-       MODAL 1: SAVED DUEL PLANS (MY PLANS + QUICK COMPARE)
+       MODAL 1: SAVED DUEL PLANS
        ===================================================================== -->
-  <div id="modal-plans" role="dialog" aria-modal="true" aria-labelledby="modal-plans-title" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('modal-plans')">
-    <div class="glass-modal rounded-3xl p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative space-y-5">
+  <div id="modal-plans" role="dialog" aria-modal="true" aria-labelledby="modal-plans-title" class="fixed inset-0 z-[100] hidden items-center justify-center tac-modal-backdrop p-4" onclick="if(event.target===this) closeModal('modal-plans')">
+    <div class="tac-modal p-5 sm:p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative space-y-4">
       <button type="button" onclick="closeModal('modal-plans')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
-      <div class="flex flex-wrap items-center justify-between gap-2 pl-10 rtl-pl-10">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 id="modal-plans-title" data-i18n="plans.modalTitle" class="font-display text-xl font-extrabold text-white">خطط يوم التدريب المحفوظة</h2>
-            <span id="modal-plans-cap" class="mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/35 text-accent-2">0/5</span>
-          </div>
-          <p data-i18n="plans.modalSub" class="text-sm text-slate-300 mt-1">قارن بين خطتين أو حمّل أي خطة بضغطة واحدة — محفوظة محلياً على جهازك فقط.</p>
+      <div class="pl-10 rtl-pl-10">
+        <div class="flex items-center gap-2">
+          <h2 id="modal-plans-title" data-i18n="plans.modalTitle" class="font-display text-lg font-extrabold text-[#EAECEF]">الخطط المحفوظة</h2>
+          <span id="modal-plans-cap" class="mono-num text-xs font-bold text-accent-2">0/5</span>
         </div>
+        <p data-i18n="plans.modalSub" class="text-xs text-muted mt-0.5">حفظ محلي حتى 5 خطط مع مقارنة فورية.</p>
       </div>
 
-      <!-- Quick Comparison Area (Visible when 2 plans are selected) -->
       <div id="plans-compare-area" class="hidden"></div>
+      <div id="plans-list-area" class="space-y-2.5"></div>
 
-      <!-- Plans List -->
-      <div id="plans-list-area" class="space-y-3"></div>
-
-      <!-- Modal Footer Actions -->
-      <div id="plans-modal-footer" class="hidden pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
-        <button type="button" id="btn-compare-latest" onclick="compareLatestTwoPlans()" data-i18n="plans.compareLatest" class="btn-ghost py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold border-accent/40 text-accent-2 hover:text-white">
-          مقارنة أحدث خطتين
+      <div id="plans-modal-footer" class="hidden pt-3 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-compare-latest" onclick="compareLatestTwoPlans()" data-i18n="plans.compareLatest" class="btn-ghost py-2 px-3.5 text-xs font-bold">
+          قارن أحدث خطتين
         </button>
-        <button type="button" onclick="clearAllSavedPlans()" data-i18n="plans.clearAll" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-xs sm:text-sm font-bold transition-colors">
-          مسح جميع الخطط
+        <button type="button" onclick="clearAllSavedPlans()" data-i18n="plans.clearAll" class="plan-action-btn is-danger py-2 px-3.5 text-xs font-bold">
+          مسح الكل
         </button>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 2: ABOUT & CHANGELOG (v1.0)
+       MODAL 2: ABOUT & CHANGELOG
        ===================================================================== -->
-  <div id="modal-about" role="dialog" aria-modal="true" aria-labelledby="modal-about-title" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('modal-about')">
-    <div class="glass-modal rounded-3xl p-5 sm:p-7 max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-4">
+  <div id="modal-about" role="dialog" aria-modal="true" aria-labelledby="modal-about-title" class="fixed inset-0 z-[100] hidden items-center justify-center tac-modal-backdrop p-4" onclick="if(event.target===this) closeModal('modal-about')">
+    <div class="tac-modal p-5 sm:p-6 max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-4">
       <button type="button" onclick="closeModal('modal-about')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
-      <div class="flex items-center gap-2.5">
-        <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 mono-num text-sm font-bold">v1.0</span>
-        <h2 id="modal-about-title" data-i18n="modals.aboutTitle" class="font-display text-xl font-extrabold text-white">عن TactikOps | تاكتيك أوبس وسجل الإصدار</h2>
+      <div class="flex items-center gap-2 pl-10 rtl-pl-10">
+        <h2 id="modal-about-title" data-i18n="modals.aboutTitle" class="font-display text-lg font-extrabold text-[#EAECEF]">TactikOps — سجل الإصدار</h2>
+        <span data-i18n="modals.aboutLogTitle" class="mono-num text-xs font-bold text-accent-2">v1.0</span>
       </div>
-      <p data-i18n-html="modals.aboutDesc" class="text-sm text-slate-200 leading-relaxed">
-        <strong>TactikOps | تاكتيك أوبس</strong> منصة أدوات تكتيكية عربية وعالمية فائقة البساطة تبدأ بوحدة <strong>منارة النجاة</strong>، مصمّمة لتقديم حسبة دقيقة 100% للجنود والتسريعات ونقاط الفعاليات وتقويم السيرفرات بدون زحمة أو أرقام تخمينية.
-      </p>
-      <div class="p-4 rounded-2xl bg-black/45 border border-white/[0.08] space-y-2">
-        <h3 data-i18n="modals.aboutLogTitle" class="text-sm font-extrabold text-accent-2">سجل الإصدار — v1.0 (الإطلاق النظيف)</h3>
-        <ul id="about-changelog-list" class="space-y-1.5 text-sm text-slate-200 list-disc pr-5 rtl-list"></ul>
+      <p data-i18n-html="modals.aboutDesc" class="text-sm text-[#B4BAC5] leading-relaxed"></p>
+      <div class="pt-3 border-t border-white/[0.07]">
+        <ul id="about-changelog-list" class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 rtl-list"></ul>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 3: PRIVACY & TERMS
+       MODAL 3: PRIVACY SHORT SUMMARY
        ===================================================================== -->
-  <div id="modal-privacy" role="dialog" aria-modal="true" aria-labelledby="modal-privacy-title" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('modal-privacy')">
-    <div class="glass-modal rounded-3xl p-5 sm:p-7 max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-4">
+  <div id="modal-privacy" role="dialog" aria-modal="true" aria-labelledby="modal-privacy-title" class="fixed inset-0 z-[100] hidden items-center justify-center tac-modal-backdrop p-4" onclick="if(event.target===this) closeModal('modal-privacy')">
+    <div class="tac-modal p-5 sm:p-6 max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-4">
       <button type="button" onclick="closeModal('modal-privacy')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
-      <h2 id="modal-privacy-title" data-i18n="modals.privacyTitle" class="font-display text-xl font-extrabold text-white">الخصوصية وشروط الاستخدام</h2>
-      <div class="space-y-3 text-sm text-slate-200 leading-relaxed">
-        <div class="p-3.5 rounded-2xl bg-black/45 border border-white/[0.08]">
-          <strong data-i18n="modals.p1Title" class="text-accent-2 block mb-1">1) الحفظ المحلي الكامل (Local-Only)</strong>
-          <span data-i18n-html="modals.p1Body">تُحفظ إعدادات معسكرك داخل متصفح جهازك فقط عبر <span class="mono-num">localStorage</span>.</span>
+      <h2 id="modal-privacy-title" data-i18n="modals.privacyTitle" class="font-display text-lg font-extrabold text-[#EAECEF]">الخصوصية والأمان</h2>
+      <div class="space-y-3 text-sm text-[#B4BAC5] leading-relaxed">
+        <div class="pt-2 border-t border-white/[0.07]">
+          <strong data-i18n="modals.p1Title" class="text-[#EAECEF] block mb-0.5"></strong>
+          <span data-i18n-html="modals.p1Body"></span>
         </div>
-        <div class="p-3.5 rounded-2xl bg-black/45 border border-white/[0.08]">
-          <strong data-i18n="modals.p2Title" class="text-accent-2 block mb-1">2) أمان حسابك باللعبة</strong>
-          <span data-i18n-html="modals.p2Body">لا تطلب منصة TactikOps أبداً كلمة مرور حسابك.</span>
+        <div class="pt-2 border-t border-white/[0.07]">
+          <strong data-i18n="modals.p2Title" class="text-[#EAECEF] block mb-0.5"></strong>
+          <span data-i18n-html="modals.p2Body"></span>
         </div>
-        <div class="p-3.5 rounded-2xl bg-black/45 border border-white/[0.08]">
-          <strong data-i18n="modals.p3Title" class="text-accent-2 block mb-1">3) إخلاء المسؤولية وحفظ الحقوق</strong>
-          <span data-i18n-html="modals.p3Body">TactikOps مشروع مجتمعي مستقل ومجاني.</span>
+        <div class="pt-2 border-t border-white/[0.07]">
+          <strong data-i18n="modals.p3Title" class="text-[#EAECEF] block mb-0.5"></strong>
+          <span data-i18n-html="modals.p3Body"></span>
         </div>
       </div>
     </div>
@@ -567,83 +544,70 @@
   <!-- =====================================================================
        MODAL 4: SUGGEST A FEATURE / CONTACT
        ===================================================================== -->
-  <div id="modal-contact" role="dialog" aria-modal="true" aria-labelledby="modal-contact-title" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('modal-contact')">
-    <div class="glass-modal rounded-3xl p-5 sm:p-7 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4">
+  <div id="modal-contact" role="dialog" aria-modal="true" aria-labelledby="modal-contact-title" class="fixed inset-0 z-[100] hidden items-center justify-center tac-modal-backdrop p-4" onclick="if(event.target===this) closeModal('modal-contact')">
+    <div class="tac-modal p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4">
       <button type="button" onclick="closeModal('modal-contact')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
-      <div>
-        <h2 id="modal-contact-title" data-i18n="modals.contactTitle" class="font-display text-xl font-extrabold text-white">اقتراح ميزة / تواصل معنا</h2>
-        <p data-i18n="modals.contactSub" class="text-sm text-slate-300 mt-1">عندك فكرة لأداة جديدة أو ملاحظة على الحسبة؟ اكتبها هنا وسنراجعها مباشرة.</p>
+      <div class="pl-10 rtl-pl-10">
+        <h2 id="modal-contact-title" data-i18n="modals.contactTitle" class="font-display text-lg font-extrabold text-[#EAECEF]">اقتراح ميزة / تواصل</h2>
+        <p data-i18n="modals.contactSub" class="text-xs text-muted mt-0.5">أرسل فكرتك أو ملاحظتك مباشرة.</p>
       </div>
-      <form id="contact-form" onsubmit="submitSuggestion(event)" class="space-y-3.5">
+      <form id="contact-form" onsubmit="submitSuggestion(event)" class="space-y-3">
         <input id="c-honey" name="_honey" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
         <div>
-          <label for="c-sender" data-i18n="modals.contactSenderLabel" class="text-sm font-bold text-slate-200 block mb-1">اسم القائد أو التحالف (اختياري)</label>
-          <input id="c-sender" type="text" maxlength="40" data-i18n-placeholder="modals.contactSenderPh" placeholder="مثلاً: أبو فهد — تحالف KSA" class="tactik-input w-full rounded-xl px-3.5 py-2.5" />
+          <label for="c-sender" data-i18n="modals.contactSenderLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1">الاسم أو التحالف (اختياري)</label>
+          <input id="c-sender" type="text" maxlength="40" data-i18n-placeholder="modals.contactSenderPh" placeholder="أبو فهد — KSA" class="tactik-input w-full px-3 py-2" />
         </div>
         <div>
-          <label for="c-message" data-i18n="modals.contactMsgLabel" class="text-sm font-bold text-slate-200 block mb-1">اقتراحك أو ملاحظتك</label>
-          <textarea id="c-message" rows="4" maxlength="600" required data-i18n-placeholder="modals.contactMsgPh" placeholder="اكتب الفكرة أو الملاحظة باختصار..." class="tactik-input w-full rounded-xl px-3.5 py-2.5 resize-y"></textarea>
+          <label for="c-message" data-i18n="modals.contactMsgLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1">الرسالة</label>
+          <textarea id="c-message" rows="4" maxlength="600" required data-i18n-placeholder="modals.contactMsgPh" placeholder="اكتب الفكرة باختصار..." class="tactik-input w-full px-3 py-2 resize-y"></textarea>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-          <button type="submit" data-i18n="modals.contactSubmit" class="btn-molten flex-1 py-3 px-5 rounded-xl text-sm sm:text-base">
-            إرسال الاقتراح
-          </button>
-          <button type="button" onclick="copySuggestionText()" data-i18n="modals.contactCopy" class="btn-ghost py-3 px-4 rounded-xl text-sm font-bold">
-            نسخ النص للمشاركة
-          </button>
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <button type="submit" data-i18n="modals.contactSubmit" class="btn-molten flex-1 py-2.5 px-4 text-sm">إرسال</button>
+          <button type="button" onclick="copySuggestionText()" data-i18n="modals.contactCopy" class="btn-ghost py-2.5 px-4 text-sm font-bold">نسخ النص</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 5: ZERO-GUESS 1-STEP DISTRICT & UTC CALENDAR SETUP
+       MODAL 5: DISTRICT UTC CALENDAR (ON-DEMAND FROM TOP STRIP)
        ===================================================================== -->
-  <div id="modal-onboarding" role="dialog" aria-modal="true" aria-labelledby="modal-onboarding-title" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) skipServerOnboarding()">
-    <div class="glass-modal rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4 border-accent/35">
-      <button type="button" onclick="skipServerOnboarding()" data-i18n-aria="modals.obCloseAria" aria-label="تخطّي وإغلاق" class="modal-close-btn">✕</button>
-      <div class="space-y-1 pl-8 rtl-pl-8">
-        <span data-i18n="modals.obBadge" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2">إعداد دقيق بدون تخمين</span>
-        <h2 id="modal-onboarding-title" data-i18n="modals.obTitle" class="font-display text-lg sm:text-xl font-extrabold text-white">ضبط تقويم مقاطعتك بضغطة واحدة</h2>
-        <p data-i18n="modals.obSub" class="text-xs sm:text-sm text-slate-300 leading-relaxed">جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.</p>
+  <div id="modal-onboarding" role="dialog" aria-modal="true" aria-labelledby="modal-onboarding-title" class="fixed inset-0 z-[105] hidden items-center justify-center tac-modal-backdrop p-4" onclick="if(event.target===this) skipServerOnboarding()">
+    <div class="tac-modal p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4">
+      <button type="button" onclick="skipServerOnboarding()" data-i18n-aria="modals.obCloseAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
+      <div class="space-y-0.5 pl-8 rtl-pl-8">
+        <h2 id="modal-onboarding-title" data-i18n="modals.obTitle" class="font-display text-lg font-extrabold text-[#EAECEF]">ضبط تقويم المقاطعة (UTC)</h2>
+        <p data-i18n="modals.obSub" class="text-xs text-muted">اختر يومك الحالي مرة واحدة للمتابعة التلقائية يومياً.</p>
       </div>
 
-      <!-- 1. Optional District Number (Reference & Label Only) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="ob-stateNum" data-i18n="modals.obStateLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">رقم المقاطعة (اختياري)</label>
+          <input id="ob-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="31" oninput="onOnboardingStateInput(this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center font-bold" />
+        </div>
+        <div>
+          <span data-i18n="modals.obGenLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
+          <div id="ob-gen-grid" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+      </div>
+
       <div class="space-y-1.5">
-        <label for="ob-stateNum" data-i18n="modals.obStateLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">رقم المقاطعة (اختياري للتسمية فقط)</label>
-        <input id="ob-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onOnboardingStateInput(this.value)" class="tactik-input w-full rounded-xl px-3.5 py-2.5 mono-num text-center text-base font-bold" />
+        <span data-i18n="modals.obDuelDayLabel" class="text-xs font-bold text-[#B4BAC5] block">يوم مبارزة التحالف الحالي</span>
+        <div id="ob-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
       </div>
 
-      <!-- 2. 1-Click Current Alliance Duel Day (Days 1–6 + Off-Cycle) -->
-      <div class="space-y-1.5">
-        <span data-i18n="modals.obDuelDayLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">يوم مبارزة التحالف الحالي في مقاطعتك</span>
-        <div id="ob-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-      </div>
-
-      <!-- 3. 1-Click Current Hero Generation (G1 / G2 / G3) -->
-      <div class="space-y-1.5">
-        <span data-i18n="modals.obGenLabel" class="text-xs sm:text-sm font-bold text-slate-200 block">جيل الأبطال المفتوح حالياً</span>
-        <div id="ob-gen-grid" class="grid grid-cols-3 gap-2"></div>
-      </div>
-
-      <!-- Live UTC Calendar Summary Preview -->
       <div id="ob-auto-preview" class="auto-preview-card"></div>
 
-      <!-- Clear Action Buttons: Save + Prominent Skip -->
-      <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-        <button type="button" id="btn-ob-save" onclick="saveServerOnboarding()" data-i18n="modals.obSave" class="btn-molten flex-1 py-3 px-4 rounded-xl text-sm sm:text-base">
-          حفظ ومتابعة التقويم تلقائياً
-        </button>
-        <button type="button" id="btn-ob-skip" onclick="skipServerOnboarding()" data-i18n="modals.obSkip" class="btn-ghost py-3 px-4 rounded-xl text-sm sm:text-base font-bold border-accent/45 text-accent-2 hover:text-white">
-          تخطّي للحاسبة مباشرة ←
-        </button>
+      <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <button type="button" id="btn-ob-save" onclick="saveServerOnboarding()" data-i18n="modals.obSave" class="btn-molten flex-1 py-2.5 px-4 text-sm">حفظ</button>
+        <button type="button" id="btn-ob-skip" onclick="skipServerOnboarding()" data-i18n="modals.obSkip" class="btn-ghost py-2.5 px-4 text-sm font-bold">إغلاق</button>
       </div>
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops7"></script>
-  <script src="js/data.js?v=tactikops7"></script>
-  <script src="js/topup.js?v=tactikops7"></script>
-  <script src="js/app.js?v=tactikops7"></script>
+  <script src="js/i18n.js?v=tactikops8"></script>
+  <script src="js/data.js?v=tactikops8"></script>
+  <script src="js/topup.js?v=tactikops8"></script>
+  <script src="js/app.js?v=tactikops8"></script>
 </body>
 </html>

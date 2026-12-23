@@ -17,7 +17,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops7" />
+  <link rel="manifest" href="manifest.json?v=tactikops8" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +37,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/style.css?v=tactikops7" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops8" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white"
   data-title-ar="TactikOps | سياسة الاسترجاع والاستخدام العادل"
@@ -45,19 +45,17 @@
   data-desc-ar="سياسة الاسترجاع والاستخدام العادل لمنصة TactikOps: نافذة 7 أيام للاشتراك الفردي بأقل من 5 تحليلات، عدم استرجاع أكواد الهدايا Gift Pass Codes بعد تفعيلها، وسقف الاستخدام العادل."
   data-desc-en="TactikOps Refund & Fair Use Policy: 7-day refund window for individual subscriptions with under 5 image analyses, non-refundable redeemed Gift Pass Codes, and clear monthly fair-use caps.">
 
-  <div class="studio-wall" aria-hidden="true"></div>
+  <div class="tactical-grid" aria-hidden="true"></div>
   <div class="film-grain" aria-hidden="true"></div>
 
-  <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
+  <header class="fixed top-0 inset-x-0 z-50 h-14 tac-header">
     <div class="max-w-4xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
-      <a href="./" class="flex items-center gap-2 sm:gap-2.5 min-w-0 focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/45 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
-            <circle cx="12" cy="11.5" r="2.2" fill="currentColor" />
-          </svg>
-        </div>
-        <span class="brand-tactikops font-display font-extrabold text-sm sm:text-base tracking-wide whitespace-nowrap">TactikOps</span>
+      <a href="./" class="flex items-center gap-2 min-w-0 focus:outline-none">
+        <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="12,2 21,6.5 21,14 12,22 3,14 3,6.5" />
+          <rect x="10.5" y="10" width="3" height="3" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="brand-tactikops font-bold text-sm sm:text-base whitespace-nowrap">TactikOps</span>
       </a>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -65,135 +63,135 @@
           <button type="button" id="lang-btn-ar" onclick="switchLegalLanguage('ar')" class="lang-switch-btn is-active" aria-pressed="true">AR</button>
           <button type="button" id="lang-btn-en" onclick="switchLegalLanguage('en')" class="lang-switch-btn" aria-pressed="false">EN</button>
         </div>
-        <a href="./" class="header-plans-btn" data-ar="← العودة للرئيسية" data-en="← Back to Home">← العودة للرئيسية</a>
+        <a href="./" class="header-plans-btn" data-ar="العودة للأداة" data-en="Back to Tool">العودة للأداة</a>
       </div>
     </div>
   </header>
 
-  <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-22 pb-14 space-y-8">
+  <main class="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 pt-20-tac pb-14 space-y-6">
     <!-- ARABIC CONTENT -->
-    <article data-lang-block="ar" class="glass-panel-hero rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="space-y-2 border-b border-white/[0.08] pb-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold">وثيقة قانونية إلزامية</span>
-          <span class="mono-num text-xs text-slate-400">آخر تحديث: 2026-12-23</span>
+    <article data-lang-block="ar" class="legal-article p-5 sm:p-7 space-y-5">
+      <div class="space-y-1.5 border-b border-white/[0.07] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mono-num">
+          <span>LEGAL / REFUND &amp; FAIR USE</span>
+          <span>2026-12-23</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">سياسة الاسترجاع والإلغاء والاستخدام العادل</h1>
-        <p class="text-sm text-slate-300 leading-relaxed">تظل الأدوات الأساسية في <strong>TactikOps</strong> مجانية بالكامل. وتنطبق هذه السياسة بشفافية كاملة على أي اشتراكات <strong>Pro</strong> أو أكواد هدايا تُطرح مستقبلاً عبر وسيط الدفع المعتمد (Merchant of Record).</p>
+        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF]">سياسة الاسترجاع والإلغاء والاستخدام العادل</h1>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">تظل الأدوات الأساسية في <strong>TactikOps</strong> مجانية بالكامل. وتنطبق هذه السياسة بشفافية كاملة على أي اشتراكات <strong>Pro</strong> أو أكواد هدايا تُطرح مستقبلاً عبر وسيط الدفع المعتمد (Merchant of Record).</p>
       </div>
 
-      <section class="p-4 sm:p-5 rounded-2xl bg-black/50 border border-accent/35 space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">1. نافذة الاسترجاع خلال 7 أيام (الاشتراك الفردي فقط)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">1. نافذة الاسترجاع خلال 7 أيام (الاشتراك الفردي فقط)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           يحق للمشترك طلب استرجاع كامل قيمة اشتراك Pro الفردي خلال <strong>7 أيام تقويمية</strong> من تاريخ الشراء، <strong>بشرط واحد واضح وعادل:</strong> أن يكون إجمالي الاستهلاك الفعلي <strong>أقل من 5 تحليلات صور</strong> (<span class="mono-num">&lt; 5</span> Vision AI analyses) خلال فترة الاشتراك.
         </p>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p class="text-xs text-muted leading-relaxed">
           في حال تجاوز الاستهلاك 5 تحليلات صور أو مرور أكثر من 7 أيام، يبقى الاشتراك سارياً حتى نهاية الدورة المدفوعة مع إمكانية إلغاء التجديد التلقائي في أي وقت بضغطة واحدة.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">2. أكواد الهدايا (Gift Pass Codes)</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pr-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">2. أكواد الهدايا (Gift Pass Codes)</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 leading-relaxed">
           <li>يتم إهداء اشتراك Pro حصراً عبر <strong>أكواد هدايا فريدة صالحة للاستخدام مرة واحدة (<span class="mono-num">Gift Pass Codes</span>)</strong>، ولا نربط الهدايا أبداً بمعرّفات اللاعبين العلنية (<span class="mono-num">UID</span>).</li>
           <li><strong>أكواد الهدايا غير قابلة للاسترجاع نهائياً بمجرد تفعيلها (Redemption)</strong> على أي حساب.</li>
           <li>يمكن مراجعة طلبات الاسترجاع لأكواد الهدايا <em>غير المفعّلة</em> خلال 7 أيام من الشراء بعد التحقق من عدم استخدام الكود وإبطاله فوراً.</li>
         </ul>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">3. سقف الاستخدام العادل وأقفال حماية الاشتراك</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">لضمان استقرار الخدمة وأعلى سرعة لجميع المشتركين ومنع تشارك الحسابات الجماعي، يلتزم اشتراك Pro بضوابط شفافة ومعلنة مسبقاً:</p>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pr-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">3. سقف الاستخدام العادل وأقفال حماية الاشتراك</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">لضمان استقرار الخدمة وأعلى سرعة لجميع المشتركين ومنع تشارك الحسابات الجماعي، يلتزم اشتراك Pro بضوابط شفافة ومعلنة مسبقاً:</p>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 leading-relaxed">
           <li><strong>سقف حصة شهري واضح + حد ساعي (Rate Limit):</strong> يمنح الاشتراك حصة شهرية واضحة لتحليلات الصور المتقدمة مع حد ساعي يمنع الاستخدام الآلي أو الجماعي، مع إتاحة شراء حزم رصيد إضافية (<span class="mono-num">Top-up Packs</span>) للاستخدام الكثيف.</li>
           <li><strong>حد جهازين نشطين + دخول بدون كلمة مرور:</strong> بحد أقصى جهازان نشطان لكل حساب عبر <span class="mono-num">OTP / Magic Link</span>.</li>
           <li><strong>ربط بمعسكر واحد (Single-Camp Binding):</strong> سجل التحليلات المتقدم مرتبط بمعسكر/ملف واحد لكل اشتراك.</li>
         </ul>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">4. الإلغاء ومعالجة المبالغ المستردة</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">4. الإلغاء ومعالجة المبالغ المستردة</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           يمكنك إلغاء التجديد التلقائي في أي وقت قبل موعد الفوترة القادم دون رسوم إضافية. تتم معالجة جميع المبالغ المستردة المؤهلة عبر وسيط الدفع المعتمد (Merchant of Record) إلى نفس وسيلة الدفع الأصلية خلال 5–10 أيام عمل حسب البنك المصدر.
         </p>
       </section>
 
-      <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <a href="./" class="btn-molten py-2.5 px-5 rounded-xl text-sm">العودة إلى الحاسبة الرئيسية</a>
-        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
-          <a href="terms.html" class="hover:text-accent-2 underline underline-offset-4">شروط الاستخدام</a>
-          <a href="privacy.html" class="hover:text-accent-2 underline underline-offset-4">سياسة الخصوصية</a>
+      <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <a href="./" class="btn-molten py-2.5 px-5 text-sm">العودة إلى غرفة العمليات</a>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <a href="terms.html" class="hover:text-[#EAECEF]">شروط الاستخدام</a>
+          <a href="privacy.html" class="hover:text-[#EAECEF]">سياسة الخصوصية</a>
         </div>
       </div>
     </article>
 
     <!-- ENGLISH CONTENT -->
-    <article data-lang-block="en" class="hidden glass-panel-hero rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="space-y-2 border-b border-white/[0.08] pb-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold">Mandatory Legal Document</span>
-          <span class="mono-num text-xs text-slate-400">Last Updated: 2026-12-23</span>
+    <article data-lang-block="en" class="hidden legal-article p-5 sm:p-7 space-y-5">
+      <div class="space-y-1.5 border-b border-white/[0.07] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mono-num">
+          <span>LEGAL / REFUND &amp; FAIR USE</span>
+          <span>2026-12-23</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Refund, Cancellation &amp; Fair Use Policy</h1>
-        <p class="text-sm text-slate-300 leading-relaxed">The core tactical tools on <strong>TactikOps</strong> remain 100% free. This policy transparently governs any upcoming <strong>Pro</strong> subscriptions or gift codes processed via our authorized Merchant of Record (MoR).</p>
+        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF]">Refund, Cancellation &amp; Fair Use Policy</h1>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">The core tactical tools on <strong>TactikOps</strong> remain 100% free. This policy transparently governs any upcoming <strong>Pro</strong> subscriptions or gift codes processed via our authorized Merchant of Record (MoR).</p>
       </div>
 
-      <section class="p-4 sm:p-5 rounded-2xl bg-black/50 border border-accent/35 space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">1. 7-Day Refund Window (Individual Subscriptions Only)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">1. 7-Day Refund Window (Individual Subscriptions Only)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           Individual Pro subscribers may request a full refund within <strong>7 calendar days</strong> of initial purchase, provided that actual usage is <strong>fewer than 5 image analyses</strong> (<span class="mono-num">&lt; 5</span> Vision AI analyses).
         </p>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p class="text-xs text-muted leading-relaxed">
           If 5 or more image analyses have been consumed, or more than 7 days have elapsed, the subscription remains active through the end of the billing cycle and auto-renewal can be cancelled at any time.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">2. Gift Pass Codes (Non-Refundable After Activation)</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pl-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">2. Gift Pass Codes (Non-Refundable After Activation)</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pl-5 leading-relaxed">
           <li>Pro subscriptions are gifted exclusively via unique, single-use <strong><span class="mono-num">Gift Pass Codes</span></strong> — never tied to public player <span class="mono-num">UID</span>s.</li>
           <li><strong>Gift Pass Codes are strictly non-refundable once redeemed/activated</strong> on any account.</li>
           <li>Unredeemed Gift Pass Codes may be reviewed for refund within 7 days of purchase, upon verification and immediate code revocation.</li>
         </ul>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">3. Monthly Fair Use Cap &amp; Subscription Safeguards</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">To maintain fast, reliable service for all players and prevent shared account abuse, Pro plans include clear fair-use boundaries:</p>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pl-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">3. Monthly Fair Use Cap &amp; Subscription Safeguards</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">To maintain fast, reliable service for all players and prevent shared account abuse, Pro plans include clear fair-use boundaries:</p>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pl-5 leading-relaxed">
           <li><strong>Clear Monthly Quota + Hourly Rate Limit:</strong> each plan includes a transparent monthly Vision AI analysis cap and hourly rate limit, with optional <span class="mono-num">Top-up Packs</span> available for power users.</li>
           <li><strong>2 Active Devices Max + Passwordless Login:</strong> secured via email <span class="mono-num">OTP / Magic Link</span>.</li>
           <li><strong>Single-Camp Binding:</strong> advanced analysis history is bound to one camp profile per subscription.</li>
         </ul>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">4. Cancellation &amp; Refund Processing</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">4. Cancellation &amp; Refund Processing</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           You may cancel auto-renewal anytime before your next billing date with zero penalty. Approved refunds are issued via our authorized Merchant of Record (MoR) back to the original payment method within 5–10 business days depending on your bank.
         </p>
       </section>
 
-      <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <a href="./" class="btn-molten py-2.5 px-5 rounded-xl text-sm">Back to Main Calculator</a>
-        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
-          <a href="terms.html" class="hover:text-accent-2 underline underline-offset-4">Terms of Service</a>
-          <a href="privacy.html" class="hover:text-accent-2 underline underline-offset-4">Privacy Policy</a>
+      <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <a href="./" class="btn-molten py-2.5 px-5 text-sm">Back to Command Center</a>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <a href="terms.html" class="hover:text-[#EAECEF]">Terms of Service</a>
+          <a href="privacy.html" class="hover:text-[#EAECEF]">Privacy Policy</a>
         </div>
       </div>
     </article>
 
-    <footer class="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-400">
+    <footer class="pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        <a href="./" class="hover:text-accent-2 transition-colors font-semibold" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
-        <a href="terms.html" class="hover:text-accent-2 transition-colors font-semibold" data-ar="شروط الاستخدام" data-en="Terms of Service">شروط الاستخدام</a>
-        <a href="privacy.html" class="hover:text-accent-2 transition-colors font-semibold" data-ar="سياسة الخصوصية" data-en="Privacy Policy">سياسة الخصوصية</a>
-        <a href="refund.html" class="text-accent-2 font-semibold" data-ar="سياسة الاسترجاع" data-en="Refund Policy">سياسة الاسترجاع</a>
+        <a href="./" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+        <a href="terms.html" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الشروط" data-en="Terms">الشروط</a>
+        <a href="privacy.html" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
+        <a href="refund.html" class="text-accent-2 font-semibold" data-ar="الاسترجاع" data-en="Refunds">الاسترجاع</a>
       </div>
       <p class="mono-num">TactikOps • Legal</p>
     </footer>
   </main>
 
-  <script src="js/legal.js?v=tactikops7"></script>
+  <script src="js/legal.js?v=tactikops8"></script>
 </body>
 </html>

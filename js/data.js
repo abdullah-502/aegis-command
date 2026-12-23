@@ -1,12 +1,11 @@
 /* =====================================================================
    TactikOps — Last Beacon Survival Tactical Data (js/data.js)
-   Zero-Guess Architecture • UTC Calendar Anchor • 100% Original SVGs
+   Zero-Guess UTC Calendar • 100% Original Geometric SVGs • Zero Emojis
    Bilingual AR / EN • Verified Seasonal Points • 3 Wizard Modes
    ===================================================================== */
 'use strict';
 
 window.TACTIKOPS_DATA = (() => {
-  // Private FormSubmit AJAX endpoint (secret token — zero personal email in code, zero public counters)
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
 
   function activeLang(lang) {
@@ -14,14 +13,13 @@ window.TACTIKOPS_DATA = (() => {
     return (window.TACTIKOPS_I18N && window.TACTIKOPS_I18N.getLang()) || 'ar';
   }
 
-  // Hero Generations (G1 / G2 / G3) — User-Selected Only (Zero Server-Age Guessing)
   const HERO_GENERATIONS = [
     {
       gen: 'G1',
       stageTitle: { ar: 'الجيل الأول (G1)', en: 'Generation 1 (G1)' },
       tip: {
-        ar: 'ركّز شظاياك الأساسية واحفظ تسريعاتك لأيام مبارزة التحالف بدلاً من صرفها فوراً.',
-        en: 'Focus your core hero shards and save speedups for Alliance Duel days instead of spending them immediately.'
+        ar: 'احفظ التسريعات لأيام مبارزة التحالف ولا تصرفها خارج الحدث.',
+        en: 'Hold speedups for Alliance Duel days — zero off-day waste.'
       },
       features: {
         baseSystems: true,
@@ -32,22 +30,16 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: false
       },
       unlocks: {
-        ar: [
-          'أبطال الجيل الأول (G1)',
-          'الأنظمة الأساسية ومبارزة التحالف الأساسية'
-        ],
-        en: [
-          'Generation 1 Heroes (G1)',
-          'Core Systems & Standard Alliance Duel'
-        ]
+        ar: ['أبطال G1', 'الأنظمة الأساسية ومبارزة التحالف'],
+        en: ['G1 Heroes', 'Core Systems & Alliance Duel']
       }
     },
     {
       gen: 'G2',
       stageTitle: { ar: 'الجيل الثاني (G2)', en: 'Generation 2 (G2)' },
       tip: {
-        ar: 'استفد من سفن الشحن ومتجر الواحة ووزّع تسريعاتك على مراحل مبارزة التحالف بدون هدر.',
-        en: 'Leverage Cargo Ships and Oasis Shop, and time your speedups across Alliance Duel stages with zero waste.'
+        ar: 'نسّق سفن الشحن ومتجر الواحة مع مراحل مبارزة التحالف.',
+        en: 'Align Cargo Ships and Oasis Shop with Alliance Duel stages.'
       },
       features: {
         baseSystems: true,
@@ -58,24 +50,16 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: false
       },
       unlocks: {
-        ar: [
-          'أبطال الجيل الثاني (G2)',
-          'سفن الشحن (Tides of Trade) في الأيام 1–3',
-          'متجر الواحة'
-        ],
-        en: [
-          'Generation 2 Heroes (G2)',
-          'Cargo Ships (Tides of Trade) on Days 1–3',
-          'Oasis Shop'
-        ]
+        ar: ['أبطال G2', 'سفن الشحن (أيام 1–3)', 'متجر الواحة'],
+        en: ['G2 Heroes', 'Cargo Ships (Days 1–3)', 'Oasis Shop']
       }
     },
     {
       gen: 'G3',
       stageTitle: { ar: 'الجيل الثالث (G3)', en: 'Generation 3 (G3)' },
       tip: {
-        ar: 'نسّق دفعات التدريب والعتاد الحصري مع مراحل مبارزة التحالف وغارة SvS (الإغاثة الميدانية 100%).',
-        en: 'Align training batches and Exclusive Gear with Alliance Duel stages and SvS Raid (100% Field Relief).'
+        ar: 'طابق دفعات التدريب والعتاد الحصري مع SvS (الإغاثة الميدانية 100%).',
+        en: 'Sync training batches & Exclusive Gear with SvS (100% Field Relief).'
       },
       features: {
         baseSystems: true,
@@ -86,62 +70,50 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: true
       },
       unlocks: {
-        ar: [
-          'أبطال الجيل الثالث (G3)',
-          'سفن الشحن ومتجر الواحة',
-          'عصر اللومن والعتاد الحصري',
-          'غارة التحالف (SvS) + الإغاثة الميدانية 100%'
-        ],
-        en: [
-          'Generation 3 Heroes (G3)',
-          'Cargo Ships & Oasis Shop',
-          'Lumen Era & Exclusive Gear',
-          'SvS Alliance Raid + 100% Field Relief'
-        ]
+        ar: ['أبطال G3', 'سفن الشحن والواحة', 'عصر اللومن والعتاد الحصري', 'غارة SvS + إغاثة 100%'],
+        en: ['G3 Heroes', 'Cargo & Oasis', 'Lumen Era & Exclusive Gear', 'SvS Raid + 100% Relief']
       }
     }
   ];
 
-  // 1-Click Alliance Duel Day Options (Days 1–6 + Off-Cycle)
   const DUEL_DAY_OPTIONS = [
-    { day: 1, short: { ar: 'يوم 1', en: 'Day 1' }, name: { ar: 'توسّع سريع', en: 'Rapid Expansion' } },
+    { day: 1, short: { ar: 'يوم 1', en: 'Day 1' }, name: { ar: 'توسّع سريع', en: 'Expansion' } },
     { day: 2, short: { ar: 'يوم 2', en: 'Day 2' }, name: { ar: 'نمو الأبطال', en: 'Hero Growth' } },
-    { day: 3, short: { ar: 'يوم 3', en: 'Day 3' }, name: { ar: 'تطهير التهديدات', en: 'Threat Elimination' } },
-    { day: 4, short: { ar: 'يوم 4', en: 'Day 4' }, name: { ar: 'تدريب الجنود', en: 'Troop Training' } },
-    { day: 5, short: { ar: 'يوم 5', en: 'Day 5' }, name: { ar: 'جاهزية كاملة', en: 'Full Readiness' } },
+    { day: 3, short: { ar: 'يوم 3', en: 'Day 3' }, name: { ar: 'تطهير التهديدات', en: 'Threats' } },
+    { day: 4, short: { ar: 'يوم 4', en: 'Day 4' }, name: { ar: 'تدريب الجنود', en: 'Training' } },
+    { day: 5, short: { ar: 'يوم 5', en: 'Day 5' }, name: { ar: 'جاهزية كاملة', en: 'Readiness' } },
     { day: 6, short: { ar: 'يوم 6', en: 'Day 6' }, name: { ar: 'طفرة القوة', en: 'Power Surge' } },
-    { day: 0, short: { ar: 'خارج الجولة', en: 'Off-Cycle' }, name: { ar: 'راحة / بين الجولات', en: 'Rest / Between Cycles' } }
+    { day: 0, short: { ar: 'خارج الجولة', en: 'Off-Cycle' }, name: { ar: 'راحة / بين الجولات', en: 'Rest Day' } }
   ];
 
-  // Verified 6-stage Alliance Duel (VS) reference table with feature gates — Bilingual AR / EN
   const ALLIANCE_DUEL_STAGES = [
     {
       day: 1,
-      title: { ar: 'المرحلة 1 (توسّع سريع)', en: 'Stage 1 (Rapid Expansion)' },
+      title: { ar: 'المرحلة 1 — توسّع سريع', en: 'Stage 1 — Rapid Expansion' },
       tasksList: [
-        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships (Tides of Trade)', requires: 'cargoShips' },
-        { ar: 'تسريعات بناء/أبحاث (بدون ياقوت)', en: 'Construction/Research Speedups (no gems)' }
+        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships', requires: 'cargoShips' },
+        { ar: 'تسريعات بناء/أبحاث (بدون ياقوت)', en: 'Build/Tech Speedups (no gems)' }
       ]
     },
     {
       day: 2,
-      title: { ar: 'المرحلة 2 (نمو الأبطال)', en: 'Stage 2 (Hero Growth)' },
+      title: { ar: 'المرحلة 2 — نمو الأبطال', en: 'Stage 2 — Hero Growth' },
       tasksList: [
-        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships (Tides of Trade)', requires: 'cargoShips' },
-        { ar: 'نجوم الأبطال (برتقالي/بنفسجي/أزرق)', en: 'Hero Stars (Orange / Purple / Blue)' }
+        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships', requires: 'cargoShips' },
+        { ar: 'نجوم الأبطال (برتقالي/بنفسجي/أزرق)', en: 'Hero Stars (Orange/Purple/Blue)' }
       ]
     },
     {
       day: 3,
-      title: { ar: 'المرحلة 3 (تطهير التهديدات)', en: 'Stage 3 (Threat Elimination)' },
+      title: { ar: 'المرحلة 3 — تطهير التهديدات', en: 'Stage 3 — Threat Elimination' },
       tasksList: [
-        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships (Tides of Trade)', requires: 'cargoShips' },
+        { ar: 'سفن الشحن (Tides of Trade)', en: 'Cargo Ships', requires: 'cargoShips' },
         { ar: 'وحوش Lv.1-40 + حشود قراصنة Lv.1-7', en: 'Beasts Lv.1-40 + Pirate Rallies Lv.1-7' }
       ]
     },
     {
       day: 4,
-      title: { ar: 'المرحلة 4 (تدريب الجنود)', en: 'Stage 4 (Troop Training)' },
+      title: { ar: 'المرحلة 4 — تدريب الجنود', en: 'Stage 4 — Troop Training' },
       tasksList: [
         { ar: 'تدريب الجنود T1-T10', en: 'Train Troops T1–T10' },
         { ar: 'نوى ذكية', en: 'Smart Cores' },
@@ -150,142 +122,109 @@ window.TACTIKOPS_DATA = (() => {
     },
     {
       day: 5,
-      title: { ar: 'المرحلة 5 (جاهزية كاملة)', en: 'Stage 5 (Full Readiness)' },
+      title: { ar: 'المرحلة 5 — جاهزية كاملة', en: 'Stage 5 — Full Readiness' },
       tasksList: [
-        { ar: 'مهام استخبارات + أجزاء الدرون + تسريعات (بناء/أبحاث/تدريب — بدون ياقوت)', en: 'Intel Missions + Drone Parts + Speedups (Build/Tech/Train — no gems)' }
+        { ar: 'استخبارات + أجزاء الدرون + تسريعات (بناء/أبحاث/تدريب)', en: 'Intel + Drone Parts + Speedups (Build/Tech/Train)' }
       ]
     },
     {
       day: 6,
-      title: { ar: 'المرحلة 6 (طفرة القوة)', en: 'Stage 6 (Power Surge)' },
-      svsTitle: { ar: 'المرحلة 6 (طفرة القوة / غارة SvS)', en: 'Stage 6 (Power Surge / SvS Raid)' },
+      title: { ar: 'المرحلة 6 — طفرة القوة', en: 'Stage 6 — Power Surge' },
+      svsTitle: { ar: 'المرحلة 6 — طفرة القوة / غارة SvS', en: 'Stage 6 — Power Surge / SvS Raid' },
       tasksList: [
-        { ar: 'تسريعات (بناء/أبحاث/تدريب) + شظايا أبطال برتقالية', en: 'Speedups (Build/Tech/Train) + Orange Hero Shards' },
+        { ar: 'تسريعات (بناء/أبحاث/تدريب) + شظايا برتقالية', en: 'Speedups + Orange Hero Shards' },
         { ar: 'عتاد حصري', en: 'Exclusive Gear', requires: 'exclusiveGear' },
-        { ar: 'غارة التحالف (SvS) + الإغاثة الميدانية 100%', en: 'SvS Alliance Raid + 100% Field Relief', requires: 'svsRaid' }
+        { ar: 'غارة SvS + إغاثة ميدانية 100%', en: 'SvS Raid + 100% Field Relief', requires: 'svsRaid' }
       ]
     }
   ];
 
-  // 100% Original Tactical Vector SVGs (Zero Game Assets or Derived Images)
+  // 100% Original Sharp Geometric Tactical Emblems (Zero Glow Boxes, Inherit currentColor)
   const TACTICAL_SVGS = {
-    shielder: `<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="sh-grad" x1="12" y1="8" x2="68" y2="72" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFB067"/>
-          <stop offset="100%" stop-color="#FF6B1A"/>
-        </linearGradient>
-      </defs>
-      <path d="M40 8L64 17V39C64 55 53.5 66.5 40 72C26.5 66.5 16 55 16 39V17L40 8Z" fill="rgba(255,107,26,0.12)" stroke="url(#sh-grad)" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 16L56 22.5V38.5C56 50.2 48.6 58.6 40 63C31.4 58.6 24 50.2 24 38.5V22.5L40 16Z" fill="rgba(5,6,8,0.65)" stroke="rgba(255,176,103,0.45)" stroke-width="1.5"/>
-      <path d="M40 25V55M29 36H51" stroke="url(#sh-grad)" stroke-width="2.6" stroke-linecap="round"/>
-      <circle cx="40" cy="36" r="4" fill="#FFB067"/>
+    // Infantry / Shielder: Angular beveled tactical shield chevron
+    shielder: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
+      <polygon points="24,4 40,10 40,26 24,44 8,26 8,10" stroke="currentColor" stroke-width="2" fill="none"/>
+      <polygon points="24,11 33,14.5 33,24.5 24,35 15,24.5 15,14.5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.5" fill="none"/>
+      <path d="M24 15V31M18 22H30" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
     </svg>`,
 
-    ranger: `<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="rn-grad" x1="10" y1="10" x2="70" y2="70" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFB067"/>
-          <stop offset="100%" stop-color="#FF6B1A"/>
-        </linearGradient>
-      </defs>
-      <circle cx="40" cy="40" r="24" fill="rgba(255,107,26,0.1)" stroke="url(#rn-grad)" stroke-width="2.4"/>
-      <circle cx="40" cy="40" r="13" stroke="rgba(255,176,103,0.55)" stroke-width="1.6" stroke-dasharray="4 3"/>
-      <path d="M40 8V22M40 58V72M8 40H22M58 40H72" stroke="url(#rn-grad)" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M29 51L51 29M43 29H51V37" stroke="#FFB067" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="40" cy="40" r="3.5" fill="#FF6B1A"/>
+    // Ranger: Precision tactical reticle & vector arrow
+    ranger: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
+      <polygon points="24,6 42,24 24,42 6,24" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.65" fill="none"/>
+      <path d="M24 2V11M24 37V46M2 24H11M37 24H46" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+      <path d="M17 31L31 17M23 17H31V25" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+      <rect x="22.5" y="22.5" width="3" height="3" fill="currentColor"/>
     </svg>`,
 
-    rider: `<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="rd-grad" x1="12" y1="14" x2="68" y2="66" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFB067"/>
-          <stop offset="100%" stop-color="#FF6B1A"/>
-        </linearGradient>
-      </defs>
-      <path d="M16 54L36 22L44 34L64 16L54 58L40 48L16 54Z" fill="rgba(255,107,26,0.13)" stroke="url(#rd-grad)" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M22 62H58" stroke="rgba(255,176,103,0.55)" stroke-width="2" stroke-linecap="round"/>
-      <path d="M28 67H52" stroke="rgba(255,107,26,0.45)" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M48 26L64 16L60 33" stroke="#FFB067" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    // Rider: Twin forward thrust chevrons (spearhead velocity)
+    rider: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
+      <polygon points="8,36 22,12 27,21 40,8 35,34 24,27" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" fill="none"/>
+      <path d="M10 41H38" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-opacity="0.7"/>
+      <path d="M31 12H40V21" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
     </svg>`,
 
-    rally_sync: `<svg viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="rs-bg" x1="0" y1="0" x2="320" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#141720"/>
-          <stop offset="100%" stop-color="#07090E"/>
-        </linearGradient>
-        <linearGradient id="rs-acc" x1="110" y1="15" x2="210" y2="105" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFB067"/>
-          <stop offset="100%" stop-color="#FF6B1A"/>
-        </linearGradient>
-      </defs>
-      <rect width="320" height="120" rx="14" fill="url(#rs-bg)"/>
-      <path d="M0 60H320M160 0V120" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-      <circle cx="160" cy="60" r="44" stroke="rgba(255,107,26,0.22)" stroke-width="1.5" stroke-dasharray="5 5"/>
-      <circle cx="160" cy="60" r="28" fill="rgba(255,107,26,0.08)" stroke="url(#rs-acc)" stroke-width="2"/>
-      <circle cx="160" cy="60" r="10" stroke="#FFB067" stroke-width="1.8"/>
-      <circle cx="160" cy="60" r="3.5" fill="#FF6B1A"/>
-      <path d="M56 30L132 52M56 90L132 68M264 30L188 52M264 90L188 68" stroke="url(#rs-acc)" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/>
-      <circle cx="56" cy="30" r="5" fill="#FF6B1A"/>
-      <circle cx="56" cy="90" r="5" fill="#FFB067"/>
-      <circle cx="264" cy="30" r="5" fill="#FFB067"/>
-      <circle cx="264" cy="90" r="5" fill="#FF6B1A"/>
+    // Top-Up Route Geometric Emblems
+    route_web: `<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" class="route-emblem" aria-hidden="true">
+      <rect x="3" y="4" width="22" height="16" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M3 9H25M9 24H19M14 20V24" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+      <path d="M11 14L13 16L17 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
     </svg>`,
 
-    alliance_codex: `<svg viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="ac-bg" x1="0" y1="0" x2="320" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#141720"/>
-          <stop offset="100%" stop-color="#07090E"/>
-        </linearGradient>
-        <linearGradient id="ac-acc" x1="70" y1="20" x2="250" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFB067"/>
-          <stop offset="100%" stop-color="#FF6B1A"/>
-        </linearGradient>
-      </defs>
-      <rect width="320" height="120" rx="14" fill="url(#ac-bg)"/>
-      <rect x="64" y="18" width="192" height="84" rx="12" fill="rgba(255,255,255,0.03)" stroke="rgba(255,107,26,0.38)" stroke-width="1.6"/>
-      <path d="M108 36L128 44V62C128 74 119 82 108 86C97 82 88 74 88 62V44L108 36Z" fill="rgba(255,107,26,0.16)" stroke="url(#ac-acc)" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="108" cy="59" r="5" fill="#FFB067"/>
-      <rect x="144" y="38" width="90" height="10" rx="5" fill="url(#ac-acc)"/>
-      <rect x="144" y="56" width="70" height="7" rx="3.5" fill="rgba(255,255,255,0.22)"/>
-      <rect x="144" y="70" width="84" height="7" rx="3.5" fill="rgba(255,255,255,0.14)"/>
-      <circle cx="232" cy="84" r="6" stroke="#FFB067" stroke-width="1.8"/>
+    route_voucher: `<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" class="route-emblem" aria-hidden="true">
+      <polygon points="3,7 25,7 25,11 22,14 25,17 25,21 3,21 3,17 6,14 3,11" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"/>
+      <path d="M11 11V17M15 12H20M15 16H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+    </svg>`,
+
+    route_inapp: `<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" class="route-emblem" aria-hidden="true">
+      <rect x="7" y="3" width="14" height="22" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M7 8H21M7 20H21M12.5 22.5H15.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      <path d="M11 14H17M14 11V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+    </svg>`,
+
+    route_baseline: `<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" class="route-emblem" aria-hidden="true">
+      <rect x="4" y="6" width="20" height="16" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.7"/>
+      <path d="M4 11H24M8 16H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+    </svg>`,
+
+    rally_sync: `<svg viewBox="0 0 320 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
+      <rect width="320" height="96" fill="#080A0D"/>
+      <path d="M0 48H320M160 0V96M80 0V96M240 0V96" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <polygon points="160,16 192,48 160,80 128,48" stroke="#FF6B1A" stroke-width="1.6" fill="none"/>
+      <polygon points="160,28 180,48 160,68 140,48" stroke="#8A919E" stroke-width="1.2" fill="none"/>
+      <rect x="157" y="45" width="6" height="6" fill="#FF6B1A"/>
+      <path d="M48 24L136 44M48 72L136 52M272 24L184 44M272 72L184 52" stroke="#8A919E" stroke-width="1.4" stroke-dasharray="4 4"/>
+      <rect x="44" y="20" width="8" height="8" stroke="#FF6B1A" stroke-width="1.5"/>
+      <rect x="44" y="68" width="8" height="8" stroke="#8A919E" stroke-width="1.5"/>
+      <rect x="268" y="20" width="8" height="8" stroke="#8A919E" stroke-width="1.5"/>
+      <rect x="268" y="68" width="8" height="8" stroke="#FF6B1A" stroke-width="1.5"/>
+    </svg>`,
+
+    alliance_codex: `<svg viewBox="0 0 320 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
+      <rect width="320" height="96" fill="#080A0D"/>
+      <path d="M0 48H320M160 0V96" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <polygon points="68,16 244,16 256,28 256,80 68,80" stroke="rgba(255,255,255,0.16)" stroke-width="1.4" fill="#0B0D10"/>
+      <polygon points="104,30 120,36 120,54 104,66 88,54 88,36" stroke="#FF6B1A" stroke-width="1.8" fill="none"/>
+      <rect x="102" y="45" width="4" height="4" fill="#FF6B1A"/>
+      <rect x="138" y="34" width="94" height="6" fill="#FF6B1A"/>
+      <rect x="138" y="48" width="72" height="4" fill="rgba(255,255,255,0.22)"/>
+      <rect x="138" y="58" width="84" height="4" fill="rgba(255,255,255,0.12)"/>
     </svg>`
   };
 
-  // Official verified Seasonal Event troop points (T1-T10)
   const VERIFIED_SEASONAL_POINTS = {
-    T1: 5,
-    T2: 7,
-    T3: 10,
-    T4: 15,
-    T5: 22,
-    T6: 32,
-    T7: 46,
-    T8: 64,
-    T9: 88,
-    T10: 118
+    T1: 5, T2: 7, T3: 10, T4: 15, T5: 22,
+    T6: 32, T7: 46, T8: 64, T9: 88, T10: 118
   };
 
   const TIER_BASE_TIME_WEIGHT = {
-    T1: 12,
-    T2: 17,
-    T3: 24,
-    T4: 34,
-    T5: 48,
-    T6: 66,
-    T7: 88,
-    T8: 114,
-    T9: 146,
-    T10: 184
+    T1: 12, T2: 17, T3: 24, T4: 34, T5: 48,
+    T6: 66, T7: 88, T8: 114, T9: 146, T10: 184
   };
 
   const TROOP_TIERS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
 
   const TROOP_CLASSES = [
-    { id: 'shielder', label: { ar: 'مدرّعون', en: 'Shielder' }, svg: TACTICAL_SVGS.shielder },
+    { id: 'shielder', label: { ar: 'مشاة', en: 'Infantry' }, svg: TACTICAL_SVGS.shielder },
     { id: 'ranger', label: { ar: 'رماة', en: 'Ranger' }, svg: TACTICAL_SVGS.ranger },
     { id: 'rider', label: { ar: 'فرسان', en: 'Rider' }, svg: TACTICAL_SVGS.rider }
   ];
@@ -294,79 +233,78 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'by_count',
       num: '01',
-      title: { ar: 'تدريب أو ترقية عدد معيّن', en: 'Train or Promote a Set Count' },
+      title: { ar: 'حسب العدد', en: 'By Count' },
       desc: {
-        ar: 'أدخل عدد الجنود المطلوب لتعرف التسريعات والدفعات والنقاط بالضبط.',
-        en: 'Enter your target troop count to get exact speedups, batches, and event points.'
+        ar: 'كم تسريع ونقطة لعدد محدد من الجنود.',
+        en: 'Exact speedups, batches, and points for a troop count.'
       },
-      tag: { ar: 'حسب العدد', en: 'By Count' }
+      short: { ar: 'العدد', en: 'Count' }
     },
     {
       id: 'by_speedups',
       num: '02',
-      title: { ar: 'عندي تسريعات وأبي أعرف كم تجيب', en: 'I Have Speedups — What Do I Get?' },
+      title: { ar: 'حسب التسريعات', en: 'By Speedups' },
       desc: {
-        ar: 'أدخل رصيد التسريعات المتاح لديك لنحسب لك عدد الجنود والنقاط.',
-        en: 'Enter your available speedup balance to compute total troops and points.'
+        ar: 'كم جندي ونقطة يجيبها رصيد تسريعاتك.',
+        en: 'Exact troops and points from your speedup balance.'
       },
-      tag: { ar: 'حسب التسريعات', en: 'By Speedups' }
+      short: { ar: 'التسريعات', en: 'Speedups' }
     },
     {
       id: 'by_target_points',
       num: '03',
-      title: { ar: 'عندي هدف نقاط صندوق', en: 'Hit a Target Chest Points Goal' },
+      title: { ar: 'هدف النقاط', en: 'Target Points' },
       desc: {
-        ar: 'أدخل هدف النقاط المطلوب لتعرف أقل عدد جنود وتسريعات بدون هدر.',
-        en: 'Enter your chest points target to find the minimum troops and speedups needed.'
+        ar: 'أقل عدد جنود وتسريعات لإغلاق الصندوق.',
+        en: 'Minimum troops & speedups to lock your chest goal.'
       },
-      tag: { ar: 'هدف النقاط', en: 'Target Points' }
+      short: { ar: 'هدف النقاط', en: 'Target Pts' }
     }
   ];
 
   const TROOP_EVENT_PRESETS = [
     {
       id: 'seasonal',
-      title: { ar: 'الفعالية الموسمية', en: 'Seasonal Event' },
-      badge: { ar: 'موثّق 100% ✓', en: '100% Verified ✓' },
+      title: { ar: 'الموسمية', en: 'Seasonal' },
+      badge: { ar: 'موثّق 100%', en: 'Verified' },
       verified: true
     },
     {
       id: 'vs',
-      title: { ar: 'مبارزة التحالف (VS)', en: 'Alliance Duel (VS)' },
-      badge: { ar: 'خانتان محفوظتان', en: '2 Saved Inputs' },
+      title: { ar: 'مبارزة VS', en: 'Alliance VS' },
+      badge: { ar: 'قيم سيرفرك', en: 'Custom' },
       verified: false
     },
     {
       id: 'kots',
-      title: { ar: 'ملك البحار', en: 'King of the Seas' },
-      badge: { ar: 'خانتان محفوظتان', en: '2 Saved Inputs' },
+      title: { ar: 'ملك البحار', en: 'King of Seas' },
+      badge: { ar: 'قيم سيرفرك', en: 'Custom' },
       verified: false
     },
     {
       id: 'custom',
-      title: { ar: 'فعالية مخصصة', en: 'Custom Event' },
-      badge: { ar: 'خانتان محفوظتان', en: '2 Saved Inputs' },
+      title: { ar: 'مخصصة', en: 'Custom' },
+      badge: { ar: 'يدوي', en: 'Manual' },
       verified: false
     }
   ];
 
-  // Exactly 2 upcoming tools for quiet private voting (zero public counters, 100% original SVG art)
   const UPCOMING_TOOLS = [
     {
       id: 'rally_sync',
-      title: { ar: 'مسرح الحشود وتزامن المبنى', en: 'Rally Sync & Building Timer' },
+      title: { ar: 'تزامن الحشود والمبنى', en: 'Rally Sync Timer' },
       subtitle: {
-        ar: 'تنسيق وصول الحشود على المبنى والأبراج بدقة الثانية.',
-        en: 'Synchronize rally landings on towers and beacons down to the exact second.'
+        ar: 'توقيت وصول الحشود بدقة الثانية.',
+        en: 'Second-accurate multi-rally landing sync.'
       },
       svg: TACTICAL_SVGS.rally_sync
     },
     {
       id: 'alliance_codex',
-      title: { ar: 'مولّد بطاقات التحالف وموسوعة الأبطال', en: 'Alliance Card Generator & Hero Codex' },
+      title: { ar: 'بطاقات التحالف والأبطال', en: 'Alliance Cards & Codex' },
       subtitle: {
-        ar: 'بطاقات PNG جاهزة لديسكورد + دليل الأبطال ودعم الحشد.',
-        en: 'Discord-ready PNG cards + complete hero & rally support guide.'
+        ar: 'تصدير بطاقات ديسكورد + مرجع دعم الحشد.',
+        en: 'Discord PNG cards + rally support codex.'
       },
       svg: TACTICAL_SVGS.alliance_codex
     }
@@ -388,10 +326,10 @@ window.TACTIKOPS_DATA = (() => {
         districtNum: cleaned,
         hasGen: false,
         gen: '',
-        stageTitle: L === 'en' ? 'Generation Not Selected' : 'الجيل غير محدد',
+        stageTitle: L === 'en' ? 'Gen Unset' : 'الجيل غير محدد',
         tip: L === 'en'
-          ? 'District schedules vary by server — pick your current day once and we\'ll track your calendar automatically in UTC.'
-          : 'جداول المقاطعات تختلف حسب السيرفر — اختر يومك الحالي مرة واحدة وسنتابع تقويمك تلقائياً بتوقيت UTC.',
+          ? 'Set your current duel day once — auto-tracks at 00:00 UTC.'
+          : 'حدّد يوم جولتك مرة واحدة للمتابعة التلقائية بـ UTC.',
         features: {
           baseSystems: true,
           cargoShips: false,
@@ -428,9 +366,9 @@ window.TACTIKOPS_DATA = (() => {
         configured: false,
         day: null,
         isRestDay: false,
-        shortLabel: L === 'en' ? 'Set Duel Day' : 'حدّد يوم الجولة',
-        stageLabel: L === 'en' ? 'Select your current Alliance Duel day (1–6 or Off-Cycle)' : 'اختر يوم مبارزة التحالف الحالي في مقاطعتك (1–6 أو خارج الجولة)',
-        detailLabel: L === 'en' ? 'Not set yet — pick your current day once for automatic UTC tracking' : 'لم يُحدد بعد — اختر يومك الحالي مرة واحدة للمتابعة التلقائية بتوقيت UTC'
+        shortLabel: L === 'en' ? 'Day Unset' : 'ضبط اليوم',
+        stageLabel: L === 'en' ? 'Select current Alliance Duel day (1–6 or Off-Cycle)' : 'اختر يوم مبارزة التحالف الحالي (1–6 أو خارج الجولة)',
+        detailLabel: L === 'en' ? 'Not set — pick current day once for UTC tracking' : 'غير محدد — اختر يومك الحالي للمتابعة بتوقيت UTC'
       };
     }
 
@@ -442,27 +380,21 @@ window.TACTIKOPS_DATA = (() => {
     if (currentDay === 0) {
       if (L === 'en') {
         const restDetail = hasSvs
-          ? 'Off-Cycle: Rest & Field Relief Day after SvS Raid (recovers up to 100% wounded)'
-          : 'Off-Cycle: Rest Day & preparation for the next Alliance Duel cycle';
+          ? 'Off-Cycle: SvS Field Relief (up to 100% wounded recovery)'
+          : 'Off-Cycle: Rest & prep before next duel cycle';
         return {
-          configured: true,
-          day: 0,
-          isRestDay: true,
-          shortLabel: hasSvs ? 'Off-Cycle / SvS Relief' : 'Off-Cycle (Rest)',
-          stageLabel: restDetail,
-          detailLabel: restDetail
+          configured: true, day: 0, isRestDay: true,
+          shortLabel: hasSvs ? 'SvS Relief' : 'Off-Cycle',
+          stageLabel: restDetail, detailLabel: restDetail
         };
       }
       const restDetailAr = hasSvs
-        ? 'خارج الجولة: يوم راحة وإغاثة ميدانية بعد غارة SvS (تعيد حتى 100% من الجرحى)'
-        : 'خارج الجولة: يوم راحة واستعداد لبداية دورة مبارزة التحالف القادمة';
+        ? 'خارج الجولة: إغاثة ميدانية بعد SvS (حتى 100%)'
+        : 'خارج الجولة: راحة واستعداد للدورة القادمة';
       return {
-        configured: true,
-        day: 0,
-        isRestDay: true,
-        shortLabel: hasSvs ? 'خارج الجولة / إغاثة SvS' : 'خارج الجولة (راحة)',
-        stageLabel: restDetailAr,
-        detailLabel: restDetailAr
+        configured: true, day: 0, isRestDay: true,
+        shortLabel: hasSvs ? 'إغاثة SvS' : 'خارج الجولة',
+        stageLabel: restDetailAr, detailLabel: restDetailAr
       };
     }
 
@@ -471,21 +403,17 @@ window.TACTIKOPS_DATA = (() => {
 
     if (L === 'en') {
       return {
-        configured: true,
-        day: currentDay,
-        isRestDay: false,
-        shortLabel: `Today: Day ${currentDay}`,
+        configured: true, day: currentDay, isRestDay: false,
+        shortLabel: `Day ${currentDay}`,
         stageLabel: stageName,
-        detailLabel: `Today (UTC): ${stageName}`
+        detailLabel: `UTC: ${stageName}`
       };
     }
     return {
-      configured: true,
-      day: currentDay,
-      isRestDay: false,
-      shortLabel: `اليوم: المرحلة ${currentDay}`,
+      configured: true, day: currentDay, isRestDay: false,
+      shortLabel: `اليوم ${currentDay}`,
       stageLabel: stageName,
-      detailLabel: `اليوم (UTC): ${stageName}`
+      detailLabel: `UTC: ${stageName}`
     };
   }
 
@@ -497,12 +425,8 @@ window.TACTIKOPS_DATA = (() => {
       const tasks = st.tasksList
         .filter(item => !item.requires || Boolean(features[item.requires]))
         .map(item => item[L])
-        .join(' + ') + '.';
-      return {
-        day: st.day,
-        title,
-        tasks
-      };
+        .join(' + ');
+      return { day: st.day, title, tasks };
     });
   }
 

@@ -17,7 +17,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops7" />
+  <link rel="manifest" href="manifest.json?v=tactikops8" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +37,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/style.css?v=tactikops7" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops8" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white"
   data-title-ar="TactikOps | شروط الاستخدام وإخلاء المسؤولية"
@@ -45,19 +45,17 @@
   data-desc-ar="شروط الاستخدام وإخلاء المسؤولية لمنصة TactikOps: منصة مجتمعية مستقلة غير تابعة لمطوري اللعبة، دقة تقديرية للأسعار، وحظر إساءة الاستخدام."
   data-desc-en="TactikOps Terms of Service & Disclaimer: independent community platform not affiliated with game developers, indicative pricing estimates, and acceptable use rules.">
 
-  <div class="studio-wall" aria-hidden="true"></div>
+  <div class="tactical-grid" aria-hidden="true"></div>
   <div class="film-grain" aria-hidden="true"></div>
 
-  <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
+  <header class="fixed top-0 inset-x-0 z-50 h-14 tac-header">
     <div class="max-w-4xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
-      <a href="./" class="flex items-center gap-2 sm:gap-2.5 min-w-0 focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/45 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
-            <circle cx="12" cy="11.5" r="2.2" fill="currentColor" />
-          </svg>
-        </div>
-        <span class="brand-tactikops font-display font-extrabold text-sm sm:text-base tracking-wide whitespace-nowrap">TactikOps</span>
+      <a href="./" class="flex items-center gap-2 min-w-0 focus:outline-none">
+        <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="12,2 21,6.5 21,14 12,22 3,14 3,6.5" />
+          <rect x="10.5" y="10" width="3" height="3" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="brand-tactikops font-bold text-sm sm:text-base whitespace-nowrap">TactikOps</span>
       </a>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -65,141 +63,141 @@
           <button type="button" id="lang-btn-ar" onclick="switchLegalLanguage('ar')" class="lang-switch-btn is-active" aria-pressed="true">AR</button>
           <button type="button" id="lang-btn-en" onclick="switchLegalLanguage('en')" class="lang-switch-btn" aria-pressed="false">EN</button>
         </div>
-        <a href="./" class="header-plans-btn" data-ar="← العودة للرئيسية" data-en="← Back to Home">← العودة للرئيسية</a>
+        <a href="./" class="header-plans-btn" data-ar="العودة للأداة" data-en="Back to Tool">العودة للأداة</a>
       </div>
     </div>
   </header>
 
-  <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-22 pb-14 space-y-8">
+  <main class="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 pt-20-tac pb-14 space-y-6">
     <!-- ARABIC CONTENT -->
-    <article data-lang-block="ar" class="glass-panel-hero rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="space-y-2 border-b border-white/[0.08] pb-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold">وثيقة قانونية إلزامية</span>
-          <span class="mono-num text-xs text-slate-400">آخر تحديث: 2026-12-23</span>
+    <article data-lang-block="ar" class="legal-article p-5 sm:p-7 space-y-5">
+      <div class="space-y-1.5 border-b border-white/[0.07] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mono-num">
+          <span>LEGAL / TERMS</span>
+          <span>2026-12-23</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">شروط الاستخدام وإخلاء المسؤولية</h1>
-        <p class="text-sm text-slate-300 leading-relaxed">باستخدامك لمنصة <strong>TactikOps | تاكتيك أوبس</strong> أو أي من أدواتها المجانية أو المستقبلية، فإنك توافق على الالتزام بهذه الشروط بالكامل.</p>
+        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF]">شروط الاستخدام وإخلاء المسؤولية</h1>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">باستخدامك لمنصة <strong>TactikOps | تاكتيك أوبس</strong> أو أي من أدواتها المجانية أو المستقبلية، فإنك توافق على الالتزام بهذه الشروط بالكامل.</p>
       </div>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">1. الاستقلالية وإخلاء المسؤولية وحفظ العلامات التجارية</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">1. الاستقلالية وإخلاء المسؤولية وحفظ العلامات التجارية</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           <strong>TactikOps</strong> مشروع مجتمعي مستقل تماماً تم بناؤه لمساعدة لاعبي ألعاب الاستراتيجية (بدءاً بلعبة منارة النجاة — Last Beacon Survival). المنصة <strong>غير تابعة</strong>، وغير معتمدة، وغير مدعومة رسمياً من قبل الشركة المطوّرة أو الناشرة للعبة. جميع أسماء الألعاب والشخصيات والعلامات التجارية تعود ملكيتها الحصرية لمالكيها الأصليين، بينما جميع الأكواد والأيقونات والرسومات المتجهية (SVG) داخل TactikOps أصلية 100% ومملوكة للمشروع.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">2. دقة الحسابات والطبيعة التقديرية لأسعار الشحن</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pr-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">2. دقة الحسابات والطبيعة التقديرية لأسعار الشحن</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 leading-relaxed">
           <li>تُقدَّم أدوات الحاسبة التكتيكية (حاسبة الجنود، التسريعات، الدفعات، وتقويم UTC) «كما هي» لأغراض التخطيط والمساعدة فقط، وقد تتغير قواعد اللعبة أو نقاط الفعاليات في أي تحديث رسمي.</li>
           <li>جميع الأرقام الظاهرة في <strong>محرك مقارنة طرق الشحن الذكي</strong> — بما في ذلك أسعار الصرف، الضرائب التقديرية، نسب البونص، خصومات القسائم، ونسب أو سقوف الكاش باك — هي <strong>أرقام إرشادية وتقديرية</strong> للتوعية والمقارنة فقط.</li>
           <li>يُعتمد دائماً السعر النهائي الظاهر لك فعلياً في صفحة الدفع لدى المتجر الرسمي أو مزوّد القسائم المعتمد أو البنك المصدر لبطاقتك.</li>
         </ul>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">3. سياسة الشحن النظيف والقانوني فقط (Zero-Risk Top-Up)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">3. سياسة الشحن النظيف والقانوني فقط (Zero-Risk Top-Up)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           تدعم TactikOps وتقارن <strong>القنوات الرسمية والنظيفة 100% فقط</strong> (مثل مركز الشحن الرسمي على الويب، القسائم الرقمية المعتمدة عبر كود رقمي بدون دخول للحساب، والمتاجر الرسمية داخل اللعبة). تمنع المنصة وتحذر صراحةً من استخدام متاجر الدخول للحساب (Login Top-Up) أو مشاركة كلمات المرور أو استغلال الـ VPN للتحايل على التسعير الإقليمي، ولا تتحمل أي مسؤولية عن خسارة أو حظر الحسابات الناتجة عن ممارسات مخالفة لشروط اللعبة.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">4. الإفصاح المالي وروابط الإحالة (Affiliate Disclosure)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">4. الإفصاح المالي وروابط الإحالة (Affiliate Disclosure)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           في حال إضافة روابط خارجية مستقبلاً لمتاجر شحن أو قسائم رسمية ومعتمدة، قد تحصل منصة TactikOps على عمولة إحالة بسيطة عند الشراء عبر تلك الروابط <strong>دون أي تكلفة إضافية على اللاعب</strong>، وبالتزام صارم بأن لا تؤثر أي عمولة على ترتيب الأوفر والأرخص في جدول المقارنة.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">5. حظر إساءة الاستخدام والاستخدام العادل</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pr-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">5. حظر إساءة الاستخدام والاستخدام العادل</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 leading-relaxed">
           <li>يُحظر استغلال المنصة أو واجهاتها في عمليات السحب الآلي المكثف (Scraping)، أو إغراق الخوادم بالطلبات، أو محاولة تعطيل الخدمة أو تجاوز حدود الاستخدام.</li>
           <li>عند إطلاق اشتراك <strong>Pro</strong> مستقبلاً، يخضع الاشتراك للاستخدام الشخصي الفردي فقط (حد جهازين نشطين، ربط بمعسكر واحد، وسقف استخدام عادل شهري وساعي)، ويُحظر تشارك الحسابات الجماعي أو إعادة بيع الخدمة.</li>
           <li>تُدار عمليات الدفع والفوترة والضرائب العالمية (مثل ضريبة القيمة المضافة VAT) للخدمات المدفوعة المستقبلية عبر وسيط تجاري معتمد (Merchant of Record) وفق الأنظمة المحلية والدولية.</li>
         </ul>
       </section>
 
-      <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <a href="./" class="btn-molten py-2.5 px-5 rounded-xl text-sm">العودة إلى الحاسبة الرئيسية</a>
-        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
-          <a href="privacy.html" class="hover:text-accent-2 underline underline-offset-4">سياسة الخصوصية</a>
-          <a href="refund.html" class="hover:text-accent-2 underline underline-offset-4">سياسة الاسترجاع والاستخدام العادل</a>
+      <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <a href="./" class="btn-molten py-2.5 px-5 text-sm">العودة إلى غرفة العمليات</a>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <a href="privacy.html" class="hover:text-[#EAECEF]">سياسة الخصوصية</a>
+          <a href="refund.html" class="hover:text-[#EAECEF]">سياسة الاسترجاع</a>
         </div>
       </div>
     </article>
 
     <!-- ENGLISH CONTENT -->
-    <article data-lang-block="en" class="hidden glass-panel-hero rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="space-y-2 border-b border-white/[0.08] pb-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold">Mandatory Legal Document</span>
-          <span class="mono-num text-xs text-slate-400">Last Updated: 2026-12-23</span>
+    <article data-lang-block="en" class="hidden legal-article p-5 sm:p-7 space-y-5">
+      <div class="space-y-1.5 border-b border-white/[0.07] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mono-num">
+          <span>LEGAL / TERMS</span>
+          <span>2026-12-23</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Terms of Service &amp; Disclaimer</h1>
-        <p class="text-sm text-slate-300 leading-relaxed">By accessing or using <strong>TactikOps</strong> and any of its free or upcoming tools, you agree to be bound by these Terms of Service.</p>
+        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF]">Terms of Service &amp; Disclaimer</h1>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">By accessing or using <strong>TactikOps</strong> and any of its free or upcoming tools, you agree to be bound by these Terms of Service.</p>
       </div>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">1. Independence, Disclaimer &amp; Intellectual Property</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">1. Independence, Disclaimer &amp; Intellectual Property</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           <strong>TactikOps</strong> is an independent community platform created to assist strategy game players (starting with Last Beacon Survival). TactikOps is <strong>not affiliated with, endorsed by, or officially sponsored by</strong> the game's developers or publishers. All game names, characters, and trademarks remain the exclusive property of their respective owners. All code, tactical icons, and vector artwork (SVG) in TactikOps are 100% original.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">2. Calculation Accuracy &amp; Indicative Top-Up Pricing</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pl-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">2. Calculation Accuracy &amp; Indicative Top-Up Pricing</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pl-5 leading-relaxed">
           <li>All tactical calculators (troop training, speedups, batches, and UTC calendar tools) are provided "as is" for planning assistance; in-game formulas and event rules may change with official game updates.</li>
           <li>All figures displayed in the <strong>Smart Top-Up Comparator</strong> — including FX rates, estimated VAT/taxes, web bonus percentages, voucher discounts, and card cashback rates/caps — are <strong>indicative estimates</strong> for educational comparison only.</li>
           <li>The final checkout amount displayed by the official store, authorized voucher vendor, or your card issuer always governs.</li>
         </ul>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">3. Zero-Risk Clean Top-Up Policy</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">3. Zero-Risk Clean Top-Up Policy</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           TactikOps strictly compares <strong>100% clean and official channels only</strong> (Official Web Top-Up Center, verified digital gift voucher codes requiring zero account login, and official in-app stores). We strictly prohibit and warn against "Login Top-Up" services, password/credential sharing, or VPN regional pricing circumvention, and accept no liability for account penalties resulting from violating game terms.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">4. Financial &amp; Affiliate Disclosure</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">4. Financial &amp; Affiliate Disclosure</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           Where outbound links to verified official stores or voucher partners are offered in the future, TactikOps may earn a small referral commission <strong>at zero additional cost to the player</strong>. Referral commissions never influence the cheapest-first ranking order.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">5. Acceptable Use &amp; Anti-Abuse</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pl-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">5. Acceptable Use &amp; Anti-Abuse</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pl-5 leading-relaxed">
           <li>You may not scrape, flood, reverse-engineer rate limits, or disrupt the availability of TactikOps services.</li>
           <li>Upcoming <strong>Pro</strong> subscriptions are strictly for individual personal use (2 active devices max, single-camp binding, and transparent monthly/hourly fair-use quotas). Shared alliance accounts or reselling access is prohibited.</li>
           <li>Future paid billing, VAT/GST compliance, and invoicing will be processed through an authorized Merchant of Record (MoR) in compliance with applicable commercial regulations.</li>
         </ul>
       </section>
 
-      <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <a href="./" class="btn-molten py-2.5 px-5 rounded-xl text-sm">Back to Main Calculator</a>
-        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
-          <a href="privacy.html" class="hover:text-accent-2 underline underline-offset-4">Privacy Policy</a>
-          <a href="refund.html" class="hover:text-accent-2 underline underline-offset-4">Refund &amp; Fair Use Policy</a>
+      <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <a href="./" class="btn-molten py-2.5 px-5 text-sm">Back to Command Center</a>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <a href="privacy.html" class="hover:text-[#EAECEF]">Privacy Policy</a>
+          <a href="refund.html" class="hover:text-[#EAECEF]">Refund Policy</a>
         </div>
       </div>
     </article>
 
-    <footer class="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-400">
+    <footer class="pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        <a href="./" class="hover:text-accent-2 transition-colors font-semibold" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
-        <a href="terms.html" class="text-accent-2 font-semibold" data-ar="شروط الاستخدام" data-en="Terms of Service">شروط الاستخدام</a>
-        <a href="privacy.html" class="hover:text-accent-2 transition-colors font-semibold" data-ar="سياسة الخصوصية" data-en="Privacy Policy">سياسة الخصوصية</a>
-        <a href="refund.html" class="hover:text-accent-2 transition-colors font-semibold" data-ar="سياسة الاسترجاع" data-en="Refund Policy">سياسة الاسترجاع</a>
+        <a href="./" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+        <a href="terms.html" class="text-accent-2 font-semibold" data-ar="الشروط" data-en="Terms">الشروط</a>
+        <a href="privacy.html" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
+        <a href="refund.html" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الاسترجاع" data-en="Refunds">الاسترجاع</a>
       </div>
       <p class="mono-num">TactikOps • Legal</p>
     </footer>
   </main>
 
-  <script src="js/legal.js?v=tactikops7"></script>
+  <script src="js/legal.js?v=tactikops8"></script>
 </body>
 </html>

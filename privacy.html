@@ -17,7 +17,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops7" />
+  <link rel="manifest" href="manifest.json?v=tactikops8" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +37,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/style.css?v=tactikops7" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops8" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white"
   data-title-ar="TactikOps | سياسة الخصوصية (PDPL / GDPR)"
@@ -45,19 +45,17 @@
   data-desc-ar="سياسة الخصوصية لمنصة TactikOps المتوافقة مع PDPL وGDPR: حفظ محلي في localStorage فقط، صفر GPS، وقاعدة المعالجة اللحظية الصفرية Zero-Retention للصور."
   data-desc-en="TactikOps Privacy Policy aligned with PDPL & GDPR: localStorage-only persistence, zero GPS requests, and strict Zero-Retention for upcoming Pro image analysis.">
 
-  <div class="studio-wall" aria-hidden="true"></div>
+  <div class="tactical-grid" aria-hidden="true"></div>
   <div class="film-grain" aria-hidden="true"></div>
 
-  <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
+  <header class="fixed top-0 inset-x-0 z-50 h-14 tac-header">
     <div class="max-w-4xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
-      <a href="./" class="flex items-center gap-2 sm:gap-2.5 min-w-0 focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent/45 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 6.5v5.5c0 5.1 3.4 9.8 8 11 4.6-1.2 8-5.9 8-11V6.5L12 2z" />
-            <circle cx="12" cy="11.5" r="2.2" fill="currentColor" />
-          </svg>
-        </div>
-        <span class="brand-tactikops font-display font-extrabold text-sm sm:text-base tracking-wide whitespace-nowrap">TactikOps</span>
+      <a href="./" class="flex items-center gap-2 min-w-0 focus:outline-none">
+        <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="12,2 21,6.5 21,14 12,22 3,14 3,6.5" />
+          <rect x="10.5" y="10" width="3" height="3" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="brand-tactikops font-bold text-sm sm:text-base whitespace-nowrap">TactikOps</span>
       </a>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -65,137 +63,137 @@
           <button type="button" id="lang-btn-ar" onclick="switchLegalLanguage('ar')" class="lang-switch-btn is-active" aria-pressed="true">AR</button>
           <button type="button" id="lang-btn-en" onclick="switchLegalLanguage('en')" class="lang-switch-btn" aria-pressed="false">EN</button>
         </div>
-        <a href="./" class="header-plans-btn" data-ar="← العودة للرئيسية" data-en="← Back to Home">← العودة للرئيسية</a>
+        <a href="./" class="header-plans-btn" data-ar="العودة للأداة" data-en="Back to Tool">العودة للأداة</a>
       </div>
     </div>
   </header>
 
-  <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-22 pb-14 space-y-8">
+  <main class="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 pt-20-tac pb-14 space-y-6">
     <!-- ARABIC CONTENT -->
-    <article data-lang-block="ar" class="glass-panel-hero rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="space-y-2 border-b border-white/[0.08] pb-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold">متوافقة مع PDPL / GDPR</span>
-          <span class="mono-num text-xs text-slate-400">آخر تحديث: 2026-12-23</span>
+    <article data-lang-block="ar" class="legal-article p-5 sm:p-7 space-y-5">
+      <div class="space-y-1.5 border-b border-white/[0.07] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mono-num">
+          <span>LEGAL / PRIVACY (PDPL • GDPR)</span>
+          <span>2026-12-23</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">سياسة الخصوصية وحماية البيانات</h1>
-        <p class="text-sm text-slate-300 leading-relaxed">صُممت منصة <strong>TactikOps</strong> بمبدأ تقليل البيانات إلى الحد الأدنى المطلق (Privacy by Design)، وبما يتوافق مع نظام حماية البيانات الشخصية السعودي (PDPL) واللائحة الأوروبية العامة لحماية البيانات (GDPR).</p>
+        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF]">سياسة الخصوصية وحماية البيانات</h1>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">صُممت منصة <strong>TactikOps</strong> بمبدأ تقليل البيانات إلى الحد الأدنى المطلق (Privacy by Design)، وبما يتوافق مع نظام حماية البيانات الشخصية السعودي (PDPL) واللائحة الأوروبية العامة لحماية البيانات (GDPR).</p>
       </div>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">1. الحفظ المحلي فقط في جهازك (Local-Only via localStorage)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">1. الحفظ المحلي فقط في جهازك (Local-Only via localStorage)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           تُحفظ جميع تفضيلاتك وإعداداتك في النواة المجانية — بما في ذلك إعدادات معسكرك، خطط التدريب المحفوظة، تقويم مقاطعتك (UTC)، إعدادات مقارِن الشحن، وتفضيل اللغة — <strong>محلياً داخل متصفح جهازك فقط عبر <span class="mono-num">localStorage</span></strong>. لا تُرسل هذه البيانات إلى أي خادم خارجي، ولا نطلب منك تسجيل دخول أو إنشاء حساب لاستخدام الأدوات المجانية.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">2. صفر تتبع وصفر طلب لموقعك الجغرافي (Zero GPS)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">2. صفر تتبع وصفر طلب لموقعك الجغرافي (Zero GPS)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           لا تطلب TactikOps أبداً صلاحية الموقع الجغرافي (<span class="mono-num">GPS / Geolocation</span>) أو الكاميرا أو الميكروفون، وتفرض سياسة المتصفح الأمنية تعطيلها صراحةً (<span class="mono-num">Permissions-Policy: geolocation=()</span>). اختيار البلد والعملة في مقارِن الشحن يتم يدوياً بالكامل من قِبل المستخدم.
         </p>
       </section>
 
-      <section class="p-4 sm:p-5 rounded-2xl bg-black/50 border border-accent/35 space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">3. قاعدة المعالجة اللحظية الصفرية للصور (Zero-Retention — ميزة Pro القادمة)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
-          عند إطلاق ميزة <strong>تحليل لقطات الشاشة بالذكاء الاصطناعي (Vision AI)</strong> ضمن اشتراك Pro المستقبلي، تلتزم TactikOps التزاماً صارماً بقاعدة <strong>المعالجة اللحظية الصفرية (Zero-Retention)</strong>:
+      <section class="tac-section space-y-2.5">
+        <h2 class="font-display text-base font-extrabold text-accent-2">3. قاعدة المعالجة اللحظية الصفرية للصور (Zero-Retention — ميزة Pro القادمة)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
+          عند إطلاق ميزة <strong>تحليل لقطات الشاشة (Vision AI)</strong> ضمن اشتراك Pro المستقبلي، تلتزم TactikOps التزاماً صارماً بقاعدة <strong>المعالجة اللحظية الصفرية (Zero-Retention)</strong>:
         </p>
-        <ul class="space-y-1.5 text-sm text-slate-200 list-disc pr-5 leading-relaxed">
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 leading-relaxed">
           <li>تُعالج الصورة لحظياً في الذاكرة المؤقتة (RAM) فقط لاستخراج الأرقام التكتيكية المطلوبة.</li>
           <li><strong>لا يتم حفظ أو تخزين أي صورة</strong> على الأقراص الدائمة أو قواعد البيانات أو الأرشيف، وتُتلف فوراً بمجرد إعادة النتيجة.</li>
         </ul>
-        <div class="mt-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs sm:text-sm text-rose-200 leading-relaxed">
-          <strong>تنبيه أمني مهم:</strong> يرجى عدم رفع أي لقطة شاشة أو ملف يحتوي على بيانات بنكية، أرقام بطاقات ائتمان، كلمات مرور، رموز تحقق (OTP)، أو بيانات دخول لحسابك في أي وقت.
-        </div>
+        <p class="text-xs text-[#F87171] border-r-2 border-[#F87171] pr-3 py-1">
+          <strong>تنبيه أمني:</strong> يُمنع رفع أي لقطة شاشة تحتوي على بيانات بنكية أو بطاقات ائتمان أو كلمات مرور أو رموز OTP أو بيانات دخول.
+        </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">4. الاقتراحات والتصويت المجهول وحقوق المستخدم</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pr-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">4. الاقتراحات والتصويت المجهول وحقوق المستخدم</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pr-5 leading-relaxed">
           <li>يُستخدم التصويت على الأدوات القادمة ونموذج اقتراح الميزات بشكل اختياري ومجهول الهوية لتطوير المنصة، دون بيع البيانات أو مشاركتها مع شبكات إعلانية.</li>
-          <li>يحق لك بموجب PDPL وGDPR التحكم الكامل ببياناتك: يمكنك مسح جميع بياناتك المحفوظة محلياً في أي لحظة عبر زر «مسح جميع الخطط» أو عبر مسح بيانات الموقع في متصفحك.</li>
+          <li>يحق لك بموجب PDPL وGDPR التحكم الكامل ببياناتك: يمكنك مسح جميع بياناتك المحفوظة محلياً في أي لحظة عبر زر «مسح الكل» أو عبر مسح بيانات الموقع في متصفحك.</li>
           <li>عند تفعيل طبقة Pro مستقبلاً، سنستخدم تسجيل الدخول بدون كلمة مرور (OTP / Magic Link) بجمع البريد الإلكتروني فقط لإدارة الجلسة والفوترة عبر وسيط الدفع المعتمد (MoR).</li>
         </ul>
       </section>
 
-      <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <a href="./" class="btn-molten py-2.5 px-5 rounded-xl text-sm">العودة إلى الحاسبة الرئيسية</a>
-        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
-          <a href="terms.html" class="hover:text-accent-2 underline underline-offset-4">شروط الاستخدام</a>
-          <a href="refund.html" class="hover:text-accent-2 underline underline-offset-4">سياسة الاسترجاع والاستخدام العادل</a>
+      <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <a href="./" class="btn-molten py-2.5 px-5 text-sm">العودة إلى غرفة العمليات</a>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <a href="terms.html" class="hover:text-[#EAECEF]">شروط الاستخدام</a>
+          <a href="refund.html" class="hover:text-[#EAECEF]">سياسة الاسترجاع</a>
         </div>
       </div>
     </article>
 
     <!-- ENGLISH CONTENT -->
-    <article data-lang-block="en" class="hidden glass-panel-hero rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="space-y-2 border-b border-white/[0.08] pb-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2 text-xs font-bold">PDPL &amp; GDPR Aligned</span>
-          <span class="mono-num text-xs text-slate-400">Last Updated: 2026-12-23</span>
+    <article data-lang-block="en" class="hidden legal-article p-5 sm:p-7 space-y-5">
+      <div class="space-y-1.5 border-b border-white/[0.07] pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mono-num">
+          <span>LEGAL / PRIVACY (PDPL • GDPR)</span>
+          <span>2026-12-23</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Privacy Policy</h1>
-        <p class="text-sm text-slate-300 leading-relaxed"><strong>TactikOps</strong> is engineered around strict Privacy by Design and data minimization, aligned with the Saudi Personal Data Protection Law (PDPL) and the EU General Data Protection Regulation (GDPR).</p>
+        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-[#EAECEF]">Privacy Policy</h1>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed"><strong>TactikOps</strong> is engineered around strict Privacy by Design and data minimization, aligned with the Saudi Personal Data Protection Law (PDPL) and the EU General Data Protection Regulation (GDPR).</p>
       </div>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">1. Local-Only Storage (localStorage)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">1. Local-Only Storage (localStorage)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           All preferences and inputs in our free core tools — including your camp batch settings, saved training plans, UTC district calendar, Top-Up Comparator settings, and language preference — are stored <strong>strictly locally on your device via <span class="mono-num">localStorage</span></strong>. None of this data is transmitted to external servers, and no account or password is required.
         </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">2. Zero GPS &amp; Zero Location Tracking</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">2. Zero GPS &amp; Zero Location Tracking</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           TactikOps <strong>never requests GPS / Geolocation</strong>, camera, or microphone access, and explicitly blocks geolocation via HTTP security headers (<span class="mono-num">Permissions-Policy: geolocation=()</span>). Selecting your country and currency in the Top-Up Comparator is 100% manual.
         </p>
       </section>
 
-      <section class="p-4 sm:p-5 rounded-2xl bg-black/50 border border-accent/35 space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">3. Zero-Retention Image Processing (Upcoming Pro Vision AI)</h2>
-        <p class="text-sm text-slate-200 leading-relaxed">
+      <section class="tac-section space-y-2.5">
+        <h2 class="font-display text-base font-extrabold text-accent-2">3. Zero-Retention Image Processing (Upcoming Pro Vision AI)</h2>
+        <p class="text-sm text-[#B4BAC5] leading-relaxed">
           When the upcoming <strong>Pro Vision AI screenshot analysis</strong> launches, TactikOps enforces a strict <strong>Zero-Retention</strong> architecture:
         </p>
-        <ul class="space-y-1.5 text-sm text-slate-200 list-disc pl-5 leading-relaxed">
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pl-5 leading-relaxed">
           <li>Uploaded screenshots are processed transiently in volatile memory (RAM) solely to extract tactical values.</li>
           <li><strong>Zero images are ever saved</strong> to disk, object storage, or databases; every image is discarded immediately after returning the result.</li>
         </ul>
-        <div class="mt-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs sm:text-sm text-rose-200 leading-relaxed">
-          <strong>Important Security Notice:</strong> Never upload any screenshot or file containing banking details, payment card numbers, passwords, OTP codes, or account login credentials.
-        </div>
+        <p class="text-xs text-[#F87171] border-l-2 border-[#F87171] pl-3 py-1">
+          <strong>Security Notice:</strong> Never upload any screenshot containing banking details, card numbers, passwords, OTP codes, or login credentials.
+        </p>
       </section>
 
-      <section class="space-y-2.5">
-        <h2 class="font-display text-lg font-extrabold text-accent-2">4. Anonymous Feedback &amp; Your Data Rights</h2>
-        <ul class="space-y-2 text-sm text-slate-200 list-disc pl-5 leading-relaxed">
+      <section class="tac-section space-y-2">
+        <h2 class="font-display text-base font-extrabold text-accent-2">4. Anonymous Feedback &amp; Your Data Rights</h2>
+        <ul class="space-y-1.5 text-sm text-[#B4BAC5] list-disc pl-5 leading-relaxed">
           <li>Optional feature votes and suggestions are used strictly to prioritize roadmap tools and are never sold or shared with ad trackers.</li>
           <li>Under PDPL and GDPR, you retain full control over your data: clear all locally saved plans or settings at any time via "Clear All" or your browser's site data controls.</li>
           <li>When Pro launches, passwordless authentication (OTP / Magic Link) will collect only your email address for session security and authorized Merchant of Record (MoR) billing.</li>
         </ul>
       </section>
 
-      <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-        <a href="./" class="btn-molten py-2.5 px-5 rounded-xl text-sm">Back to Main Calculator</a>
-        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-300">
-          <a href="terms.html" class="hover:text-accent-2 underline underline-offset-4">Terms of Service</a>
-          <a href="refund.html" class="hover:text-accent-2 underline underline-offset-4">Refund &amp; Fair Use Policy</a>
+      <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <a href="./" class="btn-molten py-2.5 px-5 text-sm">Back to Command Center</a>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-muted">
+          <a href="terms.html" class="hover:text-[#EAECEF]">Terms of Service</a>
+          <a href="refund.html" class="hover:text-[#EAECEF]">Refund Policy</a>
         </div>
       </div>
     </article>
 
-    <footer class="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-400">
+    <footer class="pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
       <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        <a href="./" class="hover:text-accent-2 transition-colors font-semibold" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
-        <a href="terms.html" class="hover:text-accent-2 transition-colors font-semibold" data-ar="شروط الاستخدام" data-en="Terms of Service">شروط الاستخدام</a>
-        <a href="privacy.html" class="text-accent-2 font-semibold" data-ar="سياسة الخصوصية" data-en="Privacy Policy">سياسة الخصوصية</a>
-        <a href="refund.html" class="hover:text-accent-2 transition-colors font-semibold" data-ar="سياسة الاسترجاع" data-en="Refund Policy">سياسة الاسترجاع</a>
+        <a href="./" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+        <a href="terms.html" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الشروط" data-en="Terms">الشروط</a>
+        <a href="privacy.html" class="text-accent-2 font-semibold" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
+        <a href="refund.html" class="hover:text-[#EAECEF] transition-colors font-semibold" data-ar="الاسترجاع" data-en="Refunds">الاسترجاع</a>
       </div>
       <p class="mono-num">TactikOps • Legal</p>
     </footer>
   </main>
 
-  <script src="js/legal.js?v=tactikops7"></script>
+  <script src="js/legal.js?v=tactikops8"></script>
 </body>
 </html>

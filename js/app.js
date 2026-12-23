@@ -1,8 +1,7 @@
 /* =====================================================================
-   TactikOps — Last Beacon Survival Smart Troop Calculator (js/app.js)
-   Bilingual AR / EN (RTL / LTR) • 100% Silent (Zero Web Audio)
-   Verified Troop Math • Zero-Friction Auto-Save • Saved Duel Plans
-   Hardened Secret Private Voting (10s AbortController + keepalive)
+   TactikOps — Smart Focus Flow Troop Calculator (js/app.js)
+   Human-Crafted Tactical UI • Zero Emojis • Zero Sound • Zero Glow
+   Verified Troop Math • Silent Auto-Save • Saved Plans & Comparison
    ===================================================================== */
 'use strict';
 
@@ -38,7 +37,7 @@ function L(val) {
 }
 
 // ---------------------------------------------------------------------
-// 1. PERSISTED STATE (localStorage — Zero-Friction Silent Auto-Save)
+// 1. PERSISTED STATE (localStorage — Silent Auto-Save)
 // ---------------------------------------------------------------------
 const STORAGE_STATE = 'tactikops_v1_state';
 const STORAGE_PLANS = 'tactikops_saved_plans_v1';
@@ -55,9 +54,9 @@ function createDefaultState() {
     batchHours: 8,
     batchMins: 0,
     stateNum: '',
-    heroGen: '',               // '' | 'G1' | 'G2' | 'G3' (User-selected only, zero guesswork)
-    duelDayAnchorValue: null,  // null | 0..6 (0=Off-Cycle, 1..6=Stages)
-    duelDayAnchorUtc: null,    // UTC 00:00 timestamp when duelDayAnchorValue was set
+    heroGen: '',
+    duelDayAnchorValue: null,
+    duelDayAnchorUtc: null,
 
     tempBuffs: {
       speed10: false,
@@ -66,8 +65,8 @@ function createDefaultState() {
       cap200: false
     },
 
-    troopMode: 'new',        // 'new' | 'promote'
-    troopClass: 'shielder',  // 'shielder' | 'ranger' | 'rider'
+    troopMode: 'new',
+    troopClass: 'shielder',
     troopTier: 'T9',
     promoteFromTier: 'T8',
     promoteToTier: 'T9',
@@ -79,7 +78,7 @@ function createDefaultState() {
       custom: { troopPts: '', speedupPtsPerMin: '' }
     },
 
-    calcMode: 'by_count', // 'by_count' | 'by_speedups' | 'by_target_points'
+    calcMode: 'by_count',
     targetTroopCount: 10000,
     speedDays: 7,
     speedHours: 0,
@@ -105,10 +104,7 @@ function loadPersistedState() {
         merged[key] = p[key];
       }
     }
-    merged.tempBuffs = {
-      ...defaults.tempBuffs,
-      ...(p.tempBuffs || {})
-    };
+    merged.tempBuffs = { ...defaults.tempBuffs, ...(p.tempBuffs || {}) };
     merged.customEventConfig = {
       vs: { ...defaults.customEventConfig.vs, ...(p.customEventConfig?.vs || {}) },
       kots: { ...defaults.customEventConfig.kots, ...(p.customEventConfig?.kots || {}) },
@@ -118,9 +114,8 @@ function loadPersistedState() {
     merged.batchConfigured = Boolean(merged.batchConfigured);
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
     merged.stateNum = String(merged.stateNum || '').replace(/\D/g, '').slice(0, 8);
-    if (!['', 'G1', 'G2', 'G3'].includes(merged.heroGen)) {
-      merged.heroGen = '';
-    }
+    if (!['', 'G1', 'G2', 'G3'].includes(merged.heroGen)) merged.heroGen = '';
+
     const anchorDay = Number(merged.duelDayAnchorValue);
     const anchorUtc = Number(merged.duelDayAnchorUtc);
     if (merged.duelDayAnchorValue !== null && Number.isInteger(anchorDay) && anchorDay >= 0 && anchorDay <= 6 && Number.isFinite(anchorUtc) && anchorUtc > 0) {
@@ -211,7 +206,6 @@ let votedTools = loadVotes();
 const runtime = {
   currentStep: 1,
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  emberRafId: null,
   utcTimerId: null,
   lastUtcDateKey: null,
   lastCalcSnapshot: null,
@@ -221,7 +215,8 @@ const runtime = {
   obDraftDuelDay: null,
   obDraftHeroGen: '',
   pendingVotes: new Set(),
-  submittingSuggestion: false
+  submittingSuggestion: false,
+  confirmTimerId: null
 };
 
 function autoSave() {
@@ -243,6 +238,36 @@ function getEffectiveGen() {
   return getCurrentServerProfile().gen;
 }
 
+// Smart Focus Helpers (Desktop-only numeric focus prevents jarring mobile keyboard jump)
+function isDesktopPointer() {
+  return Boolean(window.matchMedia && window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 768);
+}
+
+function smoothScrollToShell(shellId) {
+  const shell = document.getElementById(shellId);
+  if (!shell) return;
+  const headerOffset = 72;
+  const rect = shell.getBoundingClientRect();
+  const targetY = Math.max(0, window.scrollY + rect.top - headerOffset);
+  if (Math.abs(window.scrollY - targetY) > 24) {
+    window.scrollTo({ top: targetY, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+  }
+}
+
+function smartFocusInput(inputId) {
+  if (!isDesktopPointer()) return;
+  const el = document.getElementById(inputId);
+  if (el && typeof el.focus === 'function') {
+    try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+  }
+}
+
+window.TACTIKOPS_UI = {
+  isDesktopPointer,
+  smoothScrollToShell,
+  smartFocusInput
+};
+
 // ---------------------------------------------------------------------
 // 1B. DYNAMIC BILINGUAL SWITCHER (AR / EN)
 // ---------------------------------------------------------------------
@@ -252,7 +277,7 @@ function switchLanguage(lang) {
 }
 
 function rerenderAllDynamicViews() {
-  renderStepper();
+  renderWizardBreadcrumb();
   renderServerTacticalStrip();
   renderUpcomingTools();
   renderAllianceDuelReminder();
@@ -310,7 +335,7 @@ function switchActiveTool(tool) {
 }
 
 // ---------------------------------------------------------------------
-// 2. FORMATTING & ESCAPING HELPERS (STANDARD ENGLISH DIGITS ALWAYS)
+// 2. FORMATTING & ESCAPING HELPERS
 // ---------------------------------------------------------------------
 function escapeHtml(str) {
   return String(str ?? '')
@@ -332,11 +357,11 @@ function formatDurationAr(totalSeconds) {
   const secs = s % 60;
   const parts = [];
   const isEn = getLang() === 'en';
-  if (days > 0) parts.push(isEn ? `${days}${t('duration.day')}` : `${days} ${t('duration.day')}`);
-  if (hours > 0) parts.push(isEn ? `${hours}${t('duration.hour')}` : `${hours} ${t('duration.hour')}`);
-  if (mins > 0) parts.push(isEn ? `${mins}${t('duration.min')}` : `${mins} ${t('duration.min')}`);
+  if (days > 0) parts.push(isEn ? `${days}${t('duration.day')}` : `${days}${t('duration.day')}`);
+  if (hours > 0) parts.push(`${hours}${t('duration.hour')}`);
+  if (mins > 0) parts.push(`${mins}${t('duration.min')}`);
   if (parts.length === 0) {
-    parts.push(secs > 0 ? (isEn ? `${secs}${t('duration.sec')}` : `${secs} ${t('duration.sec')}`) : t('duration.zero'));
+    parts.push(secs > 0 ? `${secs}${t('duration.sec')}` : t('duration.zero'));
   }
   return parts.join(t('duration.join'));
 }
@@ -355,85 +380,7 @@ function formatDurationCompact(totalSeconds) {
 }
 
 // ---------------------------------------------------------------------
-// 3. SUBTLE AMBIENT EMBER CANVAS (SILENT, GPU-LIGHT)
-// ---------------------------------------------------------------------
-const emberCanvas = document.getElementById('ember-canvas');
-const emberCtx = emberCanvas ? emberCanvas.getContext('2d') : null;
-let embers = [];
-
-function resizeEmberCanvas() {
-  if (!emberCanvas) return;
-  emberCanvas.width = window.innerWidth;
-  emberCanvas.height = window.innerHeight;
-  const targetCount = window.innerWidth < 768 ? 12 : 24;
-  if (embers.length > targetCount) {
-    embers.length = targetCount;
-  } else {
-    while (embers.length < targetCount) {
-      const z = 0.35 + Math.random() * 0.65;
-      embers.push({
-        x: Math.random() * emberCanvas.width,
-        y: Math.random() * emberCanvas.height,
-        z,
-        r: (Math.random() * 1.4 + 0.5) * z,
-        vy: -(Math.random() * 0.18 + 0.05) * z,
-        vx: (Math.random() - 0.5) * 0.1 * z,
-        alpha: Math.random() * 0.28 + 0.08,
-        phase: Math.random() * Math.PI * 2,
-        pulseSpeed: 0.0008 + Math.random() * 0.0012
-      });
-    }
-  }
-}
-
-function startEmberLoop() {
-  if (!emberCanvas || runtime.emberRafId || document.hidden || runtime.reducedMotion) return;
-  runtime.emberRafId = requestAnimationFrame(animateEmbers);
-}
-
-function stopEmberLoop() {
-  if (runtime.emberRafId) {
-    cancelAnimationFrame(runtime.emberRafId);
-    runtime.emberRafId = null;
-  }
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopEmberLoop();
-  else startEmberLoop();
-});
-
-window.addEventListener('resize', resizeEmberCanvas);
-
-function animateEmbers(now = 0) {
-  if (!emberCtx || document.hidden || runtime.reducedMotion) {
-    runtime.emberRafId = null;
-    return;
-  }
-  const W = emberCanvas.width;
-  const H = emberCanvas.height;
-  emberCtx.clearRect(0, 0, W, H);
-
-  for (const p of embers) {
-    p.y += p.vy;
-    p.x += p.vx + Math.sin(now * 0.0005 + p.phase) * 0.05;
-    if (p.y < -12) { p.y = H + 12; p.x = Math.random() * W; }
-    if (p.x < -12) p.x = W + 12;
-    if (p.x > W + 12) p.x = -12;
-
-    const twinkle = 0.65 + 0.35 * Math.sin(now * p.pulseSpeed + p.phase);
-    const a = p.alpha * twinkle;
-    emberCtx.beginPath();
-    emberCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    emberCtx.fillStyle = `rgba(255,107,26,${a.toFixed(3)})`;
-    emberCtx.fill();
-  }
-
-  runtime.emberRafId = requestAnimationFrame(animateEmbers);
-}
-
-// ---------------------------------------------------------------------
-// 4. CORE TROOP CALCULATOR MATH ENGINE
+// 3. CORE TROOP CALCULATOR MATH ENGINE
 // ---------------------------------------------------------------------
 function getCampCalibration() {
   const baseBatchSize = Math.max(1, parseInt(state.batchSize, 10) || 1);
@@ -474,24 +421,14 @@ function getEventPointsInfo() {
       const toPts = VERIFIED_SEASONAL_POINTS[state.promoteToTier] || 0;
       const diffPts = Math.max(0, toPts - fromPts);
       return {
-        preset,
-        hasTroopPts: true,
-        troopPts: diffPts,
-        freshTargetPts: toPts,
-        fromPts,
-        toPts,
-        speedupPtsPerMin: 0
+        preset, hasTroopPts: true, troopPts: diffPts, freshTargetPts: toPts,
+        fromPts, toPts, speedupPtsPerMin: 0
       };
     }
     const pts = VERIFIED_SEASONAL_POINTS[state.troopTier] || 0;
     return {
-      preset,
-      hasTroopPts: true,
-      troopPts: pts,
-      freshTargetPts: pts,
-      fromPts: 0,
-      toPts: pts,
-      speedupPtsPerMin: 0
+      preset, hasTroopPts: true, troopPts: pts, freshTargetPts: pts,
+      fromPts: 0, toPts: pts, speedupPtsPerMin: 0
     };
   }
 
@@ -587,40 +524,31 @@ function computeCalculation() {
     const pctDiff = freshPtsPerHour > 0 ? ((promoPtsPerHour - freshPtsPerHour) / freshPtsPerHour) * 100 : 0;
 
     comparison = {
-      compareSec,
-      promoTroops,
-      freshTroops,
-      promoTotalPts,
-      freshTotalPts,
-      promoPtsPerHour,
-      freshPtsPerHour,
-      pctDiff,
-      pointsReady: ev.hasTroopPts
+      compareSec, promoTroops, freshTroops,
+      promoTotalPts, freshTotalPts,
+      promoPtsPerHour, freshPtsPerHour,
+      pctDiff, pointsReady: ev.hasTroopPts
     };
   }
 
   const snap = {
-    cal,
-    ev,
-    mode,
-    troops,
-    totalSec,
-    batches,
-    troopPointsTotal,
-    speedupPointsTotal,
-    totalPoints,
-    unusedSec,
-    pointsReady,
-    comparison
+    cal, ev, mode, troops, totalSec, batches,
+    troopPointsTotal, speedupPointsTotal, totalPoints,
+    unusedSec, pointsReady, comparison
   };
   runtime.lastCalcSnapshot = snap;
   return snap;
 }
 
 // ---------------------------------------------------------------------
-// 5. WIZARD NAVIGATION & STEPPER
+// 4. SMART FOCUS FLOW NAVIGATION, PROGRESS BAR & BREADCRUMB SUMMARY
 // ---------------------------------------------------------------------
-function goToStep(stepNum, scrollToWizard = false) {
+function goToStep(stepNum, scrollToWizard = false, autoFocusField = false) {
+  if (runtime.confirmTimerId) {
+    clearTimeout(runtime.confirmTimerId);
+    runtime.confirmTimerId = null;
+  }
+
   const s = Math.max(1, Math.min(4, stepNum));
   runtime.currentStep = s;
 
@@ -629,40 +557,86 @@ function goToStep(stepNum, scrollToWizard = false) {
     if (panel) panel.classList.toggle('hidden', i !== runtime.currentStep);
   }
 
-  renderStepper();
+  renderWizardBreadcrumb();
 
   if (runtime.currentStep === 1) renderStep1Cards();
-  if (runtime.currentStep === 2) renderStep2All();
-  if (runtime.currentStep === 3) renderStep3All();
+  if (runtime.currentStep === 2) {
+    renderStep2All();
+    if (autoFocusField) {
+      const targetId = state.calcMode === 'by_speedups'
+        ? 'inp-speedDays'
+        : state.calcMode === 'by_target_points'
+          ? 'inp-targetPoints'
+          : 'inp-targetTroopCount';
+      setTimeout(() => smartFocusInput(targetId), 60);
+    }
+  }
+  if (runtime.currentStep === 3) {
+    renderStep3All();
+    if (autoFocusField) {
+      setTimeout(() => smartFocusInput('inp-batchSize'), 60);
+    }
+  }
   if (runtime.currentStep === 4) renderResultsScreen();
 
   if (scrollToWizard) {
-    const shell = document.getElementById('wizard-shell');
-    if (shell) shell.scrollIntoView({ behavior: runtime.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    smoothScrollToShell('wizard-shell');
   }
 }
 
 function jumpToStep(stepNum) {
-  goToStep(stepNum);
+  goToStep(stepNum, true, false);
 }
 
-function renderStepper() {
-  for (let i = 1; i <= 4; i++) {
-    const btn = document.getElementById(`stepper-btn-${i}`);
-    if (!btn) continue;
-    btn.classList.remove('is-current', 'is-done');
-    btn.disabled = false;
-
-    if (i === runtime.currentStep) {
-      btn.classList.add('is-current');
-      btn.setAttribute('aria-current', 'step');
-    } else {
-      btn.removeAttribute('aria-current');
-      if (i < runtime.currentStep || (i === 3 && state.batchConfigured)) {
-        btn.classList.add('is-done');
-      }
-    }
+function renderWizardBreadcrumb() {
+  const fill = document.getElementById('wizard-progress-fill');
+  if (fill) {
+    fill.style.width = `${runtime.currentStep * 25}%`;
   }
+
+  const bar = document.getElementById('wizard-crumb-bar');
+  if (!bar) return;
+
+  const modeObj = CALC_MODES.find(m => m.id === state.calcMode) || CALC_MODES[0];
+  const unitObj = TROOP_CLASSES.find(u => u.id === state.troopClass) || TROOP_CLASSES[0];
+  const tierSummary = state.troopMode === 'promote'
+    ? `${state.promoteFromTier}→${state.promoteToTier}`
+    : state.troopTier;
+  const cal = getCampCalibration();
+
+  const crumbs = [
+    {
+      step: 1,
+      label: runtime.currentStep > 1 ? L(modeObj.short) : t('stepper.step1')
+    },
+    {
+      step: 2,
+      label: runtime.currentStep > 2 ? `${L(unitObj.label)} • ${tierSummary}` : t('stepper.step2')
+    },
+    {
+      step: 3,
+      label: (runtime.currentStep > 3 || state.batchConfigured)
+        ? `${fmtNum(cal.effectiveBatchSize)} / ${formatDurationCompact(cal.effectiveBatchSec)}`
+        : t('stepper.step3')
+    },
+    {
+      step: 4,
+      label: t('stepper.step4')
+    }
+  ];
+
+  const html = crumbs.map((c, idx) => {
+    const isCurrent = runtime.currentStep === c.step;
+    const isDone = runtime.currentStep > c.step;
+    const cls = isCurrent ? 'is-current' : (isDone ? 'is-done' : '');
+    const sep = idx > 0 ? '<span class="focus-crumb-sep" aria-hidden="true">/</span>' : '';
+    return `${sep}<button type="button" id="stepper-btn-${c.step}" onclick="jumpToStep(${c.step})" class="focus-crumb-btn ${cls}" ${isCurrent ? 'aria-current="step"' : ''}>${escapeHtml(c.label)}</button>`;
+  }).join('');
+
+  bar.innerHTML = `
+    <div class="focus-crumb-list">${html}</div>
+    <span class="focus-step-index"><strong>0${runtime.currentStep}</strong> / 04</span>
+  `;
 }
 
 function updateHeaderPlansBadge() {
@@ -677,7 +651,7 @@ function updateHeaderPlansBadge() {
 }
 
 // ---------------------------------------------------------------------
-// 6. STEP 1 — CHOOSE GOAL
+// 5. STEP 1 — CHOOSE GOAL (180ms Confirmation + Smooth Focus Advance)
 // ---------------------------------------------------------------------
 function renderStep1Cards() {
   const grid = document.getElementById('step1-cards-grid');
@@ -688,16 +662,13 @@ function renderStep1Cards() {
   grid.innerHTML = CALC_MODES.map(m => {
     const selected = state.calcMode === m.id;
     return `
-      <button type="button" onclick="selectStep1Goal('${m.id}')" class="goal-card ${selected ? 'is-selected' : ''}">
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="mono-num text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-accent-soft border border-accent/35 text-accent-2">${m.num}</span>
-            <span class="text-sm font-bold text-slate-400">${escapeHtml(L(m.tag))}</span>
-          </div>
-          <h3 class="font-display text-lg font-extrabold text-white leading-snug">${escapeHtml(L(m.title))}</h3>
-          <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(L(m.desc))}</p>
+      <button type="button" data-goal-id="${m.id}" onclick="selectStep1Goal('${m.id}', this)" class="goal-card ${selected ? 'is-selected' : ''}">
+        <div class="space-y-1.5">
+          <span class="mono-num text-xs font-bold text-accent">${m.num}</span>
+          <h3 class="font-display text-base font-extrabold text-[#EAECEF] leading-snug">${escapeHtml(L(m.title))}</h3>
+          <p class="text-xs sm:text-sm text-muted leading-relaxed">${escapeHtml(L(m.desc))}</p>
         </div>
-        <div class="pt-2 border-t border-white/[0.07] flex items-center justify-between text-sm font-bold text-accent-2">
+        <div class="pt-2 border-t border-white/[0.07] flex items-center justify-between text-xs font-bold text-accent-2">
           <span>${escapeHtml(ctaText)}</span>
           <span aria-hidden="true">${arrow}</span>
         </div>
@@ -706,14 +677,24 @@ function renderStep1Cards() {
   }).join('');
 }
 
-function selectStep1Goal(modeId) {
+function selectStep1Goal(modeId, btnEl) {
   state.calcMode = modeId;
   autoSave();
-  goToStep(2);
+  renderWizardBreadcrumb();
+
+  const cards = document.querySelectorAll('#step1-cards-grid .goal-card');
+  cards.forEach(c => c.classList.remove('is-selected', 'is-confirming'));
+  if (btnEl) btnEl.classList.add('is-selected', 'is-confirming');
+
+  if (runtime.confirmTimerId) clearTimeout(runtime.confirmTimerId);
+  runtime.confirmTimerId = setTimeout(() => {
+    runtime.confirmTimerId = null;
+    goToStep(2, true, true);
+  }, runtime.reducedMotion ? 0 : 180);
 }
 
 // ---------------------------------------------------------------------
-// 7. STEP 2 — OPERATION, TIER, UNIT, EVENT, VALUE & SMART SHORTCUT
+// 6. STEP 2 — UNIT, TIER, EVENT & VOLUME
 // ---------------------------------------------------------------------
 function renderStep2All() {
   const modeObj = CALC_MODES.find(m => m.id === state.calcMode) || CALC_MODES[0];
@@ -736,23 +717,23 @@ function renderStep2NavBar() {
   if (state.batchConfigured) {
     nav.innerHTML = `
       <div class="flex items-center gap-2">
-        <button type="button" onclick="goToStep(1)" class="btn-ghost py-3 px-4 rounded-2xl text-sm font-bold">
+        <button type="button" onclick="goToStep(1, true)" class="btn-ghost py-2.5 px-4 text-sm font-bold">
           ${escapeHtml(t('step2.back'))}
         </button>
-        <button type="button" onclick="goToStep(3)" class="btn-ghost py-3 px-4 rounded-2xl text-sm font-bold">
+        <button type="button" onclick="goToStep(3, true, true)" class="btn-ghost py-2.5 px-4 text-sm font-bold">
           ${escapeHtml(t('step2.editBatch'))}
         </button>
       </div>
-      <button type="button" id="btn-fast-calc" onclick="goToStep(4, true)" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
+      <button type="button" id="btn-fast-calc" onclick="goToStep(4, true)" class="btn-molten py-3 px-6 text-sm sm:text-base flex items-center justify-center">
         <span>${escapeHtml(t('step2.fastCalc'))}</span>
       </button>
     `;
   } else {
     nav.innerHTML = `
-      <button type="button" onclick="goToStep(1)" class="btn-ghost py-3 px-5 rounded-2xl text-sm font-bold">
+      <button type="button" onclick="goToStep(1, true)" class="btn-ghost py-2.5 px-5 text-sm font-bold">
         ${escapeHtml(t('step2.back'))}
       </button>
-      <button type="button" id="btn-to-step3" onclick="goToStep(3, true)" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
+      <button type="button" id="btn-to-step3" onclick="goToStep(3, true, true)" class="btn-molten py-3 px-6 text-sm sm:text-base flex items-center justify-center">
         <span>${escapeHtml(t('step2.nextBatch'))}</span>
       </button>
     `;
@@ -763,6 +744,7 @@ function setTroopMode(mode) {
   if (mode !== 'new' && mode !== 'promote') return;
   state.troopMode = mode;
   autoSave();
+  renderWizardBreadcrumb();
   renderOperationSwitcher();
   renderTierSelector();
   renderEventPointsPanel();
@@ -772,12 +754,14 @@ function setTroopMode(mode) {
 function setTroopClass(cls) {
   state.troopClass = cls;
   autoSave();
+  renderWizardBreadcrumb();
   renderUnitClasses();
 }
 
 function setTroopTier(tier) {
   state.troopTier = tier;
   autoSave();
+  renderWizardBreadcrumb();
   renderTierSelector();
   renderEventPointsPanel();
 }
@@ -790,6 +774,7 @@ function setPromoteFrom(tier) {
     state.promoteToTier = TROOP_TIERS[fromIdx + 1];
   }
   autoSave();
+  renderWizardBreadcrumb();
   renderTierSelector();
   renderEventPointsPanel();
 }
@@ -800,6 +785,7 @@ function setPromoteTo(tier) {
   if (toIdx <= fromIdx) return;
   state.promoteToTier = tier;
   autoSave();
+  renderWizardBreadcrumb();
   renderTierSelector();
   renderEventPointsPanel();
 }
@@ -889,13 +875,9 @@ function renderUnitClasses() {
   box.innerHTML = TROOP_CLASSES.map(c => {
     const label = L(c.label);
     return `
-      <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card text-center ${state.troopClass === c.id ? 'is-selected' : ''}">
-        <div class="unit-img-wrap">
-          ${c.svg}
-        </div>
-        <div class="py-2.5 px-1.5">
-          <strong class="text-sm sm:text-base text-white block leading-tight">${escapeHtml(label)}</strong>
-        </div>
+      <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card ${state.troopClass === c.id ? 'is-selected' : ''}">
+        ${c.svg}
+        <strong class="text-sm font-bold leading-none">${escapeHtml(label)}</strong>
       </button>
     `;
   }).join('');
@@ -909,8 +891,8 @@ function renderTierSelector() {
   if (state.troopMode === 'new') {
     box.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="text-sm font-bold text-slate-200">${escapeHtml(t('step2.tierLabel'))}</span>
-        <span class="mono-num text-sm font-bold text-accent-2">${escapeHtml(t('step2.tierSelected', { tier: state.troopTier }))}</span>
+        <span class="text-xs font-bold text-muted uppercase tracking-wider">${escapeHtml(t('step2.tierLabel'))}</span>
+        <span class="mono-num text-xs font-bold text-accent-2">${escapeHtml(state.troopTier)}</span>
       </div>
       <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
         ${TROOP_TIERS.map(tier => `
@@ -921,14 +903,14 @@ function renderTierSelector() {
   } else {
     const fromIdx = getTierIndex(state.promoteFromTier);
     box.innerHTML = `
-      <div class="p-4 rounded-2xl bg-accent-soft/60 border border-accent/35 space-y-3.5">
+      <div class="space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-extrabold text-white">${escapeHtml(t('step2.promoPath'))}</span>
-          <span class="mono-num text-sm px-3 py-0.5 rounded-full bg-black/50 border border-accent/40 text-accent-2 font-bold">${state.promoteFromTier} ${arrow} ${state.promoteToTier}</span>
+          <span class="text-xs font-bold text-muted uppercase tracking-wider">${escapeHtml(t('step2.promoPath'))}</span>
+          <span class="mono-num text-xs font-bold text-accent-2">${state.promoteFromTier} ${arrow} ${state.promoteToTier}</span>
         </div>
 
         <div class="space-y-1.5">
-          <span class="text-sm font-bold text-slate-200 block">${escapeHtml(t('step2.promoFrom'))}</span>
+          <span class="text-xs font-semibold text-[#B4BAC5] block">${escapeHtml(t('step2.promoFrom'))}</span>
           <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
             ${TROOP_TIERS.slice(0, 9).map(tier => `
               <button type="button" onclick="setPromoteFrom('${tier}')" class="tier-btn mono-num ${state.promoteFromTier === tier ? 'is-active' : ''}">${tier}</button>
@@ -937,7 +919,7 @@ function renderTierSelector() {
         </div>
 
         <div class="space-y-1.5">
-          <span class="text-sm font-bold text-slate-200 block">${escapeHtml(t('step2.promoTo'))}</span>
+          <span class="text-xs font-semibold text-[#B4BAC5] block">${escapeHtml(t('step2.promoTo'))}</span>
           <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
             ${TROOP_TIERS.slice(1).map(tier => {
               const disabled = getTierIndex(tier) <= fromIdx;
@@ -958,9 +940,9 @@ function renderEventPresets() {
   box.innerHTML = TROOP_EVENT_PRESETS.map(p => {
     const active = state.troopEventPreset === p.id;
     return `
-      <button type="button" onclick="setTroopEventPreset('${p.id}')" class="p-3 rounded-xl border text-right rtl-text-right transition-all ${active ? 'pill-amber-active' : 'bg-white/[0.03] border-white/10 text-slate-200 hover:border-accent/50'}">
-        <strong class="text-sm block leading-snug">${escapeHtml(L(p.title))}</strong>
-        <span class="text-sm block mt-0.5 ${active ? 'text-[#050608]/85 font-bold' : (p.verified ? 'text-emerald-300' : 'text-slate-400')}">${escapeHtml(L(p.badge))}</span>
+      <button type="button" onclick="setTroopEventPreset('${p.id}')" class="event-choice-btn ${active ? 'is-active' : ''}">
+        <strong class="text-sm block leading-snug text-[#EAECEF]">${escapeHtml(L(p.title))}</strong>
+        <span class="text-xs block mt-0.5 ${active ? 'text-accent-2' : 'text-muted'}">${escapeHtml(L(p.badge))}</span>
       </button>
     `;
   }).join('');
@@ -983,11 +965,9 @@ function renderEventPointsPanel() {
       : t('step2.newPtsDetail', { tier: state.troopTier, pts: ev.troopPts });
 
     box.innerHTML = `
-      <div class="p-3.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-500/30 space-y-1.5">
-        <p class="text-sm text-emerald-200">${activeDetail}</p>
-        <p class="mono-num text-sm text-emerald-300/90 leading-relaxed">
-          T1=5 • T2=7 • T3=10 • T4=15 • T5=22 • T6=32 • T7=46 • T8=64 • T9=88 • T10=118
-        </p>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1">
+        <span>${activeDetail}</span>
+        <span class="mono-num text-[11px]">T1=5 … T9=88 • T10=118</span>
       </div>
     `;
   } else {
@@ -997,18 +977,16 @@ function renderEventPointsPanel() {
       : t('step2.customNewLabel', { tier: state.troopTier });
 
     box.innerHTML = `
-      <div class="p-3.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/35 space-y-3">
-        <p class="text-sm text-amber-200">
-          ${t('step2.customEventWarn', { title: escapeHtml(L(ev.preset.title)) })}
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="pt-2 space-y-2.5">
+        <p class="text-xs text-accent-2">${t('step2.customEventWarn', { title: escapeHtml(L(ev.preset.title)) })}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label for="inp-custom-troopPts" class="text-sm font-bold text-slate-200 block mb-1">${escapeHtml(troopLabel)}</label>
-            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customTroopPh'))}" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+            <label for="inp-custom-troopPts" class="text-xs font-bold text-[#B4BAC5] block mb-1">${escapeHtml(troopLabel)}</label>
+            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customTroopPh'))}" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
           </div>
           <div>
-            <label for="inp-custom-speedupPts" class="text-sm font-bold text-slate-200 block mb-1">${escapeHtml(t('step2.customSpeedLabel'))}</label>
-            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customSpeedPh'))}" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+            <label for="inp-custom-speedupPts" class="text-xs font-bold text-[#B4BAC5] block mb-1">${escapeHtml(t('step2.customSpeedLabel'))}</label>
+            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customSpeedPh'))}" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
           </div>
         </div>
       </div>
@@ -1023,10 +1001,10 @@ function renderCalcModeInputs() {
   if (state.calcMode === 'by_count') {
     const q = state.troopMode === 'promote' ? t('step2.askTroopsPromote') : t('step2.askTroopsNew');
     box.innerHTML = `
-      <div class="space-y-3">
-        <label for="inp-targetTroopCount" class="text-sm sm:text-base font-bold text-white block">${escapeHtml(q)}</label>
-        <input id="inp-targetTroopCount" type="number" inputmode="numeric" min="0" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="tactik-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
-        <div class="flex flex-wrap gap-2">
+      <div class="space-y-2.5">
+        <label for="inp-targetTroopCount" class="text-sm font-bold text-[#EAECEF] block">${escapeHtml(q)}</label>
+        <input id="inp-targetTroopCount" type="number" inputmode="numeric" min="0" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="tactik-input w-full px-4 py-3 mono-num text-2xl font-extrabold text-center" />
+        <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="addTroopCount(1000)" class="quick-chip mono-num">+1K</button>
           <button type="button" onclick="addTroopCount(5000)" class="quick-chip mono-num">+5K</button>
           <button type="button" onclick="addTroopCount(10000)" class="quick-chip mono-num">+10K</button>
@@ -1037,37 +1015,37 @@ function renderCalcModeInputs() {
     `;
   } else if (state.calcMode === 'by_speedups') {
     box.innerHTML = `
-      <div class="space-y-3">
-        <span class="text-sm sm:text-base font-bold text-white block">${escapeHtml(t('step2.askSpeedups'))}</span>
-        <div class="grid grid-cols-3 gap-2.5">
+      <div class="space-y-2.5">
+        <span class="text-sm font-bold text-[#EAECEF] block">${escapeHtml(t('step2.askSpeedups'))}</span>
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label for="inp-speedDays" class="text-sm text-slate-300 block mb-1">${escapeHtml(t('step2.days'))}</label>
-            <input id="inp-speedDays" type="number" inputmode="numeric" min="0" max="999" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
+            <label for="inp-speedDays" class="text-xs text-muted block mb-1">${escapeHtml(t('step2.days'))}</label>
+            <input id="inp-speedDays" type="number" inputmode="numeric" min="0" max="999" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
           </div>
           <div>
-            <label for="inp-speedHours" class="text-sm text-slate-300 block mb-1">${escapeHtml(t('step2.hours'))}</label>
-            <input id="inp-speedHours" type="number" inputmode="numeric" min="0" max="23" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
+            <label for="inp-speedHours" class="text-xs text-muted block mb-1">${escapeHtml(t('step2.hours'))}</label>
+            <input id="inp-speedHours" type="number" inputmode="numeric" min="0" max="23" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
           </div>
           <div>
-            <label for="inp-speedMins" class="text-sm text-slate-300 block mb-1">${escapeHtml(t('step2.mins'))}</label>
-            <input id="inp-speedMins" type="number" inputmode="numeric" min="0" max="59" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="tactik-input w-full rounded-xl px-2 py-2.5 mono-num text-lg font-extrabold text-center" />
+            <label for="inp-speedMins" class="text-xs text-muted block mb-1">${escapeHtml(t('step2.mins'))}</label>
+            <input id="inp-speedMins" type="number" inputmode="numeric" min="0" max="59" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
           </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="setSpeedupPreset(1)" class="quick-chip">${escapeHtml(t('step2.day1'))}</button>
-          <button type="button" onclick="setSpeedupPreset(3)" class="quick-chip">${escapeHtml(t('step2.day3'))}</button>
-          <button type="button" onclick="setSpeedupPreset(7)" class="quick-chip">${escapeHtml(t('step2.day7'))}</button>
-          <button type="button" onclick="setSpeedupPreset(14)" class="quick-chip">${escapeHtml(t('step2.day14'))}</button>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="setSpeedupPreset(1)" class="quick-chip mono-num">${escapeHtml(t('step2.day1'))}</button>
+          <button type="button" onclick="setSpeedupPreset(3)" class="quick-chip mono-num">${escapeHtml(t('step2.day3'))}</button>
+          <button type="button" onclick="setSpeedupPreset(7)" class="quick-chip mono-num">${escapeHtml(t('step2.day7'))}</button>
+          <button type="button" onclick="setSpeedupPreset(14)" class="quick-chip mono-num">${escapeHtml(t('step2.day14'))}</button>
           <button type="button" onclick="setSpeedupPreset(0)" class="quick-chip quick-chip-clear mr-auto rtl-mr-auto">${escapeHtml(t('step2.clear'))}</button>
         </div>
       </div>
     `;
   } else {
     box.innerHTML = `
-      <div class="space-y-3">
-        <label for="inp-targetPoints" class="text-sm sm:text-base font-bold text-white block">${escapeHtml(t('step2.askPoints'))}</label>
-        <input id="inp-targetPoints" type="number" inputmode="numeric" min="0" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="tactik-input w-full rounded-xl px-4 py-3 mono-num text-xl font-extrabold text-center" />
-        <div class="flex flex-wrap gap-2">
+      <div class="space-y-2.5">
+        <label for="inp-targetPoints" class="text-sm font-bold text-[#EAECEF] block">${escapeHtml(t('step2.askPoints'))}</label>
+        <input id="inp-targetPoints" type="number" inputmode="numeric" min="0" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="tactik-input w-full px-4 py-3 mono-num text-2xl font-extrabold text-center" />
+        <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="addTargetPoints(50000)" class="quick-chip mono-num">+50K</button>
           <button type="button" onclick="addTargetPoints(100000)" class="quick-chip mono-num">+100K</button>
           <button type="button" onclick="addTargetPoints(250000)" class="quick-chip mono-num">+250K</button>
@@ -1080,7 +1058,7 @@ function renderCalcModeInputs() {
 }
 
 // ---------------------------------------------------------------------
-// 8. STEP 3 — BATCH SPEED, BUFFS & SERVER (SILENT AUTO-SAVE)
+// 7. STEP 3 — BATCH SPEED, BUFFS & COLLAPSIBLE ADVANCED SETTINGS
 // ---------------------------------------------------------------------
 function renderStep3All() {
   const sEl = document.getElementById('inp-batchSize');
@@ -1109,6 +1087,7 @@ function onBatchInput(field, rawVal) {
   }
   state.batchConfigured = true;
   autoSave();
+  renderWizardBreadcrumb();
   updateCalibrationReadout();
 }
 
@@ -1118,6 +1097,7 @@ function setCampField(field, val) {
   const el = document.getElementById(`inp-${field}`);
   if (el) el.value = val;
   autoSave();
+  renderWizardBreadcrumb();
   updateCalibrationReadout();
 }
 
@@ -1178,6 +1158,7 @@ function toggleTempBuff(key) {
   state.tempBuffs[key] = !state.tempBuffs[key];
   state.batchConfigured = true;
   autoSave();
+  renderWizardBreadcrumb();
   renderTempBuffs();
   updateCalibrationReadout();
 }
@@ -1198,7 +1179,7 @@ function renderTempBuffs() {
   const items = getTempBuffItems();
   box.innerHTML = items.map(it => `
     <button type="button" onclick="toggleTempBuff('${it.key}')" class="buff-pill ${state.tempBuffs[it.key] ? 'is-on' : ''}">
-      ${state.tempBuffs[it.key] ? '✓ ' : ''}${escapeHtml(it.label)}
+      ${escapeHtml(it.label)}
     </button>
   `).join('');
 
@@ -1208,7 +1189,7 @@ function renderTempBuffs() {
     if (cal.speedBuffPct > 0) parts.push(t('buffs.speedSum', { pct: cal.speedBuffPct }));
     if (cal.capMultiplier > 1) parts.push(t('buffs.capSum'));
     badge.textContent = parts.length ? t('step3.activeBuffs', { list: parts.join(' • ') }) : t('step3.noBuffs');
-    badge.className = parts.length ? 'text-sm font-bold text-accent-2' : 'text-sm text-slate-400';
+    badge.className = parts.length ? 'text-xs font-bold text-accent-2' : 'text-xs text-muted';
   }
 }
 
@@ -1228,16 +1209,14 @@ function updateCalibrationReadout() {
 }
 
 function completeStep3AndCalculate() {
-  if (state.batchHours === 0 && state.batchMins === 0) {
-    state.batchMins = 1;
-  }
+  if (state.batchHours === 0 && state.batchMins === 0) state.batchMins = 1;
   state.batchConfigured = true;
   autoSave();
   goToStep(4, true);
 }
 
 // ---------------------------------------------------------------------
-// 9. STEP 4 — CLEAN RESULTS SCREEN & AUTO COMPARISON
+// 8. STEP 4 — CHAMFERED FINAL RESULT & CRISP DATA BARS
 // ---------------------------------------------------------------------
 function renderResultsScreen() {
   const r = computeCalculation();
@@ -1253,35 +1232,38 @@ function renderResultsScreen() {
     : t('step4.opNew', { tier: state.troopTier });
 
   if (ctxLine) {
-    ctxLine.textContent = `${opLabel} • ${L(unitObj.label)} • ${eventTitle}`;
+    ctxLine.textContent = `${opLabel}  /  ${L(unitObj.label)}  /  ${eventTitle}`;
   }
 
   const batchesRounded = Math.ceil(r.batches);
   const batchesExact = r.batches.toFixed(1);
 
   const missingPtsBanner = !r.pointsReady
-    ? `<div class="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-sm text-amber-200">
+    ? `<div class="p-3 border border-accent/60 bg-[#12151A] rounded text-xs text-accent-2">
          ${t('step4.missingPts', { title: escapeHtml(eventTitle) })}
        </div>`
     : '';
 
   const ptsBreakdown = (r.pointsReady && r.ev.speedupPtsPerMin > 0)
-    ? `<p class="text-sm text-slate-300 mt-1.5">${t('step4.ptsBreakdown', { troopPts: fmtNum(r.troopPointsTotal), speedPts: fmtNum(r.speedupPointsTotal) })}</p>`
+    ? `<p class="text-xs text-muted mt-1.5">${t('step4.ptsBreakdown', { troopPts: fmtNum(r.troopPointsTotal), speedPts: fmtNum(r.speedupPointsTotal) })}</p>`
     : '';
 
   let primaryTitle = t('step4.priPointsTitle');
-  let primaryValue = r.pointsReady ? t('step4.priPointsVal', { pts: fmtNum(r.totalPoints) }) : '—';
+  let primaryValue = r.pointsReady ? fmtNum(r.totalPoints) : '—';
+  let primaryUnit = r.pointsReady ? t('step4.priPointsUnit') : '';
   let primarySub = t('step4.priPointsSub', { troops: fmtNum(r.troops), event: eventTitle });
 
   if (r.mode === 'by_speedups') {
     primaryTitle = state.troopMode === 'promote' ? t('step4.priSpeedTitlePromote') : t('step4.priSpeedTitleNew');
-    primaryValue = t('step4.priTroopsVal', { troops: fmtNum(r.troops) });
+    primaryValue = fmtNum(r.troops);
+    primaryUnit = t('step4.priTroopsUnit');
     primarySub = r.pointsReady
       ? t('step4.priSpeedSubPts', { pts: fmtNum(r.totalPoints) })
       : t('step4.priSpeedSubNeed');
   } else if (r.mode === 'by_target_points') {
     primaryTitle = t('step4.priGoalTitle');
-    primaryValue = r.pointsReady ? t('step4.priTroopsVal', { troops: fmtNum(r.troops) }) : '—';
+    primaryValue = r.pointsReady ? fmtNum(r.troops) : '—';
+    primaryUnit = r.pointsReady ? t('step4.priTroopsUnit') : '';
     primarySub = r.pointsReady
       ? t('step4.priGoalSubOk', { pts: fmtNum(r.totalPoints) })
       : t('step4.priGoalSubNeed');
@@ -1289,83 +1271,109 @@ function renderResultsScreen() {
 
   resBox.innerHTML = `
     ${missingPtsBanner}
-    <div class="kpi-tile kpi-tile-accent">
+    <div class="result-hero-chamfer">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm font-bold text-accent-2">${escapeHtml(primaryTitle)}</span>
-        <span class="mono-num text-sm px-2.5 py-0.5 rounded-lg bg-black/45 text-slate-200">${escapeHtml(opLabel)}</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-accent-2">${escapeHtml(primaryTitle)}</span>
+        <span class="mono-num text-xs text-muted">${escapeHtml(opLabel)}</span>
       </div>
-      <p class="mono-num text-3xl sm:text-4xl font-extrabold text-white mt-2 tracking-tight">${escapeHtml(primaryValue)}</p>
-      <p class="text-sm text-slate-200 mt-1">${escapeHtml(primarySub)}</p>
+      <div class="flex items-baseline gap-2.5 mt-2 flex-wrap">
+        <p class="tabular-big text-4xl sm:text-5xl font-extrabold text-[#EAECEF]">${escapeHtml(primaryValue)}</p>
+        ${primaryUnit ? `<span class="text-sm font-bold text-accent-2">${escapeHtml(primaryUnit)}</span>` : ''}
+      </div>
+      <p class="text-xs sm:text-sm text-[#B4BAC5] mt-2">${escapeHtml(primarySub)}</p>
       ${ptsBreakdown}
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-      <div class="kpi-tile">
-        <span class="text-sm text-slate-400 block">${escapeHtml(r.mode === 'by_speedups' ? t('step4.secPointsTitle') : t('step4.secTimeTitle'))}</span>
-        <strong class="mono-num text-xl font-extrabold text-white mt-1 block">
-          ${escapeHtml(r.mode === 'by_speedups' ? (r.pointsReady ? t('step4.priPointsVal', { pts: fmtNum(r.totalPoints) }) : '—') : formatDurationAr(r.totalSec))}
+    <div class="kpi-strip">
+      <div class="kpi-cell">
+        <span class="text-xs text-muted block">${escapeHtml(r.mode === 'by_speedups' ? t('step4.secPointsTitle') : t('step4.secTimeTitle'))}</span>
+        <strong class="tabular-big text-2xl font-extrabold text-[#EAECEF] mt-1 block">
+          ${escapeHtml(r.mode === 'by_speedups' ? (r.pointsReady ? fmtNum(r.totalPoints) : '—') : formatDurationAr(r.totalSec))}
         </strong>
-        <span class="text-sm text-slate-400 mono-num block mt-1">
+        <span class="text-xs text-muted mono-num block mt-1">
           ${escapeHtml(r.mode === 'by_speedups' ? t('step4.secUnused', { dur: formatDurationCompact(r.unusedSec) }) : t('step4.secMins', { mins: fmtNum(Math.ceil(r.totalSec / 60)) }))}
         </span>
       </div>
 
-      <div class="kpi-tile">
-        <span class="text-sm text-slate-400 block">${escapeHtml(t('step4.secBatchesTitle'))}</span>
-        <strong class="mono-num text-xl font-extrabold text-white mt-1 block">${escapeHtml(t('step4.secBatchesVal', { count: fmtNum(batchesRounded) }))}</strong>
-        <span class="text-sm text-slate-400 mono-num block mt-1">${escapeHtml(t('step4.secBatchesSub', { exact: batchesExact, size: fmtNum(r.cal.effectiveBatchSize) }))}</span>
+      <div class="kpi-cell">
+        <span class="text-xs text-muted block">${escapeHtml(t('step4.secBatchesTitle'))}</span>
+        <strong class="tabular-big text-2xl font-extrabold text-[#EAECEF] mt-1 block">${escapeHtml(t('step4.secBatchesVal', { count: fmtNum(batchesRounded) }))}</strong>
+        <span class="text-xs text-muted mono-num block mt-1">${escapeHtml(t('step4.secBatchesSub', { exact: batchesExact, size: fmtNum(r.cal.effectiveBatchSize) }))}</span>
       </div>
     </div>
 
-    <!-- Pre-Start Timing Card -->
-    <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.1] flex items-start gap-3">
-      <div class="w-10 h-10 rounded-xl bg-accent-soft border border-accent/35 flex items-center justify-center shrink-0 text-accent-2 font-bold text-base" aria-hidden="true">⏱</div>
-      <div class="text-sm leading-relaxed text-slate-200">
-        <strong class="text-white block">${escapeHtml(t('step4.preStartTitle'))}</strong>
+    <!-- Pre-Start Timing Inline Strip (Crisp Geometric Timer SVG, Zero Emoji) -->
+    <div class="flex items-start gap-2.5 pt-1 text-xs sm:text-sm text-[#B4BAC5]">
+      <svg class="w-4 h-4 text-accent shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="13" r="8" />
+        <path stroke-linecap="square" d="M12 9v4l2.5 2M9 2h6" />
+      </svg>
+      <p class="leading-relaxed">
+        <strong class="text-[#EAECEF]">${escapeHtml(t('step4.preStartTitle'))}</strong>
         ${t('step4.preStartBody', { size: fmtNum(r.cal.effectiveBatchSize), dur: formatDurationAr(r.cal.effectiveBatchSec) })}
-      </div>
+      </p>
     </div>
   `;
 
   if (cmpBox) {
     if (r.comparison) {
       const c = r.comparison;
+      const maxRate = Math.max(1, c.promoPtsPerHour, c.freshPtsPerHour);
+      const promoPctBar = c.pointsReady ? Math.max(6, Math.round((c.promoPtsPerHour / maxRate) * 100)) : 50;
+      const freshPctBar = c.pointsReady ? Math.max(6, Math.round((c.freshPtsPerHour / maxRate) * 100)) : 50;
+      const promoWins = c.pointsReady && c.promoPtsPerHour >= c.freshPtsPerHour;
       const pctText = c.pointsReady ? `${c.pctDiff >= 0 ? '+' : ''}${c.pctDiff.toFixed(0)}%` : '—';
-      const verdict = !c.pointsReady
-        ? t('step4.cmpVerdictNoPts', { fresh: fmtNum(c.freshTroops) })
-        : c.pctDiff >= 0
-          ? t('step4.cmpVerdictPromo', { from: state.promoteFromTier, to: state.promoteToTier, pct: pctText, fresh: fmtNum(c.freshTroops) })
-          : t('step4.cmpVerdictFresh', { to: state.promoteToTier, fresh: fmtNum(c.freshTroops) });
+
+      const deltaLine = !c.pointsReady
+        ? t('step4.cmpDeltaNoPts', { fresh: fmtNum(c.freshTroops) })
+        : promoWins
+          ? t('step4.cmpDeltaPromo', { pct: pctText, fresh: fmtNum(c.freshTroops) })
+          : t('step4.cmpDeltaFresh', { fresh: fmtNum(c.freshTroops) });
 
       cmpBox.classList.remove('hidden');
       cmpBox.innerHTML = `
-        <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-orange-500/[0.11] to-black/60 border border-accent/40 space-y-3.5">
+        <div class="tac-section space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-white">${escapeHtml(t('step4.cmpTitle'))}</h3>
-            <span class="mono-num text-sm px-2.5 py-0.5 rounded-full bg-black/50 text-accent-2 border border-accent/30">${escapeHtml(t('step4.cmpTimeBadge', { dur: formatDurationCompact(c.compareSec) }))}</span>
+            <h3 class="text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('step4.cmpTitle'))}</h3>
+            <span class="mono-num text-xs text-muted">${escapeHtml(t('step4.cmpTimeBadge', { dur: formatDurationCompact(c.compareSec) }))}</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div class="p-3.5 rounded-xl bg-black/45 border border-accent/45 space-y-1">
-              <strong class="text-accent-2 block">${escapeHtml(t('step4.cmpPromoHead', { from: state.promoteFromTier, to: state.promoteToTier }))}</strong>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpPtsPerHr'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.promoPtsPerHour) : '—'}</strong></p>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpTotalPts'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.promoTotalPts) : '—'}</strong></p>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpPromoCount'))} <strong class="mono-num text-white">${fmtNum(c.promoTroops)}</strong></p>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpArmyGain'))} <strong class="mono-num text-amber-200">${escapeHtml(t('step4.cmpPromoGain'))}</strong> ${escapeHtml(t('step4.cmpPromoGainNote'))}</p>
+          <!-- Crisp Data Bars: Promotion vs Fresh Pts/hr -->
+          <div class="space-y-3">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <span class="font-bold ${promoWins ? 'text-accent-2' : 'text-[#EAECEF]'}">${escapeHtml(t('step4.cmpPromoHead', { from: state.promoteFromTier, to: state.promoteToTier }))}</span>
+                <span class="mono-num text-[#EAECEF]">
+                  <strong>${c.pointsReady ? fmtNum(c.promoPtsPerHour) : '—'}</strong> <span class="text-muted">${escapeHtml(t('step4.cmpPtsPerHr'))}</span>
+                  <span class="text-white/20 mx-1.5">|</span>
+                  <span class="text-muted">${escapeHtml(t('step4.cmpTroopsLabel'))}:</span> ${fmtNum(c.promoTroops)}
+                  <span class="text-white/20 mx-1.5">|</span>
+                  <span class="text-muted">${escapeHtml(t('step4.cmpArmyGain'))}:</span> ${escapeHtml(t('step4.cmpPromoGain'))}
+                </span>
+              </div>
+              <div class="data-bar-track">
+                <div class="data-bar-fill ${promoWins ? 'is-winner' : ''}" style="width: ${promoPctBar}%"></div>
+              </div>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-black/45 border border-white/15 space-y-1">
-              <strong class="text-white block">${escapeHtml(t('step4.cmpFreshHead', { to: state.promoteToTier }))}</strong>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpPtsPerHr'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.freshPtsPerHour) : '—'}</strong></p>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpTotalPts'))} <strong class="mono-num text-white">${c.pointsReady ? fmtNum(c.freshTotalPts) : '—'}</strong></p>
-              <p class="text-slate-300">${escapeHtml(t('step4.cmpFreshCount'))} <strong class="mono-num text-white">${fmtNum(c.freshTroops)}</strong></p>
-              <p class="text-emerald-300">${escapeHtml(t('step4.cmpArmyGain'))} <strong class="mono-num">+${fmtNum(c.freshTroops)}</strong></p>
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <span class="font-bold ${!promoWins && c.pointsReady ? 'text-accent-2' : 'text-[#B4BAC5]'}">${escapeHtml(t('step4.cmpFreshHead', { to: state.promoteToTier }))}</span>
+                <span class="mono-num text-[#B4BAC5]">
+                  <strong class="text-[#EAECEF]">${c.pointsReady ? fmtNum(c.freshPtsPerHour) : '—'}</strong> <span class="text-muted">${escapeHtml(t('step4.cmpPtsPerHr'))}</span>
+                  <span class="text-white/20 mx-1.5">|</span>
+                  <span class="text-muted">${escapeHtml(t('step4.cmpTroopsLabel'))}:</span> ${fmtNum(c.freshTroops)}
+                  <span class="text-white/20 mx-1.5">|</span>
+                  <span class="text-[#34D399] font-bold">${escapeHtml(t('step4.cmpFreshGain', { fresh: fmtNum(c.freshTroops) }))}</span>
+                </span>
+              </div>
+              <div class="data-bar-track">
+                <div class="data-bar-fill ${!promoWins && c.pointsReady ? 'is-winner' : ''}" style="width: ${freshPctBar}%"></div>
+              </div>
             </div>
           </div>
 
-          <p class="text-sm text-slate-100 bg-black/45 rounded-xl px-3.5 py-2.5 border border-white/[0.08] leading-relaxed">
-            <strong class="text-accent-2">${escapeHtml(t('step4.cmpVerdictLabel'))}</strong> ${escapeHtml(verdict)}
-          </p>
+          <p class="text-xs font-semibold text-[#B4BAC5]">${escapeHtml(deltaLine)}</p>
         </div>
       `;
     } else {
@@ -1398,8 +1406,8 @@ function renderAllianceDuelReminder() {
   const svsNote = prof.features.svsRaid ? t('duel.svsYes') : t('duel.svsNo');
 
   const setupBanner = !tracked.configured
-    ? `<div class="p-3 rounded-xl bg-accent-soft/60 border border-accent/35 flex flex-wrap items-center justify-between gap-2">
-         <span class="text-xs sm:text-sm text-amber-100">${escapeHtml(t('duel.setupPrompt'))}</span>
+    ? `<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.07]">
+         <span class="text-xs text-muted">${escapeHtml(t('duel.setupPrompt'))}</span>
          <button type="button" onclick="openServerOnboarding(true)" class="plan-action-btn is-primary shrink-0">${escapeHtml(t('duel.setupBtn'))}</button>
        </div>`
     : '';
@@ -1407,32 +1415,30 @@ function renderAllianceDuelReminder() {
   box.innerHTML = `
     <div class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm font-extrabold text-white">${escapeHtml(t('duel.heading'))}</span>
-        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">${escapeHtml(tracked.shortLabel)} • ${escapeHtml(serverScopeLabel)}</span>
+        <span class="text-xs font-extrabold text-[#EAECEF]">${escapeHtml(t('duel.heading'))}</span>
+        <span class="mono-num text-xs text-accent-2">${escapeHtml(tracked.shortLabel)} • ${escapeHtml(serverScopeLabel)}</span>
       </div>
       ${setupBanner}
-      ${tracked.configured && tracked.isRestDay ? `<div class="duel-stage-row is-today text-xs sm:text-sm text-amber-100 font-bold">${escapeHtml(tracked.detailLabel)}</div>` : ''}
+      ${tracked.configured && tracked.isRestDay ? `<div class="duel-stage-row is-today text-xs text-accent-2 font-bold">${escapeHtml(tracked.detailLabel)}</div>` : ''}
       <div class="grid grid-cols-1 gap-1.5">
         ${stages.map(st => {
           const isToday = tracked.configured && !tracked.isRestDay && tracked.day === st.day;
           return `
             <div class="duel-stage-row ${isToday ? 'is-today' : ''}">
               <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <strong class="text-sm ${isToday ? 'text-accent-2' : 'text-white'}">${escapeHtml(st.title)}</strong>
-                ${isToday ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent text-[#050608]">${escapeHtml(t('duel.todayBadge'))}</span>` : ''}
+                <strong class="text-xs ${isToday ? 'text-accent-2' : 'text-[#EAECEF]'}">${escapeHtml(st.title)}</strong>
+                ${isToday ? `<span class="mono-num text-[11px] font-bold text-accent">${escapeHtml(t('duel.todayBadge'))}</span>` : ''}
               </div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed">${escapeHtml(st.tasks)}</p>
+              <p class="text-xs text-muted mt-0.5">${escapeHtml(st.tasks)}</p>
             </div>
           `;
         }).join('')}
       </div>
     </div>
-    <p class="text-xs sm:text-sm text-amber-100 bg-accent-soft/60 border border-accent/30 rounded-xl px-3.5 py-2.5 leading-relaxed">
-      ${escapeHtml(t('duel.reminderPrefix') + svsNote)}
-    </p>
-    <div class="text-xs text-slate-300 bg-black/35 border border-white/[0.07] rounded-xl px-3 py-2 space-y-0.5">
-      <span class="font-bold text-emerald-300 block">${escapeHtml(t('duel.seasonalRef'))}</span>
-      <span class="mono-num text-slate-200 block leading-relaxed">${seasonalLine}</span>
+    <p class="text-xs text-[#B4BAC5]">${escapeHtml(t('duel.reminderPrefix') + svsNote)}</p>
+    <div class="text-xs text-muted pt-2 border-t border-white/[0.07]">
+      <span class="font-bold text-[#EAECEF] me-1">${escapeHtml(t('duel.seasonalRef'))}</span>
+      <span class="mono-num">${seasonalLine}</span>
     </div>
   `;
 }
@@ -1442,7 +1448,7 @@ function startNewCalculation() {
 }
 
 // ---------------------------------------------------------------------
-// 10. ONE-CLICK ALLIANCE SUMMARY COPY (ACTIVE LANGUAGE + CLEAN SIGNATURE)
+// 9. ONE-CLICK ALLIANCE SUMMARY COPY
 // ---------------------------------------------------------------------
 function copyTroopSummary() {
   const r = runtime.lastCalcSnapshot || computeCalculation();
@@ -1502,11 +1508,10 @@ function fallbackCopy(text, msg) {
 }
 
 // ---------------------------------------------------------------------
-// 11. SECRET PRIVATE VOTING & FORMSUBMIT AJAX DISPATCH (ZERO COUNTERS)
+// 10. PRIVATE VOTING & FORMSUBMIT AJAX DISPATCH
 // ---------------------------------------------------------------------
 function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) {
   if (String(honeypot || '').trim() !== '') return Promise.resolve({ skipped: true });
-
   const endpoint = String(PRIVATE_VOTE_ENDPOINT || '').trim();
   if (!endpoint || endpoint.includes('YOUR_EMAIL')) return Promise.resolve({ skipped: true });
 
@@ -1518,18 +1523,13 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
       method: 'POST',
       keepalive: true,
       signal: controller ? controller.signal : undefined,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
         _subject: type === 'vote' ? '[TACTIKOPS-VOTE] New Vote' : '[TACTIKOPS-IDEA] New Suggestion',
         _captcha: 'false',
         _template: 'table',
         _honey: '',
-        type,
-        choice,
-        message,
+        type, choice, message,
         lang: getLang(),
         state: state.stateNum || '',
         gen: getEffectiveGen(),
@@ -1538,9 +1538,7 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
     })
       .then(res => ({ ok: res.ok, status: res.status }))
       .catch(() => ({ ok: false, aborted: Boolean(controller && controller.signal.aborted) }))
-      .finally(() => {
-        if (timeoutId !== null) clearTimeout(timeoutId);
-      });
+      .finally(() => { if (timeoutId !== null) clearTimeout(timeoutId); });
   } catch {
     if (timeoutId !== null) clearTimeout(timeoutId);
     return Promise.resolve({ ok: false });
@@ -1579,32 +1577,27 @@ function renderUpcomingTools() {
     const title = L(tool.title);
     const subtitle = L(tool.subtitle);
     return `
-      <article class="upcoming-card p-4 sm:p-5 flex flex-col justify-between gap-4">
-        <div class="space-y-3">
+      <article class="upcoming-card flex flex-col justify-between">
+        <div>
           ${tool.svg}
-          <div class="space-y-1">
-            <h3 class="font-display text-base sm:text-lg font-extrabold text-white">${escapeHtml(title)}</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(subtitle)}</p>
+          <div class="p-3.5 space-y-1">
+            <h3 class="font-display text-sm sm:text-base font-extrabold text-[#EAECEF]">${escapeHtml(title)}</h3>
+            <p class="text-xs text-muted leading-relaxed">${escapeHtml(subtitle)}</p>
           </div>
         </div>
-        <button type="button" id="vote-btn-${tool.id}" onclick="voteUpcomingTool('${tool.id}')" ${voted ? 'disabled' : ''} class="vote-btn ${voted ? 'is-voted' : ''}">
-          ${escapeHtml(voted ? t('upcoming.votedBtn') : t('upcoming.voteBtn'))}
-        </button>
+        <div class="px-3.5 pb-3.5">
+          <button type="button" id="vote-btn-${tool.id}" onclick="voteUpcomingTool('${tool.id}')" ${voted ? 'disabled' : ''} class="vote-btn ${voted ? 'is-voted' : ''}">
+            ${escapeHtml(voted ? t('upcoming.votedBtn') : t('upcoming.voteBtn'))}
+          </button>
+        </div>
       </article>
     `;
   }).join('');
 }
 
 // ---------------------------------------------------------------------
-// 11B. ZERO-GUESS DISTRICT CALENDAR, 1-STEP ONBOARDING & UTC STRIP
+// 11. ZERO-GUESS DISTRICT UTC CALENDAR & TOP STRIP
 // ---------------------------------------------------------------------
-function hasServerOnboardingCompleted() {
-  try {
-    if (localStorage.getItem(STORAGE_SERVER_ONBOARDING) === '1') return true;
-  } catch {}
-  return Boolean(state.serverOnboardingDone || state.duelDayAnchorValue !== null || state.heroGen || state.stateNum);
-}
-
 function markServerOnboardingCompleted() {
   state.serverOnboardingDone = true;
   try { localStorage.setItem(STORAGE_SERVER_ONBOARDING, '1'); } catch {}
@@ -1616,35 +1609,24 @@ function buildAutoServerPreviewHtml() {
   const draftUtc = runtime.obDraftDuelDay !== null ? getUtcDayStartMs() : null;
   const tracked = getTrackedAllianceDuelDay(runtime.obDraftDuelDay, draftUtc, prof);
 
-  const headerBadges = [];
-  if (prof.hasDistrict) {
-    headerBadges.push(`<strong class="text-sm text-white">${escapeHtml(t('preview.stateLabel', { num: prof.districtNum }))}</strong>`);
-  }
-  if (prof.hasGen) {
-    headerBadges.push(`<span class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent text-[#050608]">${prof.gen}</span>`);
-  }
+  const meta = [];
+  if (prof.hasDistrict) meta.push(t('preview.stateLabel', { num: prof.districtNum }));
+  if (prof.hasGen) meta.push(prof.gen);
 
   return `
-    <div class="space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-bold text-slate-300">${escapeHtml(t('preview.summaryTitle'))}</span>
-        <div class="flex items-center gap-1.5">${headerBadges.join('')}</div>
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-muted">${escapeHtml(t('preview.summaryTitle'))}</span>
+        ${meta.length ? `<span class="mono-num font-bold text-accent-2">${escapeHtml(meta.join(' • '))}</span>` : ''}
       </div>
-      <p class="text-xs sm:text-sm text-slate-200">
+      <p class="text-xs text-[#EAECEF]">
         <strong class="text-accent-2">${escapeHtml(t('preview.todayUtc'))}</strong>
         ${escapeHtml(tracked.configured ? (tracked.stageLabel || tracked.detailLabel) : t('preview.dayUnset'))}
       </p>
       ${prof.hasGen && prof.unlocks.length ? `
-        <div class="space-y-1.5">
-          <span class="text-xs font-bold text-slate-300 block">${escapeHtml(t('preview.unlocksTitle'))}</span>
-          <div class="flex flex-wrap gap-1.5">
-            ${prof.unlocks.map((u, idx) => `<span class="unlock-chip ${idx === 0 ? 'is-accent' : ''}">✓ ${escapeHtml(u)}</span>`).join('')}
-          </div>
-        </div>
-      ` : `<p class="text-xs text-slate-400">${escapeHtml(t('preview.genUnset'))}</p>`}
-      <p class="text-[11px] text-slate-400 pt-1.5 border-t border-white/[0.08] leading-relaxed">
-        ${escapeHtml(t('preview.autoAdvanceNote'))}
-      </p>
+        <p class="text-xs text-muted">${escapeHtml(t('preview.unlocksTitle'))} ${escapeHtml(prof.unlocks.join(' • '))}</p>
+      ` : `<p class="text-xs text-muted">${escapeHtml(t('preview.genUnset'))}</p>`}
+      <p class="text-[11px] text-muted pt-1.5 border-t border-white/[0.07]">${escapeHtml(t('preview.autoAdvanceNote'))}</p>
     </div>
   `;
 }
@@ -1743,16 +1725,6 @@ function skipServerOnboarding() {
 }
 
 function renderServerTacticalStrip() {
-  const wrap = document.getElementById('server-tactical-strip-wrap');
-  if (!wrap) return;
-
-  if (!hasServerOnboardingCompleted()) {
-    wrap.classList.add('hidden');
-    return;
-  }
-
-  wrap.classList.remove('hidden');
-
   const stateBadge = document.getElementById('strip-state-badge');
   const genBadge = document.getElementById('strip-gen-badge');
   const dayBadge = document.getElementById('strip-day-badge');
@@ -1770,12 +1742,8 @@ function renderServerTacticalStrip() {
       stateBadge.classList.add('hidden');
     }
   }
-  if (genBadge) {
-    genBadge.textContent = prof.hasGen ? prof.gen : t('strip.genUnset');
-  }
-  if (dayBadge) {
-    dayBadge.textContent = tracked.shortLabel;
-  }
+  if (genBadge) genBadge.textContent = prof.hasGen ? prof.gen : t('strip.genUnset');
+  if (dayBadge) dayBadge.textContent = tracked.shortLabel;
   if (tipEl) tipEl.textContent = prof.tip;
 
   updateUtcResetCountdown();
@@ -1809,7 +1777,7 @@ function startUtcResetTimer() {
 }
 
 // ---------------------------------------------------------------------
-// 12. SAVED DUEL PLANS ENGINE (MAX 5, NEWEST FIRST, COMPARE / LOAD / COPY)
+// 12. SAVED DUEL PLANS ENGINE (MAX 5, COMPARE / LOAD / COPY)
 // ---------------------------------------------------------------------
 function getPlanDisplayTitle(plan) {
   const custom = String(plan?.customTitle || '').trim();
@@ -1902,9 +1870,7 @@ function saveCurrentPlan() {
   };
 
   savedPlans.unshift(newPlan);
-  if (savedPlans.length > MAX_SAVED_PLANS) {
-    savedPlans.length = MAX_SAVED_PLANS;
-  }
+  if (savedPlans.length > MAX_SAVED_PLANS) savedPlans.length = MAX_SAVED_PLANS;
   persistSavedPlans();
 
   const validIds = new Set(savedPlans.map(p => p.id));
@@ -1928,23 +1894,23 @@ function renderResultsSavedPlansStrip() {
   strip.classList.remove('hidden');
   const preview = savedPlans.slice(0, 2);
   strip.innerHTML = `
-    <div class="p-3.5 sm:p-4 rounded-2xl bg-black/40 border border-white/[0.1] space-y-3">
+    <div class="space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-sm font-extrabold text-white">${escapeHtml(t('plans.stripTitle', { count: savedPlans.length }))}</span>
-        <button type="button" onclick="openPlansModal()" class="text-xs sm:text-sm font-bold text-accent-2 hover:text-white underline underline-offset-4 cursor-pointer">
+        <span class="text-xs font-extrabold text-[#EAECEF]">${escapeHtml(t('plans.stripTitle', { count: savedPlans.length }))}</span>
+        <button type="button" onclick="openPlansModal()" class="text-xs font-bold text-accent-2 hover:text-[#EAECEF] cursor-pointer">
           ${escapeHtml(t('plans.stripOpenAll'))}
         </button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         ${preview.map(p => {
           const ptsTxt = p.results.pointsReady
             ? t('plans.ptsUnit', { val: fmtNum(p.results.totalPoints) })
             : t('plans.unset');
           return `
-            <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.09] flex items-center justify-between gap-2">
+            <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <strong class="text-sm text-white block truncate">${escapeHtml(getPlanDisplayTitle(p))}</strong>
-                <span class="mono-num text-xs text-slate-300 block truncate">${escapeHtml(fmtNum(p.results.troops))} • ${escapeHtml(formatDurationCompact(p.results.totalSec))} • ${escapeHtml(ptsTxt)}</span>
+                <strong class="text-xs text-[#EAECEF] block truncate">${escapeHtml(getPlanDisplayTitle(p))}</strong>
+                <span class="mono-num text-[11px] text-muted block truncate">${escapeHtml(fmtNum(p.results.troops))} • ${escapeHtml(formatDurationCompact(p.results.totalSec))} • ${escapeHtml(ptsTxt)}</span>
               </div>
               <button type="button" onclick="loadSavedPlan('${p.id}')" class="plan-action-btn is-primary shrink-0">
                 ${escapeHtml(t('plans.loadBtn'))}
@@ -1967,9 +1933,7 @@ function toggleComparePlan(planId) {
   if (idx >= 0) {
     runtime.comparePlanIds.splice(idx, 1);
   } else {
-    if (runtime.comparePlanIds.length >= 2) {
-      runtime.comparePlanIds.shift();
-    }
+    if (runtime.comparePlanIds.length >= 2) runtime.comparePlanIds.shift();
     runtime.comparePlanIds.push(planId);
   }
   renderPlansModal();
@@ -2030,33 +1994,33 @@ function renderPlansCompareArea() {
   }
 
   const renderSide = (plan, tagLabel) => `
-    <div class="p-3 rounded-xl bg-black/50 border border-white/[0.1] space-y-1.5 text-xs sm:text-sm">
+    <div class="p-3 rounded bg-[#12151A] border border-white/[0.07] space-y-1 text-xs">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent-soft text-accent-2">${escapeHtml(tagLabel)}</span>
-        <span class="mono-num text-xs text-slate-400">${escapeHtml(plan.serverNum ? `${t('strip.statePrefix')}${plan.serverNum} • ` : '')}${escapeHtml(plan.gen)}</span>
+        <span class="font-bold text-accent-2">${escapeHtml(tagLabel)}</span>
+        <span class="mono-num text-muted">${escapeHtml(plan.serverNum ? `${t('strip.statePrefix')}${plan.serverNum} ` : '')}${escapeHtml(plan.gen)}</span>
       </div>
-      <strong class="text-white block truncate">${escapeHtml(getPlanDisplayTitle(plan))}</strong>
-      <p class="text-slate-300">${escapeHtml(t('plans.metricTroops'))}: <strong class="mono-num text-white">${escapeHtml(fmtNum(plan.results.troops))}</strong></p>
-      <p class="text-slate-300">${escapeHtml(t('plans.metricTime'))}: <strong class="mono-num text-white">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong></p>
-      <p class="text-slate-300">${escapeHtml(t('plans.metricPoints'))}: <strong class="mono-num text-accent-2">${escapeHtml(plan.results.pointsReady ? fmtNum(plan.results.totalPoints) : t('plans.unset'))}</strong></p>
-      <p class="text-slate-300">${escapeHtml(t('plans.metricEff'))}: <strong class="mono-num text-white">${escapeHtml(plan.results.pointsReady && plan.results.ptsPerHour > 0 ? t('plans.ptsPerHrUnit', { val: fmtNum(plan.results.ptsPerHour) }) : '—')}</strong></p>
+      <strong class="text-sm text-[#EAECEF] block truncate">${escapeHtml(getPlanDisplayTitle(plan))}</strong>
+      <p class="text-muted">${escapeHtml(t('plans.metricTroops'))}: <strong class="mono-num text-[#EAECEF]">${escapeHtml(fmtNum(plan.results.troops))}</strong></p>
+      <p class="text-muted">${escapeHtml(t('plans.metricTime'))}: <strong class="mono-num text-[#EAECEF]">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong></p>
+      <p class="text-muted">${escapeHtml(t('plans.metricPoints'))}: <strong class="mono-num text-accent-2">${escapeHtml(plan.results.pointsReady ? fmtNum(plan.results.totalPoints) : t('plans.unset'))}</strong></p>
+      <p class="text-muted">${escapeHtml(t('plans.metricEff'))}: <strong class="mono-num text-[#EAECEF]">${escapeHtml(plan.results.pointsReady && plan.results.ptsPerHour > 0 ? t('plans.ptsPerHrUnit', { val: fmtNum(plan.results.ptsPerHour) }) : '—')}</strong></p>
     </div>
   `;
 
   box.classList.remove('hidden');
   box.innerHTML = `
-    <div class="plans-compare-box space-y-3">
+    <div class="plans-compare-box space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(t('plans.compareTitle'))}</h3>
-        <button type="button" onclick="clearPlanComparison()" class="text-xs font-bold text-slate-300 hover:text-white underline underline-offset-4 cursor-pointer">
+        <h3 class="text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('plans.compareTitle'))}</h3>
+        <button type="button" onclick="clearPlanComparison()" class="text-xs font-bold text-muted hover:text-[#EAECEF] cursor-pointer">
           ${escapeHtml(t('plans.compareClose'))}
         </button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         ${renderSide(planA, t('plans.planA'))}
         ${renderSide(planB, t('plans.planB'))}
       </div>
-      <p class="text-xs sm:text-sm text-slate-100 bg-black/45 rounded-xl px-3.5 py-2.5 border border-white/[0.08]">
+      <p class="text-xs text-[#EAECEF]">
         <strong class="text-accent-2">${escapeHtml(t('plans.diffLabel'))}</strong> ${escapeHtml(diffSummary)}
       </p>
     </div>
@@ -2081,9 +2045,9 @@ function renderPlansModal() {
   if (savedPlans.length === 0) {
     if (footerEl) footerEl.classList.add('hidden');
     listEl.innerHTML = `
-      <div class="p-6 rounded-2xl bg-black/40 border border-white/[0.09] text-center space-y-2">
-        <strong class="text-base text-white block">${escapeHtml(t('plans.emptyTitle'))}</strong>
-        <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(t('plans.emptyDesc'))}</p>
+      <div class="p-5 rounded bg-[#080A0D] border border-white/[0.07] text-center space-y-1">
+        <strong class="text-sm text-[#EAECEF] block">${escapeHtml(t('plans.emptyTitle'))}</strong>
+        <p class="text-xs text-muted">${escapeHtml(t('plans.emptyDesc'))}</p>
       </div>
     `;
     return;
@@ -2102,57 +2066,44 @@ function renderPlansModal() {
       : t('plans.unset');
 
     return `
-      <article class="plan-card ${isCmp ? 'is-compared' : ''} space-y-3">
+      <article class="plan-card ${isCmp ? 'is-compared' : ''} space-y-2.5">
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="min-w-0 space-y-0.5">
-            <h3 class="text-base font-extrabold text-white truncate">${escapeHtml(getPlanDisplayTitle(plan))}</h3>
-            <p class="text-xs text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span>${escapeHtml(getUnitLabelById(plan.troopClass))}</span>
-              <span>•</span>
-              <span>${escapeHtml(getEventLabelById(plan.troopEventPreset))}</span>
-              <span>•</span>
-              <span>${escapeHtml(getCalcModeLabel(plan.calcMode))}</span>
-            </p>
+          <div class="min-w-0">
+            <h3 class="text-sm font-extrabold text-[#EAECEF] truncate">${escapeHtml(getPlanDisplayTitle(plan))}</h3>
+            <p class="text-xs text-muted">${escapeHtml(getUnitLabelById(plan.troopClass))} / ${escapeHtml(getEventLabelById(plan.troopEventPreset))} / ${escapeHtml(getCalcModeLabel(plan.calcMode))}</p>
           </div>
-          <div class="flex flex-col items-end gap-1 shrink-0">
-            <span class="mono-num text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/12 text-slate-200">${escapeHtml(metaBadges.join(' • '))}</span>
-            <span class="mono-num text-[11px] text-slate-400" dir="ltr">${escapeHtml(formatPlanDate(plan.createdAt))}</span>
+          <div class="text-end shrink-0 mono-num text-[11px] text-muted">
+            ${metaBadges.length ? `<span class="text-[#EAECEF] block">${escapeHtml(metaBadges.join(' • '))}</span>` : ''}
+            <span dir="ltr">${escapeHtml(formatPlanDate(plan.createdAt))}</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-xs bg-black/35 rounded-xl p-2.5 border border-white/[0.06]">
+        <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-white/[0.07]">
           <div>
-            <span class="text-slate-400 block">${escapeHtml(t('plans.metricTroops'))}</span>
-            <strong class="mono-num text-white block mt-0.5">${escapeHtml(fmtNum(plan.results.troops))}</strong>
-            <span class="mono-num text-[11px] text-slate-400">${escapeHtml(t('plans.batchesUnit', { val: fmtNum(plan.results.batchesRounded) }))}</span>
+            <span class="text-muted block">${escapeHtml(t('plans.metricTroops'))}</span>
+            <strong class="mono-num text-[#EAECEF]">${escapeHtml(fmtNum(plan.results.troops))}</strong>
           </div>
           <div>
-            <span class="text-slate-400 block">${escapeHtml(t('plans.metricTime'))}</span>
-            <strong class="mono-num text-white block mt-0.5">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong>
+            <span class="text-muted block">${escapeHtml(t('plans.metricTime'))}</span>
+            <strong class="mono-num text-[#EAECEF]">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong>
           </div>
           <div>
-            <span class="text-slate-400 block">${escapeHtml(t('plans.metricPoints'))}</span>
-            <strong class="mono-num text-accent-2 block mt-0.5">${escapeHtml(ptsText)}</strong>
+            <span class="text-muted block">${escapeHtml(t('plans.metricPoints'))}</span>
+            <strong class="mono-num text-accent-2">${escapeHtml(ptsText)}</strong>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="loadSavedPlan('${plan.id}')" class="plan-action-btn is-primary">
-              ${escapeHtml(t('plans.loadBtn'))}
-            </button>
-            <button type="button" onclick="copySavedPlanSummary('${plan.id}')" class="plan-action-btn">
-              ${escapeHtml(t('plans.copyBtn'))}
-            </button>
+            <button type="button" onclick="loadSavedPlan('${plan.id}')" class="plan-action-btn is-primary">${escapeHtml(t('plans.loadBtn'))}</button>
+            <button type="button" onclick="copySavedPlanSummary('${plan.id}')" class="plan-action-btn">${escapeHtml(t('plans.copyBtn'))}</button>
             ${savedPlans.length >= 2 ? `
               <button type="button" onclick="toggleComparePlan('${plan.id}')" class="plan-action-btn ${isCmp ? 'is-active-cmp' : ''}">
                 ${escapeHtml(isCmp ? t('plans.comparingBtn') : t('plans.compareBtn'))}
               </button>
             ` : ''}
           </div>
-          <button type="button" onclick="deleteSavedPlan('${plan.id}')" class="plan-action-btn is-danger">
-            ${escapeHtml(t('plans.deleteBtn'))}
-          </button>
+          <button type="button" onclick="deleteSavedPlan('${plan.id}')" class="plan-action-btn is-danger">${escapeHtml(t('plans.deleteBtn'))}</button>
         </div>
       </article>
     `;
@@ -2184,9 +2135,7 @@ function loadSavedPlan(planId) {
     state.batchSize = Math.max(1, parseInt(plan.inputs.batchSize, 10) || state.batchSize);
     state.batchHours = Math.max(0, parseInt(plan.inputs.batchHours, 10) || 0);
     state.batchMins = Math.max(0, parseInt(plan.inputs.batchMins, 10) || 0);
-    if (plan.inputs.tempBuffs) {
-      state.tempBuffs = { ...state.tempBuffs, ...plan.inputs.tempBuffs };
-    }
+    if (plan.inputs.tempBuffs) state.tempBuffs = { ...state.tempBuffs, ...plan.inputs.tempBuffs };
   }
 
   if (plan.serverNum !== undefined && plan.serverNum !== '') {
@@ -2203,6 +2152,7 @@ function loadSavedPlan(planId) {
   renderServerTacticalStrip();
   renderStep3All();
   closeModal('modal-plans');
+  switchActiveTool('troops');
   goToStep(4, true);
   showToast(t('toasts.planLoaded'), 'success');
 }
@@ -2304,11 +2254,8 @@ function copySuggestionText() {
     showToast(t('toasts.needCopyMsg'), 'info');
     return;
   }
-  const header = sender
-    ? t('copy.ideaFrom', { sender })
-    : t('copy.ideaAnon');
-  const text = `${header}\n${message}\n\nTactikOps | https://tactikops.pages.dev`;
-  copyTextSafe(text, t('toasts.ideaCopied'));
+  const header = sender ? t('copy.ideaFrom', { sender }) : t('copy.ideaAnon');
+  copyTextSafe(`${header}\n${message}\n\nTactikOps | https://tactikops.pages.dev`, t('toasts.ideaCopied'));
 }
 
 function openModal(id) {
@@ -2329,40 +2276,31 @@ function showToast(msg, type = 'info') {
   const stack = document.getElementById('toast-stack');
   if (!stack) return;
   const tEl = document.createElement('div');
-  tEl.className = `pointer-events-auto glass-modal ${type === 'success' ? 'border-emerald-500/50' : 'border-accent/50'} rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-2xl`;
+  tEl.className = `pointer-events-auto tac-modal ${type === 'success' ? 'border-[#34D399]/60' : 'border-accent'} px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#EAECEF]`;
   tEl.textContent = msg;
   stack.appendChild(tEl);
-  setTimeout(() => tEl.remove(), 3400);
+  setTimeout(() => tEl.remove(), 3200);
 }
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     const ob = document.getElementById('modal-onboarding');
-    if (ob && !ob.classList.contains('hidden')) {
-      skipServerOnboarding();
-    }
+    if (ob && !ob.classList.contains('hidden')) skipServerOnboarding();
     ['modal-plans', 'modal-about', 'modal-privacy', 'modal-contact'].forEach(closeModal);
   }
 });
 
 // ---------------------------------------------------------------------
-// 13. INITIALIZATION
+// 13. INITIALIZATION (Zero Auto-Popup Clutter, Immediate Focused Entry)
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
   applyDocumentLanguage();
-  resizeEmberCanvas();
-  startEmberLoop();
   startUtcResetTimer();
   updateHeaderPlansBadge();
+  renderServerTacticalStrip();
   renderUpcomingTools();
   renderAllianceDuelReminder();
   goToStep(1);
-
-  if (!hasServerOnboardingCompleted()) {
-    openServerOnboarding(false);
-  } else {
-    renderServerTacticalStrip();
-  }
 
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
     window.TACTIKOPS_TOPUP.render();
