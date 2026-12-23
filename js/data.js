@@ -139,28 +139,153 @@ window.TACTIKOPS_DATA = (() => {
     }
   ];
 
+  // 100% Original 4:3 SVG Country Flags (Crisp 2px Radius, 1px Hairline, Zero Emojis)
+  const COUNTRY_FLAGS = {
+    SA: `<svg viewBox="0 0 28 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="flag-svg" aria-hidden="true">
+      <rect width="28" height="21" fill="#006C35"/>
+      <path d="M6.5 6.8H11M12.5 6.8H18M19.5 6.8H21.5M7.5 9.4H13.5M15 9.4H20.5M9 5.2V6.8M14 4.8V6.8M18.5 5.2V6.8" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="square"/>
+      <path d="M7.5 14H19.5M19.5 12.8V15.2M20.8 14H22" stroke="#FFFFFF" stroke-width="1.25" stroke-linecap="square"/>
+    </svg>`,
+    AE: `<svg viewBox="0 0 28 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="flag-svg" aria-hidden="true">
+      <rect x="7" y="0" width="21" height="7" fill="#00732F"/>
+      <rect x="7" y="7" width="21" height="7" fill="#FFFFFF"/>
+      <rect x="7" y="14" width="21" height="7" fill="#111317"/>
+      <rect x="0" y="0" width="7" height="21" fill="#C8102E"/>
+    </svg>`,
+    KW: `<svg viewBox="0 0 28 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="flag-svg" aria-hidden="true">
+      <rect y="0" width="28" height="7" fill="#007A3D"/>
+      <rect y="7" width="28" height="7" fill="#FFFFFF"/>
+      <rect y="14" width="28" height="7" fill="#CE1126"/>
+      <polygon points="0,0 7.5,7 7.5,14 0,21" fill="#111317"/>
+    </svg>`,
+    US: `<svg viewBox="0 0 28 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="flag-svg" aria-hidden="true">
+      <rect width="28" height="21" fill="#FFFFFF"/>
+      <rect y="0" width="28" height="1.62" fill="#B22234"/>
+      <rect y="3.23" width="28" height="1.62" fill="#B22234"/>
+      <rect y="6.46" width="28" height="1.62" fill="#B22234"/>
+      <rect y="9.69" width="28" height="1.62" fill="#B22234"/>
+      <rect y="12.92" width="28" height="1.62" fill="#B22234"/>
+      <rect y="16.15" width="28" height="1.62" fill="#B22234"/>
+      <rect y="19.38" width="28" height="1.62" fill="#B22234"/>
+      <rect width="12.5" height="11.31" fill="#3C3B6E"/>
+      <g fill="#FFFFFF">
+        <circle cx="2.2" cy="2.1" r="0.65"/><circle cx="5.0" cy="2.1" r="0.65"/><circle cx="7.8" cy="2.1" r="0.65"/><circle cx="10.6" cy="2.1" r="0.65"/>
+        <circle cx="3.6" cy="4.0" r="0.65"/><circle cx="6.4" cy="4.0" r="0.65"/><circle cx="9.2" cy="4.0" r="0.65"/>
+        <circle cx="2.2" cy="5.9" r="0.65"/><circle cx="5.0" cy="5.9" r="0.65"/><circle cx="7.8" cy="5.9" r="0.65"/><circle cx="10.6" cy="5.9" r="0.65"/>
+        <circle cx="3.6" cy="7.8" r="0.65"/><circle cx="6.4" cy="7.8" r="0.65"/><circle cx="9.2" cy="7.8" r="0.65"/>
+        <circle cx="2.2" cy="9.6" r="0.65"/><circle cx="5.0" cy="9.6" r="0.65"/><circle cx="7.8" cy="9.6" r="0.65"/><circle cx="10.6" cy="9.6" r="0.65"/>
+      </g>
+    </svg>`,
+    EU: `<svg viewBox="0 0 28 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="flag-svg" aria-hidden="true">
+      <rect width="28" height="21" fill="#003399"/>
+      <g fill="#FFCC00">
+        <circle cx="14" cy="4.3" r="0.95"/><circle cx="17.1" cy="5.13" r="0.95"/><circle cx="19.37" cy="7.4" r="0.95"/>
+        <circle cx="20.2" cy="10.5" r="0.95"/><circle cx="19.37" cy="13.6" r="0.95"/><circle cx="17.1" cy="15.87" r="0.95"/>
+        <circle cx="14" cy="16.7" r="0.95"/><circle cx="10.9" cy="15.87" r="0.95"/><circle cx="8.63" cy="13.6" r="0.95"/>
+        <circle cx="7.8" cy="10.5" r="0.95"/><circle cx="8.63" cy="7.4" r="0.95"/><circle cx="10.9" cy="5.13" r="0.95"/>
+      </g>
+    </svg>`,
+    EG: `<svg viewBox="0 0 28 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="flag-svg" aria-hidden="true">
+      <rect y="0" width="28" height="7" fill="#CE1126"/>
+      <rect y="7" width="28" height="7" fill="#FFFFFF"/>
+      <rect y="14" width="28" height="7" fill="#111317"/>
+      <path d="M14 7.8L15.1 9H16.8L15.9 11.4L15.1 11.1V12.8H12.9V11.1L12.1 11.4L11.2 9H12.9L14 7.8Z" fill="#C09300"/>
+    </svg>`
+  };
+
   // 100% Original Sharp Geometric Tactical Emblems (Zero Glow Boxes, Inherit currentColor)
   const TACTICAL_SVGS = {
     // Infantry / Shielder: Angular beveled tactical shield chevron
-    shielder: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
-      <polygon points="24,4 40,10 40,26 24,44 8,26 8,10" stroke="currentColor" stroke-width="2" fill="none"/>
-      <polygon points="24,11 33,14.5 33,24.5 24,35 15,24.5 15,14.5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.5" fill="none"/>
-      <path d="M24 15V31M18 22H30" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+    shielder: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-badge-svg" aria-hidden="true">
+      <polygon points="12,2 20,5 20,13 12,22 4,13 4,5" stroke="currentColor" stroke-width="1.8" fill="none"/>
+      <path d="M12 7.5V15.5M9 11H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
     </svg>`,
 
-    // Ranger: Precision tactical reticle & vector arrow
-    ranger: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
-      <polygon points="24,6 42,24 24,42 6,24" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.65" fill="none"/>
-      <path d="M24 2V11M24 37V46M2 24H11M37 24H46" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
-      <path d="M17 31L31 17M23 17H31V25" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
-      <rect x="22.5" y="22.5" width="3" height="3" fill="currentColor"/>
+    // Marksman / Ranger: Precision tactical reticle & vector arrow
+    ranger: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-badge-svg" aria-hidden="true">
+      <polygon points="12,3 21,12 12,21 3,12" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.7" fill="none"/>
+      <path d="M12 1V5M12 19V23M1 12H5M19 12H23" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+      <rect x="10.7" y="10.7" width="2.6" height="2.6" fill="currentColor"/>
     </svg>`,
 
-    // Rider: Twin forward thrust chevrons (spearhead velocity)
-    rider: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-svg" aria-hidden="true">
-      <polygon points="8,36 22,12 27,21 40,8 35,34 24,27" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" fill="none"/>
-      <path d="M10 41H38" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-opacity="0.7"/>
-      <path d="M31 12H40V21" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+    // Lancer / Rider: Twin forward thrust spearhead
+    rider: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="unit-badge-svg" aria-hidden="true">
+      <path d="M4 20L19 5M13 5H19V11" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M8 12L12 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+    </svg>`,
+
+    // Troop Calculator Goal Modes
+    mode_count: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.8"/>
+      <rect x="14" y="3" width="7" height="7" stroke="currentColor" stroke-width="1.8"/>
+      <rect x="3" y="14" width="7" height="7" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M17.5 14V21M14 17.5H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+    </svg>`,
+
+    mode_speedups: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <path d="M5 6L11 12L5 18" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M12 6L18 12L12 18" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M20 6V18" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-opacity="0.65"/>
+    </svg>`,
+
+    mode_points: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <polygon points="12,2 21,8 18,20 6,20 3,8" stroke="currentColor" stroke-width="1.8" fill="none"/>
+      <path d="M3 9H21M12 9V14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      <rect x="10.5" y="12.5" width="3" height="3" fill="currentColor"/>
+    </svg>`,
+
+    // Device / Store Geometric Icons (100% Original)
+    device_ios: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="6" y="2" width="12" height="20" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M10 5H14M10 19H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      <polygon points="12,8.5 15,14.5 9,14.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
+    </svg>`,
+
+    device_android: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="5" y="3" width="14" height="18" rx="1" stroke="currentColor" stroke-width="1.8"/>
+      <polygon points="10,8.5 16,12 10,15.5" stroke="currentColor" stroke-width="1.6" fill="none"/>
+      <path d="M9 18.5H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+    </svg>`,
+
+    device_huawei: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="currentColor" stroke-width="1.8" fill="none"/>
+      <path d="M8.5 11.5C8.5 13.8 10 15.5 12 15.5C14 15.5 15.5 13.8 15.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+      <path d="M8.5 8.5H15.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+    </svg>`,
+
+    device_pc: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="2.5" y="4" width="19" height="13" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M2.5 8H21.5M8 20H16M12 17V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+    </svg>`,
+
+    // Payment Card Preset Geometric Icons
+    card_gamer: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M2.5 9.5H21.5" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M14.5 15.5L16.5 13.5L18.5 15.5M16.5 13.5V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      <path d="M6 14.5H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+    </svg>`,
+
+    card_travel: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M3.5 12H20.5M12 3.5C14.5 6.2 14.5 17.8 12 20.5M12 3.5C9.5 6.2 9.5 17.8 12 20.5" stroke="currentColor" stroke-width="1.4"/>
+    </svg>`,
+
+    card_standard: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M2.5 9.5H21.5M6 14.5H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+    </svg>`,
+
+    card_custom: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      <rect x="7" y="5" width="3.5" height="4" fill="#0B0D10" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="13.5" y="10" width="3.5" height="4" fill="#0B0D10" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="9" y="15" width="3.5" height="4" fill="#0B0D10" stroke="currentColor" stroke-width="1.6"/>
+    </svg>`,
+
+    currency_usd: `<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <rect x="1.5" y="3" width="17" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M10 5.5V14.5M12.2 8.2C12.2 7.3 11.2 6.8 10 6.8C8.8 6.8 7.8 7.4 7.8 8.3C7.8 9.2 8.7 9.6 10 9.9C11.3 10.2 12.2 10.7 12.2 11.7C12.2 12.6 11.2 13.2 10 13.2C8.7 13.2 7.8 12.6 7.8 11.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
     </svg>`,
 
     // Top-Up Route Geometric Emblems
@@ -224,41 +349,62 @@ window.TACTIKOPS_DATA = (() => {
   const TROOP_TIERS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
 
   const TROOP_CLASSES = [
-    { id: 'shielder', label: { ar: 'مشاة', en: 'Infantry' }, svg: TACTICAL_SVGS.shielder },
-    { id: 'ranger', label: { ar: 'رماة', en: 'Ranger' }, svg: TACTICAL_SVGS.ranger },
-    { id: 'rider', label: { ar: 'فرسان', en: 'Rider' }, svg: TACTICAL_SVGS.rider }
+    {
+      id: 'shielder',
+      label: { ar: 'مشاة', en: 'Infantry' },
+      img: 'assets/unit-infantry.webp?v=tactikops9',
+      alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
+      svg: TACTICAL_SVGS.shielder
+    },
+    {
+      id: 'ranger',
+      label: { ar: 'رماة', en: 'Marksman' },
+      img: 'assets/unit-marksman.webp?v=tactikops9',
+      alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
+      svg: TACTICAL_SVGS.ranger
+    },
+    {
+      id: 'rider',
+      label: { ar: 'فرسان', en: 'Lancer' },
+      img: 'assets/unit-lancer.webp?v=tactikops9',
+      alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
+      svg: TACTICAL_SVGS.rider
+    }
   ];
 
   const CALC_MODES = [
     {
       id: 'by_count',
       num: '01',
+      svg: TACTICAL_SVGS.mode_count,
       title: { ar: 'حسب العدد', en: 'By Count' },
       desc: {
-        ar: 'كم تسريع ونقطة لعدد محدد من الجنود.',
-        en: 'Exact speedups, batches, and points for a troop count.'
+        ar: 'تسريعات ونقاط عدد محدد.',
+        en: 'Speedups & points for troop count.'
       },
       short: { ar: 'العدد', en: 'Count' }
     },
     {
       id: 'by_speedups',
       num: '02',
+      svg: TACTICAL_SVGS.mode_speedups,
       title: { ar: 'حسب التسريعات', en: 'By Speedups' },
       desc: {
-        ar: 'كم جندي ونقطة يجيبها رصيد تسريعاتك.',
-        en: 'Exact troops and points from your speedup balance.'
+        ar: 'كم جندي يجيبها رصيدك.',
+        en: 'Troops & points from speedups.'
       },
       short: { ar: 'التسريعات', en: 'Speedups' }
     },
     {
       id: 'by_target_points',
       num: '03',
-      title: { ar: 'هدف النقاط', en: 'Target Points' },
+      svg: TACTICAL_SVGS.mode_points,
+      title: { ar: 'هدف الصندوق', en: 'Chest Target' },
       desc: {
-        ar: 'أقل عدد جنود وتسريعات لإغلاق الصندوق.',
-        en: 'Minimum troops & speedups to lock your chest goal.'
+        ar: 'أقل جنود لإغلاق النقاط.',
+        en: 'Minimum troops to lock chest.'
       },
-      short: { ar: 'هدف النقاط', en: 'Target Pts' }
+      short: { ar: 'هدف الصندوق', en: 'Chest Goal' }
     }
   ];
 
@@ -435,6 +581,7 @@ window.TACTIKOPS_DATA = (() => {
     HERO_GENERATIONS,
     DUEL_DAY_OPTIONS,
     ALLIANCE_DUEL_STAGES,
+    COUNTRY_FLAGS,
     TACTICAL_SVGS,
     VERIFIED_SEASONAL_POINTS,
     TIER_BASE_TIME_WEIGHT,

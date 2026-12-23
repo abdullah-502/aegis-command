@@ -1,7 +1,7 @@
 /* =====================================================================
    TactikOps — Smart Top-Up Comparator (js/topup.js)
-   Smart Focus Flow (4 Focused Steps) • 2px Progress • Top Breadcrumb
-   100% Clean Legal Routes • Crisp Data Bars • Collapsible Advanced Drawer
+   Smart Focus Flow • Original 4:3 SVG Flags • Local Currency Mode (SAR/AED/KWD/EUR/EGP <-> USD)
+   Editable Estimated FX Rate • Cashback Cap Integrity • 100% Clean Legal Routes
    ===================================================================== */
 'use strict';
 
@@ -9,19 +9,49 @@ window.TACTIKOPS_TOPUP = (() => {
   const STORAGE_KEY = 'tactikops_topup_v1';
 
   const COUNTRIES = [
-    { code: 'SA', currency: 'SAR', fxToLocal: 3.75, decimals: 2, vatRate: 0.15, shortName: { ar: 'السعودية', en: 'Saudi Arabia' }, meta: 'SAR • 15% VAT' },
-    { code: 'AE', currency: 'AED', fxToLocal: 3.6725, decimals: 2, vatRate: 0.05, shortName: { ar: 'الإمارات', en: 'UAE' }, meta: 'AED • 5% VAT' },
-    { code: 'KW', currency: 'KWD', fxToLocal: 0.307, decimals: 3, vatRate: 0, shortName: { ar: 'الكويت', en: 'Kuwait' }, meta: 'KWD • 0% VAT' },
-    { code: 'US', currency: 'USD', fxToLocal: 1.0, decimals: 2, vatRate: 0, shortName: { ar: 'أمريكا', en: 'US' }, meta: 'USD' },
-    { code: 'EU', currency: 'EUR', fxToLocal: 0.92, decimals: 2, vatRate: 0.20, shortName: { ar: 'أوروبا', en: 'Europe' }, meta: 'EUR • ~20% VAT' },
-    { code: 'EG', currency: 'EGP', fxToLocal: 49.5, decimals: 2, vatRate: 0.14, shortName: { ar: 'مصر', en: 'Egypt' }, meta: 'EGP • 14% VAT' }
+    {
+      code: 'SA', currency: 'SAR', symbol: { ar: 'ر.س', en: 'SAR' },
+      fxToLocal: 3.75, decimals: 2, vatRate: 0.15,
+      shortName: { ar: 'السعودية', en: 'Saudi Arabia' },
+      meta: 'SAR • 15% VAT'
+    },
+    {
+      code: 'AE', currency: 'AED', symbol: { ar: 'د.إ', en: 'AED' },
+      fxToLocal: 3.6725, decimals: 2, vatRate: 0.05,
+      shortName: { ar: 'الإمارات', en: 'UAE' },
+      meta: 'AED • 5% VAT'
+    },
+    {
+      code: 'KW', currency: 'KWD', symbol: { ar: 'د.ك', en: 'KWD' },
+      fxToLocal: 0.307, decimals: 3, vatRate: 0,
+      shortName: { ar: 'الكويت', en: 'Kuwait' },
+      meta: 'KWD • 0% VAT'
+    },
+    {
+      code: 'US', currency: 'USD', symbol: { ar: '$', en: '$' },
+      fxToLocal: 1.0, decimals: 2, vatRate: 0,
+      shortName: { ar: 'أمريكا', en: 'United States' },
+      meta: 'USD • 0% VAT'
+    },
+    {
+      code: 'EU', currency: 'EUR', symbol: { ar: '€', en: 'EUR' },
+      fxToLocal: 0.92, decimals: 2, vatRate: 0.20,
+      shortName: { ar: 'أوروبا', en: 'Europe' },
+      meta: 'EUR • ~20% VAT'
+    },
+    {
+      code: 'EG', currency: 'EGP', symbol: { ar: 'ج.م', en: 'EGP' },
+      fxToLocal: 49.5, decimals: 2, vatRate: 0.14,
+      shortName: { ar: 'مصر', en: 'Egypt' },
+      meta: 'EGP • 14% VAT'
+    }
   ];
 
   const DEVICES = [
-    { id: 'ios', short: 'iOS', label: { ar: 'iOS App Store', en: 'iOS App Store' }, storeName: { ar: 'App Store', en: 'App Store' } },
-    { id: 'android', short: 'Android', label: { ar: 'Android Google Play', en: 'Android Google Play' }, storeName: { ar: 'Google Play', en: 'Google Play' } },
-    { id: 'huawei', short: 'Huawei', label: { ar: 'Huawei AppGallery', en: 'Huawei AppGallery' }, storeName: { ar: 'AppGallery', en: 'AppGallery' } },
-    { id: 'pc', short: 'PC', label: { ar: 'PC / Web', en: 'PC / Web' }, storeName: { ar: 'متجر PC الرسمي', en: 'Official PC Store' } }
+    { id: 'ios', iconKey: 'device_ios', short: 'iOS', title: { ar: 'App Store', en: 'App Store' }, tag: 'iOS', storeName: { ar: 'App Store', en: 'App Store' } },
+    { id: 'android', iconKey: 'device_android', short: 'Android', title: { ar: 'Google Play', en: 'Google Play' }, tag: 'Android', storeName: { ar: 'Google Play', en: 'Google Play' } },
+    { id: 'huawei', iconKey: 'device_huawei', short: 'Huawei', title: { ar: 'AppGallery', en: 'AppGallery' }, tag: 'Huawei', storeName: { ar: 'AppGallery', en: 'AppGallery' } },
+    { id: 'pc', iconKey: 'device_pc', short: 'Web', title: { ar: 'PC / Web', en: 'PC / Web' }, tag: 'Web', storeName: { ar: 'متجر الويب الرسمي', en: 'Official Web Store' } }
   ];
 
   const PACK_PRESETS = [4.99, 9.99, 19.99, 49.99, 99.99];
@@ -30,35 +60,35 @@ window.TACTIKOPS_TOPUP = (() => {
   const CARD_PRESETS = [
     {
       id: 'gamer',
+      iconKey: 'card_gamer',
       cashbackPct: 10,
       capSar: 100,
       fxFeePct: 2.0,
-      short: { ar: 'بطاقة ألعاب', en: 'Gamer Card' },
-      sub: { ar: '10% كاش باك • سقف 100 ر.س • 2% دولي', en: '10% cashback • 100 SAR cap • 2% FX' }
+      short: { ar: 'بطاقة ألعاب', en: 'Gamer Card' }
     },
     {
       id: 'travel',
+      iconKey: 'card_travel',
       cashbackPct: 0,
       capSar: 0,
       fxFeePct: 0,
-      short: { ar: 'بطاقة سفر', en: 'Travel Card' },
-      sub: { ar: '0% رسوم صرف دولية', en: '0% international FX fee' }
+      short: { ar: 'بطاقة سفر', en: 'Travel Card' }
     },
     {
       id: 'standard',
+      iconKey: 'card_standard',
       cashbackPct: 0,
       capSar: 0,
       fxFeePct: 2.5,
-      short: { ar: 'بطاقة عادية', en: 'Standard' },
-      sub: { ar: '0% كاش باك • 2.5% رسوم دولية', en: '0% cashback • 2.5% FX fee' }
+      short: { ar: 'بطاقة عادية', en: 'Standard' }
     },
     {
       id: 'custom',
+      iconKey: 'card_custom',
       cashbackPct: null,
       capSar: null,
       fxFeePct: null,
-      short: { ar: 'مخصص', en: 'Custom' },
-      sub: { ar: 'ضبط النسب والسقف يدوياً', en: 'Edit rates & cap manually' }
+      short: { ar: 'مخصص', en: 'Custom' }
     }
   ];
 
@@ -84,9 +114,17 @@ window.TACTIKOPS_TOPUP = (() => {
   }
 
   function safeNum(val, fallback, min, max) {
-    const n = Number(val);
+    const cleaned = typeof val === 'string'
+      ? val.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0)).replace(/٫/g, '.').trim()
+      : val;
+    const n = Number(cleaned);
     if (!Number.isFinite(n)) return fallback;
     return Math.min(max, Math.max(min, n));
+  }
+
+  function roundDec(val, dec) {
+    const p = Math.pow(10, dec);
+    return Math.round((Number(val) || 0) * p) / p;
   }
 
   function getCountry(code) {
@@ -101,10 +139,31 @@ window.TACTIKOPS_TOPUP = (() => {
     return CARD_PRESETS.find(c => c.id === id) || CARD_PRESETS[0];
   }
 
-  function convertSarCapToCountry(capSar, country) {
+  function getFlagSvg(code, small = false) {
+    const raw = window.TACTIKOPS_DATA?.COUNTRY_FLAGS?.[code] || '';
+    if (!raw) return '';
+    return small ? raw.replace('class="flag-svg"', 'class="flag-svg flag-svg-sm"') : raw;
+  }
+
+  function getTacticalSvg(key) {
+    return window.TACTIKOPS_DATA?.TACTICAL_SVGS?.[key] || '';
+  }
+
+  function getEffectiveFx(country, overridesObj) {
+    if (!country || country.code === 'US') return 1.0;
+    const map = overridesObj || (st && st.fxOverrides) || {};
+    const raw = map[country.code];
+    if (raw !== undefined && raw !== null && raw !== '') {
+      return safeNum(raw, country.fxToLocal, 0.001, 100000);
+    }
+    return country.fxToLocal;
+  }
+
+  function convertSarCapToCountry(capSar, country, fxOverride) {
     if (!capSar || capSar <= 0) return 0;
     if (country.code === 'SA') return capSar;
-    const raw = (capSar / 3.75) * country.fxToLocal;
+    const fx = Number.isFinite(fxOverride) && fxOverride > 0 ? fxOverride : getEffectiveFx(country);
+    const raw = (capSar / 3.75) * fx;
     return country.decimals === 3 ? Math.round(raw * 10) / 10 : Math.round(raw);
   }
 
@@ -112,15 +171,19 @@ window.TACTIKOPS_TOPUP = (() => {
     return {
       country: 'SA',
       device: 'ios',
+      currencyMode: 'local', // 'local' | 'usd'
       packPreset: '19.99',
       customPackUsd: 19.99,
+      customPackLocal: 74.96,
+      customInputSource: 'usd', // 'local' | 'usd'
       monthlyCount: 4,
       cardPreset: 'gamer',
       cashbackPct: 10,
       cashbackCapLocal: 100,
       fxFeePct: 2.0,
       webBonusPct: 5.0,
-      voucherDiscountPct: 2.5
+      voucherDiscountPct: 2.5,
+      fxOverrides: {}
     };
   }
 
@@ -133,10 +196,33 @@ window.TACTIKOPS_TOPUP = (() => {
       const merged = { ...def, ...p };
       if (!COUNTRIES.some(c => c.code === merged.country)) merged.country = def.country;
       if (!DEVICES.some(d => d.id === merged.device)) merged.device = def.device;
+
+      const country = getCountry(merged.country);
+      if (country.code === 'US') {
+        merged.currencyMode = 'usd';
+      } else if (merged.currencyMode !== 'local' && merged.currencyMode !== 'usd') {
+        merged.currencyMode = 'local';
+      }
+
+      const cleanFx = {};
+      if (p.fxOverrides && typeof p.fxOverrides === 'object') {
+        for (const c of COUNTRIES) {
+          if (c.code === 'US') continue;
+          const v = Number(p.fxOverrides[c.code]);
+          if (Number.isFinite(v) && v >= 0.001 && v <= 100000) {
+            cleanFx[c.code] = v;
+          }
+        }
+      }
+      merged.fxOverrides = cleanFx;
+
+      const fx = getEffectiveFx(country, cleanFx);
       const validPresets = [...PACK_PRESETS.map(String), 'custom'];
       if (!validPresets.includes(String(merged.packPreset))) merged.packPreset = def.packPreset;
       merged.packPreset = String(merged.packPreset);
-      merged.customPackUsd = safeNum(merged.customPackUsd, 19.99, 0.99, 10000);
+      merged.customPackUsd = safeNum(merged.customPackUsd, 19.99, 0.01, 100000);
+      merged.customPackLocal = safeNum(merged.customPackLocal, roundDec(merged.customPackUsd * fx, country.decimals), 0.01, 10000000);
+      merged.customInputSource = merged.customInputSource === 'local' ? 'local' : 'usd';
       merged.monthlyCount = Math.round(safeNum(merged.monthlyCount, 4, 1, 20));
       if (!CARD_PRESETS.some(c => c.id === merged.cardPreset)) merged.cardPreset = def.cardPreset;
       merged.cashbackPct = safeNum(merged.cashbackPct, def.cashbackPct, 0, 50);
@@ -164,25 +250,71 @@ window.TACTIKOPS_TOPUP = (() => {
     return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  function fmtMoney(amount, country) {
-    const n = Number(amount);
-    const safe = Number.isFinite(n) ? n : 0;
-    const dec = country ? country.decimals : 2;
-    return `${safe.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })} ${country.currency}`;
+  function isLocalDisplay(country) {
+    return Boolean(country && country.code !== 'US' && st.currencyMode !== 'usd');
   }
 
-  function fmtSignedMoney(amount, country) {
-    const n = Number(amount);
-    const safe = Number.isFinite(n) ? n : 0;
-    const sign = safe > 0.0005 ? '+' : (safe < -0.0005 ? '-' : '');
-    const dec = country ? country.decimals : 2;
-    return `${sign}${Math.abs(safe).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })} ${country.currency}`;
+  function getActiveCurrencyCode(country) {
+    return isLocalDisplay(country) ? country.currency : 'USD';
   }
 
-  function fmtRatio(val) {
-    const n = Number(val);
+  function getActiveCurrencySymbol(country) {
+    return isLocalDisplay(country) ? L(country.symbol) : '$';
+  }
+
+  function fmtUsd(amount) {
+    const n = Number(amount);
     const safe = Number.isFinite(n) ? n : 0;
-    return safe.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `$${safe.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function fmtLocal(amount, country) {
+    const n = Number(amount);
+    const safe = Number.isFinite(n) ? n : 0;
+    if (!country || country.code === 'US') return fmtUsd(safe);
+    const dec = country.decimals;
+    const sym = L(country.symbol);
+    const numStr = safe.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return `${numStr} ${sym}`;
+  }
+
+  function fmtDisplay(localAmount, country, fx) {
+    const safe = Number.isFinite(Number(localAmount)) ? Number(localAmount) : 0;
+    if (isLocalDisplay(country)) {
+      return fmtLocal(safe, country);
+    }
+    const rate = fx && fx > 0 ? fx : getEffectiveFx(country);
+    return fmtUsd(safe / rate);
+  }
+
+  function fmtSignedDisplay(localAmount, country, fx) {
+    const raw = Number.isFinite(Number(localAmount)) ? Number(localAmount) : 0;
+    const useLocal = isLocalDisplay(country);
+    const rate = fx && fx > 0 ? fx : getEffectiveFx(country);
+    const val = useLocal ? raw : (raw / rate);
+    const sign = val > 0.0005 ? '+' : (val < -0.0005 ? '-' : '');
+    const absVal = Math.abs(val);
+    if (!useLocal || country.code === 'US') {
+      return `${sign}$${absVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    const numStr = absVal.toLocaleString('en-US', { minimumFractionDigits: country.decimals, maximumFractionDigits: country.decimals });
+    return `${sign}${numStr} ${L(country.symbol)}`;
+  }
+
+  function getCardPresetSub(cp, country, fx) {
+    const isAr = getLang() === 'ar';
+    if (cp.id === 'gamer') {
+      const cap = convertSarCapToCountry(cp.capSar, country, fx);
+      const capStr = country.code === 'US' ? `$${cap}` : `${cap} ${L(country.symbol)}`;
+      return isAr ? `10% كاش باك • سقف ${capStr} • 2% دولي` : `10% cashback • ${capStr} cap • 2% FX`;
+    }
+    if (cp.id === 'travel') {
+      return isAr ? '0% رسوم صرف دولية' : '0% international FX fee';
+    }
+    if (cp.id === 'standard') {
+      return isAr ? '0% كاش باك • 2.5% رسوم دولية' : '0% cashback • 2.5% FX fee';
+    }
+    return isAr ? 'تعديل النسب والسقف يدوياً' : 'Edit rates & cap manually';
   }
 
   function getRouteSvg(id) {
@@ -207,14 +339,26 @@ window.TACTIKOPS_TOPUP = (() => {
     return { perTx: actualMonthly / monthlyCount, monthlyTotal: actualMonthly, capReached };
   }
 
+  function resolvePackAmounts(country, fx) {
+    if (st.packPreset === 'custom') {
+      if (st.customInputSource === 'local' && country.code !== 'US') {
+        const baseLocal = safeNum(st.customPackLocal, 74.96, 0.01, 10000000);
+        const packUsd = baseLocal / fx;
+        return { packUsd, baseLocal };
+      }
+      const packUsd = safeNum(st.customPackUsd, 19.99, 0.01, 100000);
+      return { packUsd, baseLocal: packUsd * fx };
+    }
+    const packUsd = safeNum(st.packPreset, 19.99, 0.01, 100000);
+    return { packUsd, baseLocal: packUsd * fx };
+  }
+
   function computeAllRoutes() {
     const country = getCountry(st.country);
     const device = getDevice(st.device);
-    const packUsd = st.packPreset === 'custom'
-      ? safeNum(st.customPackUsd, 19.99, 0.99, 10000)
-      : safeNum(st.packPreset, 19.99, 0.99, 10000);
+    const fx = getEffectiveFx(country);
+    const { packUsd, baseLocal } = resolvePackAmounts(country, fx);
     const monthlyCount = Math.round(safeNum(st.monthlyCount, 4, 1, 20));
-    const baseLocal = packUsd * country.fxToLocal;
     const baseGrossLocal = baseLocal * (1 + country.vatRate);
 
     const webBonusMult = 1 + (safeNum(st.webBonusPct, 5, 0, 50) / 100);
@@ -232,8 +376,6 @@ window.TACTIKOPS_TOPUP = (() => {
       const netCostLocal = Math.max(0.01, grossLocal + fxLocal - cb.perTx);
       const valueMult = opts.valueMult || 1;
       const effectiveCostLocal = netCostLocal / valueMult;
-      const valuePerLocalUnit = (baseGrossLocal * valueMult) / netCostLocal;
-      const valuePerUsdPaid = (packUsd * valueMult) / (netCostLocal / country.fxToLocal);
 
       const savingsPerTx = baselineEffectiveLocal - effectiveCostLocal;
       const savingsMonthly = savingsPerTx * monthlyCount;
@@ -251,7 +393,7 @@ window.TACTIKOPS_TOPUP = (() => {
         cashbackMonthly: cb.monthlyTotal,
         capReached: cb.capReached,
         netCostLocal, effectiveCostLocal,
-        valueMult, valuePerLocalUnit, valuePerUsdPaid,
+        valueMult,
         savingsPerTx, savingsMonthly, savingsAnnual, savingsPct,
         bonusPct: opts.bonusPct || 0
       };
@@ -307,13 +449,39 @@ window.TACTIKOPS_TOPUP = (() => {
     });
 
     return {
-      country, device, packUsd, monthlyCount, routes,
+      country, device, fx, packUsd, baseLocal, monthlyCount, routes,
       best: routes[0],
       baseline: routes.find(r => r.isBaseline) || routes[routes.length - 1]
     };
   }
 
-  function renderAdvancedDrawerHtml(country) {
+  function renderCurrencyToggleHtml(country) {
+    if (country.code === 'US') {
+      return `
+        <div class="currency-toggle-static" aria-label="USD">
+          ${getFlagSvg('US', true)}
+          <span class="mono-num">USD $</span>
+        </div>
+      `;
+    }
+    const localOn = isLocalDisplay(country);
+    return `
+      <div class="currency-toggle" role="group" aria-label="${esc(t('topup.currencyToggleAria'))}">
+        <button type="button" id="topup-cur-local" onclick="TACTIKOPS_TOPUP.setCurrencyMode('local')" class="currency-toggle-btn ${localOn ? 'is-active' : ''}" aria-pressed="${localOn}">
+          ${getFlagSvg(country.code, true)}
+          <span class="mono-num">${esc(country.currency)}</span>
+        </button>
+        <button type="button" id="topup-cur-usd" onclick="TACTIKOPS_TOPUP.setCurrencyMode('usd')" class="currency-toggle-btn ${!localOn ? 'is-active' : ''}" aria-pressed="${!localOn}">
+          ${getTacticalSvg('currency_usd')}
+          <span class="mono-num">USD $</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderAdvancedDrawerHtml(country, fx) {
+    const showFxInput = country.code !== 'US';
+    const fxStep = country.decimals === 3 ? '0.001' : '0.01';
     return `
       <details id="topup-advanced-drawer" class="adv-drawer" ${advancedOpen ? 'open' : ''} ontoggle="TACTIKOPS_TOPUP.onToggleAdvanced(this.open)">
         <summary>
@@ -326,29 +494,45 @@ window.TACTIKOPS_TOPUP = (() => {
           </span>
         </summary>
         <div class="adv-drawer-body space-y-3">
+          ${showFxInput ? `
+            <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getFlagSvg(country.code, true)}
+                <div class="min-w-0">
+                  <label for="topup-fx-rate" class="text-xs font-bold text-[#EAECEF] block">${esc(t('topup.fxRateLabel'))}</label>
+                  <span class="mono-num text-[11px] text-accent-2">${esc(t('topup.fxEstBadge'))} • <span dir="ltr" class="inline-block">1 USD = ${fx} ${country.currency}</span></span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <input id="topup-fx-rate" type="number" lang="en" inputmode="decimal" min="0.001" max="100000" step="${fxStep}" value="${fx}" onchange="TACTIKOPS_TOPUP.setFxRate(this.value)" class="tactik-input w-28 px-2.5 py-1.5 mono-num text-sm font-bold text-center" dir="ltr" />
+                <span class="mono-num text-xs font-bold text-muted">${esc(country.currency)}</span>
+              </div>
+            </div>
+          ` : ''}
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label for="topup-cb-pct" class="text-xs font-bold text-[#B4BAC5] block mb-1">${esc(t('topup.cbPctLabel'))}</label>
-              <input id="topup-cb-pct" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${st.cashbackPct}" onchange="TACTIKOPS_TOPUP.setCardField('cashbackPct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+              <input id="topup-cb-pct" type="number" lang="en" inputmode="decimal" min="0" max="50" step="0.5" value="${st.cashbackPct}" onchange="TACTIKOPS_TOPUP.setCardField('cashbackPct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" dir="ltr" />
             </div>
             <div>
               <label for="topup-cb-cap" class="text-xs font-bold text-[#B4BAC5] block mb-1">${esc(t('topup.cbCapLabel', { cur: country.currency }))}</label>
-              <input id="topup-cb-cap" type="number" inputmode="decimal" min="0" max="1000000" step="1" value="${st.cashbackCapLocal}" onchange="TACTIKOPS_TOPUP.setCardField('cashbackCapLocal', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+              <input id="topup-cb-cap" type="number" lang="en" inputmode="decimal" min="0" max="1000000" step="1" value="${st.cashbackCapLocal}" onchange="TACTIKOPS_TOPUP.setCardField('cashbackCapLocal', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" dir="ltr" />
             </div>
             <div>
               <label for="topup-fx-pct" class="text-xs font-bold text-[#B4BAC5] block mb-1">${esc(t('topup.fxPctLabel'))}</label>
-              <input id="topup-fx-pct" type="number" inputmode="decimal" min="0" max="25" step="0.1" value="${st.fxFeePct}" onchange="TACTIKOPS_TOPUP.setCardField('fxFeePct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+              <input id="topup-fx-pct" type="number" lang="en" inputmode="decimal" min="0" max="25" step="0.1" value="${st.fxFeePct}" onchange="TACTIKOPS_TOPUP.setCardField('fxFeePct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" dir="ltr" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.07]">
             <div>
               <label for="topup-web-bonus" class="text-xs font-bold text-[#B4BAC5] block mb-1">${esc(t('topup.webBonusLabel'))}</label>
-              <input id="topup-web-bonus" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${st.webBonusPct}" onchange="TACTIKOPS_TOPUP.setRateField('webBonusPct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+              <input id="topup-web-bonus" type="number" lang="en" inputmode="decimal" min="0" max="50" step="0.5" value="${st.webBonusPct}" onchange="TACTIKOPS_TOPUP.setRateField('webBonusPct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" dir="ltr" />
             </div>
             <div>
               <label for="topup-voucher-disc" class="text-xs font-bold text-[#B4BAC5] block mb-1">${esc(t('topup.voucherDiscLabel'))}</label>
-              <input id="topup-voucher-disc" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="${st.voucherDiscountPct}" onchange="TACTIKOPS_TOPUP.setRateField('voucherDiscountPct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+              <input id="topup-voucher-disc" type="number" lang="en" inputmode="decimal" min="0" max="50" step="0.5" value="${st.voucherDiscountPct}" onchange="TACTIKOPS_TOPUP.setRateField('voucherDiscountPct', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" dir="ltr" />
             </div>
           </div>
         </div>
@@ -357,14 +541,13 @@ window.TACTIKOPS_TOPUP = (() => {
   }
 
   function renderRoutesHtml(data) {
-    const { country, monthlyCount, routes, best } = data;
+    const { country, fx, monthlyCount, routes, best } = data;
     const isAr = getLang() === 'ar';
 
     return routes.map((r, idx) => {
       const isBest = idx === 0;
       const rankNum = idx + 1;
       const savingsClass = r.savingsPerTx > 0.005 ? 'text-[#34D399]' : (r.savingsPerTx < -0.005 ? 'text-[#F87171]' : 'text-muted');
-      // Crisp relative efficiency bar (100% for #1 best value, scaled down proportionally for pricier routes)
       const barWidth = Math.max(12, Math.min(100, Math.round((best.effectiveCostLocal / Math.max(0.01, r.effectiveCostLocal)) * 100)));
       const savePctTag = (!r.isBaseline && r.savingsPct > 0.1)
         ? t('topup.savePctLabel', { pct: r.savingsPct.toFixed(1) })
@@ -389,17 +572,16 @@ window.TACTIKOPS_TOPUP = (() => {
             <div class="flex items-baseline justify-between sm:block ${isAr ? 'sm:text-left' : 'sm:text-right'} shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] gap-2">
               <span class="text-[11px] text-muted sm:block">${esc(t('topup.netCostLabel'))}</span>
               <div class="${isAr ? 'text-left' : 'text-right'}">
-                <span class="tabular-big text-lg sm:text-xl font-extrabold ${isBest ? 'text-accent-2' : 'text-[#EAECEF]'} inline-block" dir="ltr">${esc(fmtMoney(r.netCostLocal, country))}</span>
-                ${r.bonusPct > 0 ? `<span class="mono-num text-[11px] text-muted block">${esc(t('topup.effectiveAfterBonus', { val: fmtMoney(r.effectiveCostLocal, country), pct: r.bonusPct }))}</span>` : ''}
+                <span class="tabular-big text-lg sm:text-xl font-extrabold ${isBest ? 'text-accent-2' : 'text-[#EAECEF]'} inline-block ltr-num" dir="ltr">${esc(fmtDisplay(r.netCostLocal, country, fx))}</span>
+                ${r.bonusPct > 0 ? `<span class="mono-num text-[11px] text-muted block">${esc(t('topup.effectiveAfterBonus', { val: fmtDisplay(r.effectiveCostLocal, country, fx), pct: r.bonusPct }))}</span>` : ''}
               </div>
             </div>
           </div>
 
-          <!-- Crisp Data Bar Comparing Value Efficiency -->
           <div class="space-y-1">
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] mono-num">
               <span class="${savingsClass} font-bold">${esc(savePctTag)}</span>
-              <span class="text-muted">${esc(t('topup.instantSavingsLabel'))}: <strong class="${savingsClass} inline-block" dir="ltr">${r.isBaseline ? esc(t('topup.baselineZero')) : esc(fmtSignedMoney(r.savingsPerTx, country))}</strong></span>
+              <span class="text-muted">${esc(t('topup.instantSavingsLabel'))}: <strong class="${savingsClass} inline-block ltr-num" dir="ltr">${r.isBaseline ? esc(t('topup.baselineZero')) : esc(fmtSignedDisplay(r.savingsPerTx, country, fx))}</strong></span>
             </div>
             <div class="data-bar-track">
               <div class="data-bar-fill ${isBest ? 'is-winner' : ''}" style="width: ${barWidth}%"></div>
@@ -407,14 +589,19 @@ window.TACTIKOPS_TOPUP = (() => {
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-2 border-t border-white/[0.07] text-[11px] mono-num text-muted">
-            <span>${esc(t('topup.bkBase'))}: <span class="inline-block" dir="ltr">${esc(fmtMoney(r.grossLocal, country))}</span></span>
-            <span>${esc(t('topup.bkFx'))}: <span class="inline-block" dir="ltr">+${esc(fmtMoney(r.fxLocal, country))}</span></span>
-            <span>${esc(t('topup.bkCb'))}: <span class="inline-block" dir="ltr">-${esc(fmtMoney(r.cashbackPerTx, country))}</span></span>
-            <span class="${savingsClass} font-bold">${esc(t('topup.annualSavingsLabel', { count: monthlyCount }))}: <span class="inline-block" dir="ltr">${r.isBaseline ? '—' : esc(fmtSignedMoney(r.savingsAnnual, country))}</span></span>
+            <span>${esc(t('topup.bkBase'))}: <span class="inline-block ltr-num" dir="ltr">${esc(fmtDisplay(r.grossLocal, country, fx))}</span></span>
+            <span>${esc(t('topup.bkFx'))}: <span class="inline-block ltr-num" dir="ltr">+${esc(fmtDisplay(r.fxLocal, country, fx))}</span></span>
+            <span>${esc(t('topup.bkCb'))}: <span class="inline-block ltr-num" dir="ltr">-${esc(fmtDisplay(r.cashbackPerTx, country, fx))}</span></span>
+            <span class="${savingsClass} font-bold">${esc(t('topup.annualSavingsLabel', { count: monthlyCount }))}: <span class="inline-block ltr-num" dir="ltr">${r.isBaseline ? '—' : esc(fmtSignedDisplay(r.savingsAnnual, country, fx))}</span></span>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  function formatCrumbPackHtml(data) {
+    const { country, fx, baseLocal, monthlyCount } = data;
+    return `<span class="mono-num ltr-num" dir="ltr">${esc(fmtDisplay(baseLocal, country, fx))}</span><span class="opacity-45 mx-1" aria-hidden="true">•</span><span class="mono-num ltr-num" dir="ltr">${monthlyCount}×</span>`;
   }
 
   function render() {
@@ -423,15 +610,29 @@ window.TACTIKOPS_TOPUP = (() => {
 
     const data = computeAllRoutes();
     lastComputed = data;
-    const { country, device, packUsd, monthlyCount, best } = data;
+    const { country, device, fx, packUsd, baseLocal, monthlyCount, best } = data;
     const cardObj = getCardPreset(st.cardPreset);
+    const useLocal = isLocalDisplay(country);
+    const activeCurCode = getActiveCurrencyCode(country);
 
-    // Top Summary Breadcrumb Bar (Interactive: e.g. السعودية / iOS / $19.99 / بطاقة ألعاب)
+    // Interactive Top Summary Breadcrumb Bar with crisp 4:3 SVG Flag
     const crumbs = [
-      { step: 1, label: `${L(country.shortName)} • ${device.short}` },
-      { step: 2, label: `$${packUsd.toFixed(2)} • ${monthlyCount}×` },
-      { step: 3, label: L(cardObj.short) },
-      { step: 4, label: t('topup.crumbResult') }
+      {
+        step: 1,
+        html: `${getFlagSvg(country.code, true)}<span>${esc(L(country.shortName))} • ${esc(device.short)}</span>`
+      },
+      {
+        step: 2,
+        html: formatCrumbPackHtml(data)
+      },
+      {
+        step: 3,
+        html: `<span>${esc(L(cardObj.short))}</span>`
+      },
+      {
+        step: 4,
+        html: `<span>${esc(t('topup.crumbResult'))}</span>`
+      }
     ];
 
     const crumbsHtml = crumbs.map((c, idx) => {
@@ -439,7 +640,7 @@ window.TACTIKOPS_TOPUP = (() => {
       const isDone = currentStep > c.step;
       const cls = isCurrent ? 'is-current' : (isDone ? 'is-done' : '');
       const sep = idx > 0 ? '<span class="focus-crumb-sep" aria-hidden="true">/</span>' : '';
-      return `${sep}<button type="button" id="topup-crumb-${c.step}" onclick="TACTIKOPS_TOPUP.goToStep(${c.step})" class="focus-crumb-btn ${cls}" ${isCurrent ? 'aria-current="step"' : ''}>${esc(c.label)}</button>`;
+      return `${sep}<button type="button" id="topup-crumb-${c.step}" onclick="TACTIKOPS_TOPUP.goToStep(${c.step})" class="focus-crumb-btn ${cls}" ${isCurrent ? 'aria-current="step"' : ''}>${c.html}</button>`;
     }).join('');
 
     let bodyHtml = '';
@@ -448,9 +649,12 @@ window.TACTIKOPS_TOPUP = (() => {
       const countryCards = COUNTRIES.map(c => {
         const active = c.code === st.country;
         return `
-          <button type="button" onclick="TACTIKOPS_TOPUP.setCountry('${c.code}')" class="event-choice-btn ${active ? 'is-active' : ''}">
-            <strong class="text-sm block text-[#EAECEF]">${esc(L(c.shortName))}</strong>
-            <span class="mono-num text-[11px] block mt-0.5 ${active ? 'text-accent-2' : 'text-muted'}">${esc(c.meta)}</span>
+          <button type="button" data-country="${c.code}" onclick="TACTIKOPS_TOPUP.setCountry('${c.code}')" class="country-choice-btn ${active ? 'is-active' : ''}">
+            ${getFlagSvg(c.code)}
+            <div class="min-w-0">
+              <strong class="text-sm block text-[#EAECEF] leading-tight truncate">${esc(L(c.shortName))}</strong>
+              <span class="mono-num text-[11px] block mt-0.5 truncate ${active ? 'text-accent-2' : 'text-muted'}" dir="ltr">${esc(c.meta)}</span>
+            </div>
           </button>
         `;
       }).join('');
@@ -458,8 +662,12 @@ window.TACTIKOPS_TOPUP = (() => {
       const deviceCards = DEVICES.map(d => {
         const active = d.id === st.device;
         return `
-          <button type="button" onclick="TACTIKOPS_TOPUP.pickDeviceAndAdvance('${d.id}', this)" class="day-pick-btn ${active ? 'is-active' : ''}">
-            <span class="block">${esc(L(d.label))}</span>
+          <button type="button" data-device="${d.id}" onclick="TACTIKOPS_TOPUP.pickDeviceAndAdvance('${d.id}', this)" class="icon-choice-btn ${active ? 'is-active' : ''}">
+            ${getTacticalSvg(d.iconKey)}
+            <div class="min-w-0">
+              <strong class="text-sm block text-[#EAECEF] leading-tight truncate">${esc(L(d.title))}</strong>
+              <span class="mono-num text-[11px] block mt-0.5 ${active ? 'text-accent-2' : 'text-muted'}">${esc(d.tag)}</span>
+            </div>
           </button>
         `;
       }).join('');
@@ -471,15 +679,15 @@ window.TACTIKOPS_TOPUP = (() => {
             <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step1Sub'))}</p>
           </div>
 
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-bold text-muted uppercase tracking-wider">${esc(t('topup.countryLabel'))}</span>
-              <span class="mono-num text-xs text-muted">${esc(t('topup.countryNote', { fx: country.fxToLocal, cur: country.currency }))}</span>
+              ${country.code !== 'US' ? `<span class="mono-num text-xs text-muted ltr-num" dir="ltr">${esc(t('topup.countryNote', { fx: fx, cur: country.currency }))}</span>` : ''}
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${countryCards}</div>
           </div>
 
-          <div class="tac-section space-y-2">
+          <div class="tac-section space-y-2.5">
             <span class="text-xs font-bold text-muted uppercase tracking-wider block">${esc(t('topup.deviceLabel'))}</span>
             <div class="grid grid-cols-2 gap-2">${deviceCards}</div>
           </div>
@@ -493,8 +701,30 @@ window.TACTIKOPS_TOPUP = (() => {
     } else if (currentStep === 2) {
       const packBtns = PACK_PRESETS.map(p => {
         const active = st.packPreset === String(p);
-        return `<button type="button" onclick="TACTIKOPS_TOPUP.pickPackAndAdvance('${p}', this)" class="tier-btn mono-num py-3 text-base ${active ? 'is-active' : ''}">$${p.toFixed(2)}</button>`;
-      }).join('') + `<button type="button" onclick="TACTIKOPS_TOPUP.setPackPreset('custom')" class="tier-btn py-3 ${st.packPreset === 'custom' ? 'is-active' : ''}">${esc(t('topup.customPackBtn'))}</button>`;
+        const primaryPrice = useLocal ? fmtLocal(p * fx, country) : fmtUsd(p);
+        const subRef = useLocal
+          ? fmtUsd(p)
+          : (country.code !== 'US' ? `≈ ${fmtLocal(p * fx, country)}` : '');
+        return `
+          <button type="button" data-pack="${p}" onclick="TACTIKOPS_TOPUP.pickPackAndAdvance('${p}', this)" class="pack-choice-btn ${active ? 'is-active' : ''}">
+            <span class="mono-num text-sm sm:text-base font-extrabold block ltr-num" dir="ltr">${esc(primaryPrice)}</span>
+            ${subRef ? `<span class="pack-ref-sub mono-num ltr-num" dir="ltr">${esc(subRef)}</span>` : ''}
+          </button>
+        `;
+      }).join('') + `
+        <button type="button" data-pack="custom" onclick="TACTIKOPS_TOPUP.setPackPreset('custom')" class="pack-choice-btn ${st.packPreset === 'custom' ? 'is-active' : ''}">
+          <span class="text-xs sm:text-sm font-extrabold block">${esc(t('topup.customPackBtn'))}</span>
+          <span class="pack-ref-sub mono-num">${esc(activeCurCode)}</span>
+        </button>
+      `;
+
+      const customVal = useLocal
+        ? roundDec(baseLocal, country.decimals)
+        : roundDec(packUsd, 2);
+      const customStep = useLocal && country.decimals === 3 ? '0.001' : '0.01';
+      const customEqText = useLocal
+        ? `≈ ${fmtUsd(packUsd)} USD`
+        : (country.code !== 'US' ? `≈ ${fmtLocal(baseLocal, country)}` : '');
 
       const freqBtns = MONTHLY_PRESETS.map(cnt => `
         <button type="button" onclick="TACTIKOPS_TOPUP.setMonthlyCount(${cnt}, false)" class="quick-chip mono-num ${monthlyCount === cnt ? 'border-accent text-[#EAECEF]' : ''}">${cnt}×</button>
@@ -502,19 +732,28 @@ window.TACTIKOPS_TOPUP = (() => {
 
       bodyHtml = `
         <div class="space-y-5">
-          <div class="space-y-0.5">
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step2Title'))}</h2>
-            <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step2Sub'))}</p>
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-0.5">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step2Title'))}</h2>
+              <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step2Sub'))}</p>
+            </div>
+            ${renderCurrencyToggleHtml(country)}
           </div>
 
           <div class="space-y-2.5">
-            <span class="text-xs font-bold text-muted uppercase tracking-wider block">${esc(t('topup.packLabel'))}</span>
-            <div class="grid grid-cols-3 gap-2">${packBtns}</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-muted uppercase tracking-wider">${esc(t('topup.packLabel', { cur: activeCurCode }))}</span>
+              ${country.code !== 'US' ? `<span class="mono-num text-[11px] text-muted ltr-num" dir="ltr">1 USD ≈ ${fx} ${country.currency}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${packBtns}</div>
             ${st.packPreset === 'custom' ? `
-              <div class="pt-2 flex items-center gap-2">
-                <label for="topup-custom-usd" class="text-xs font-bold text-[#B4BAC5] shrink-0">${esc(t('topup.customUsdLabel'))}</label>
-                <input id="topup-custom-usd" type="number" inputmode="decimal" min="0.99" max="10000" step="0.01" value="${packUsd}" onchange="TACTIKOPS_TOPUP.setCustomPack(this.value)" class="tactik-input w-36 px-3 py-2 mono-num text-base font-bold text-center" />
-                <span class="mono-num text-xs text-muted">USD</span>
+              <div class="pt-2 flex flex-wrap items-center gap-2.5 p-3 rounded bg-[#080A0D] border border-white/[0.08]">
+                <label for="topup-custom-amount" class="text-xs font-bold text-[#EAECEF] shrink-0">${esc(t('topup.customAmountLabel', { cur: getActiveCurrencySymbol(country) }))}</label>
+                <div class="flex items-center gap-2">
+                  <input id="topup-custom-amount" type="text" lang="en" inputmode="decimal" value="${customVal}" oninput="TACTIKOPS_TOPUP.onCustomAmountInput(this.value)" onchange="TACTIKOPS_TOPUP.commitCustomAmount(this.value)" class="tactik-input w-36 px-3 py-2 mono-num text-base font-extrabold text-center" dir="ltr" />
+                  <span class="mono-num text-xs font-bold text-accent-2">${esc(activeCurCode)}</span>
+                </div>
+                ${customEqText ? `<span id="topup-custom-eq" class="mono-num text-xs text-muted ltr-num" dir="ltr">${esc(customEqText)}</span>` : ''}
               </div>
             ` : ''}
           </div>
@@ -538,23 +777,29 @@ window.TACTIKOPS_TOPUP = (() => {
       const cardBtns = CARD_PRESETS.map(cp => {
         const active = cp.id === st.cardPreset;
         return `
-          <button type="button" onclick="TACTIKOPS_TOPUP.pickCardAndAdvance('${cp.id}', this)" class="topup-card-preset ${active ? 'is-active' : ''}">
-            <strong class="text-sm block text-[#EAECEF]">${esc(L(cp.short))}</strong>
-            <span class="text-xs block mt-0.5 ${active ? 'text-accent-2' : 'text-muted'}">${esc(L(cp.sub))}</span>
+          <button type="button" data-card="${cp.id}" onclick="TACTIKOPS_TOPUP.pickCardAndAdvance('${cp.id}', this)" class="icon-choice-btn ${active ? 'is-active' : ''}">
+            ${getTacticalSvg(cp.iconKey)}
+            <div class="min-w-0">
+              <strong class="text-sm block text-[#EAECEF] leading-snug">${esc(L(cp.short))}</strong>
+              <span class="text-xs block mt-0.5 ${active ? 'text-accent-2' : 'text-muted'}">${esc(getCardPresetSub(cp, country, fx))}</span>
+            </div>
           </button>
         `;
       }).join('');
 
       bodyHtml = `
         <div class="space-y-5">
-          <div class="space-y-0.5">
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step3Title'))}</h2>
-            <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step3Sub'))}</p>
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-0.5">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step3Title'))}</h2>
+              <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step3Sub'))}</p>
+            </div>
+            ${renderCurrencyToggleHtml(country)}
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${cardBtns}</div>
 
-          ${renderAdvancedDrawerHtml(country)}
+          ${renderAdvancedDrawerHtml(country, fx)}
 
           <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
             <button type="button" onclick="TACTIKOPS_TOPUP.goToStep(2)" class="btn-ghost py-2.5 px-5 text-sm font-bold">${esc(t('topup.backBtn'))}</button>
@@ -563,27 +808,37 @@ window.TACTIKOPS_TOPUP = (() => {
         </div>
       `;
     } else {
+      const packMetaHtml = useLocal
+        ? `<span class="inline-block ltr-num" dir="ltr">${esc(fmtLocal(baseLocal, country))}</span> <span class="inline-block ltr-num opacity-75" dir="ltr">(${esc(fmtUsd(packUsd))})</span> <span class="opacity-45">•</span> <span class="inline-block ltr-num" dir="ltr">${monthlyCount}×</span>`
+        : `<span class="inline-block ltr-num" dir="ltr">${esc(fmtUsd(packUsd))}</span> <span class="opacity-45">•</span> <span class="inline-block ltr-num" dir="ltr">${monthlyCount}×</span>`;
+
       bodyHtml = `
         <div class="space-y-5">
-          <!-- Chamfered #1 Winner Panel -->
+          <!-- Chamfered #1 Winner Panel with Live Currency Switch -->
           <div class="result-hero-chamfer">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="mono-num text-xs font-bold text-accent-2">${esc(t('topup.kpiBestTitle'))}</span>
-              <span class="mono-num text-xs text-muted">$${packUsd.toFixed(2)} • ${monthlyCount}×/${esc(t('topup.monthWord'))}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getFlagSvg(country.code, true)}
+                <span class="mono-num text-xs font-bold text-accent-2">${esc(t('topup.kpiBestTitle'))}</span>
+              </div>
+              ${renderCurrencyToggleHtml(country)}
             </div>
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF] mt-1">${esc(best.title)}</h2>
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mt-1.5">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(best.title)}</h2>
+              <span class="mono-num text-xs text-muted flex items-center gap-1 flex-wrap">${packMetaHtml}</span>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-white/[0.07]">
               <div>
                 <span class="text-[11px] text-muted block">${esc(t('topup.netCostLabel'))}</span>
-                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#EAECEF] inline-block mt-0.5" dir="ltr">${esc(fmtMoney(best.netCostLocal, country))}</strong>
+                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#EAECEF] inline-block mt-0.5 ltr-num" dir="ltr">${esc(fmtDisplay(best.netCostLocal, country, fx))}</strong>
               </div>
               <div>
                 <span class="text-[11px] text-muted block">${esc(t('topup.kpiMonthlyTitle', { count: monthlyCount }))}</span>
-                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5" dir="ltr">${esc(fmtSignedMoney(best.savingsMonthly, country))}</strong>
+                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr">${esc(fmtSignedDisplay(best.savingsMonthly, country, fx))}</strong>
               </div>
               <div>
                 <span class="text-[11px] text-muted block">${esc(t('topup.kpiAnnualTitle'))}</span>
-                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5" dir="ltr">${esc(fmtSignedMoney(best.savingsAnnual, country))}</strong>
+                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr">${esc(fmtSignedDisplay(best.savingsAnnual, country, fx))}</strong>
               </div>
             </div>
           </div>
@@ -593,8 +848,8 @@ window.TACTIKOPS_TOPUP = (() => {
             ${renderRoutesHtml(data)}
           </div>
 
-          <!-- Collapsible Advanced Settings (Closed by Default) -->
-          ${renderAdvancedDrawerHtml(country)}
+          <!-- Collapsible Advanced Settings (Editable Estimated FX Rate, Cashback Cap, Rates) -->
+          ${renderAdvancedDrawerHtml(country, fx)}
 
           <!-- Actions -->
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -651,9 +906,49 @@ window.TACTIKOPS_TOPUP = (() => {
 
   function setCountry(code) {
     const next = getCountry(code);
+    const fx = getEffectiveFx(next);
     st.country = next.code;
+    // Default to local currency for all non-US countries; USD for US
+    st.currencyMode = next.code === 'US' ? 'usd' : 'local';
     if (st.cardPreset === 'gamer') {
-      st.cashbackCapLocal = convertSarCapToCountry(100, next);
+      st.cashbackCapLocal = convertSarCapToCountry(100, next, fx);
+    }
+    if (st.packPreset === 'custom') {
+      st.customPackLocal = roundDec(st.customPackUsd * fx, next.decimals);
+      st.customInputSource = next.code === 'US' ? 'usd' : 'local';
+    }
+    persist();
+    render();
+  }
+
+  function setCurrencyMode(mode) {
+    const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
+    const nextMode = (country.code === 'US' || mode === 'usd') ? 'usd' : 'local';
+    if (st.currencyMode === nextMode) return;
+
+    // Preserve exact economic amount when switching display/input currency
+    const { packUsd, baseLocal } = resolvePackAmounts(country, fx);
+    st.customPackUsd = roundDec(packUsd, 4);
+    st.customPackLocal = roundDec(baseLocal, country.decimals);
+    st.customInputSource = nextMode === 'local' ? 'local' : 'usd';
+    st.currencyMode = nextMode;
+    persist();
+    render();
+  }
+
+  function setFxRate(rawVal) {
+    const country = getCountry(st.country);
+    if (country.code === 'US') return;
+    const nextFx = safeNum(rawVal, country.fxToLocal, 0.001, 100000);
+    if (!st.fxOverrides) st.fxOverrides = {};
+    st.fxOverrides[country.code] = nextFx;
+    if (st.packPreset === 'custom') {
+      if (st.customInputSource === 'local') {
+        st.customPackUsd = roundDec(st.customPackLocal / nextFx, 4);
+      } else {
+        st.customPackLocal = roundDec(st.customPackUsd * nextFx, country.decimals);
+      }
     }
     persist();
     render();
@@ -676,38 +971,101 @@ window.TACTIKOPS_TOPUP = (() => {
     confirmTimer = setTimeout(() => {
       confirmTimer = null;
       goToStep(2);
-    }, reducedMotion() ? 0 : 180);
+    }, reducedMotion() ? 0 : 140);
   }
 
   function setPackPreset(val) {
-    st.packPreset = String(val);
-    if (val !== 'custom') {
-      st.customPackUsd = safeNum(val, 19.99, 0.99, 10000);
+    const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
+    if (val === 'custom') {
+      const { packUsd, baseLocal } = resolvePackAmounts(country, fx);
+      st.packPreset = 'custom';
+      st.customPackUsd = roundDec(packUsd, 2);
+      st.customPackLocal = roundDec(baseLocal, country.decimals);
+      st.customInputSource = isLocalDisplay(country) ? 'local' : 'usd';
+    } else {
+      const num = safeNum(val, 19.99, 0.01, 100000);
+      st.packPreset = String(val);
+      st.customPackUsd = num;
+      st.customPackLocal = roundDec(num * fx, country.decimals);
+      st.customInputSource = 'usd';
     }
     persist();
     render();
     if (val === 'custom' && window.TACTIKOPS_UI) {
-      setTimeout(() => window.TACTIKOPS_UI.smartFocusInput('topup-custom-usd'), 50);
+      setTimeout(() => window.TACTIKOPS_UI.smartFocusInput('topup-custom-amount'), 50);
     }
   }
 
   function pickPackAndAdvance(val, btnEl) {
+    const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
+    const num = safeNum(val, 19.99, 0.01, 100000);
     st.packPreset = String(val);
-    st.customPackUsd = safeNum(val, 19.99, 0.99, 10000);
+    st.customPackUsd = num;
+    st.customPackLocal = roundDec(num * fx, country.decimals);
+    st.customInputSource = 'usd';
     persist();
     if (btnEl) btnEl.classList.add('is-active', 'is-confirming');
     if (confirmTimer) clearTimeout(confirmTimer);
     confirmTimer = setTimeout(() => {
       confirmTimer = null;
       goToStep(3);
-    }, reducedMotion() ? 0 : 180);
+    }, reducedMotion() ? 0 : 140);
+  }
+
+  function onCustomAmountInput(rawVal) {
+    const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
+    const cleaned = String(rawVal ?? '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0)).replace(/٫/g, '.').trim();
+    const n = Number(cleaned);
+    if (!Number.isFinite(n) || n <= 0) return;
+
+    st.packPreset = 'custom';
+    if (isLocalDisplay(country)) {
+      st.customPackLocal = Math.min(10000000, n);
+      st.customPackUsd = st.customPackLocal / fx;
+      st.customInputSource = 'local';
+    } else {
+      st.customPackUsd = Math.min(100000, n);
+      st.customPackLocal = st.customPackUsd * fx;
+      st.customInputSource = 'usd';
+    }
+    persist();
+
+    const eqEl = document.getElementById('topup-custom-eq');
+    if (eqEl) {
+      eqEl.textContent = isLocalDisplay(country)
+        ? `≈ ${fmtUsd(st.customPackUsd)} USD`
+        : (country.code !== 'US' ? `≈ ${fmtLocal(st.customPackLocal, country)}` : '');
+    }
+    const crumb2 = document.getElementById('topup-crumb-2');
+    if (crumb2) {
+      const data = computeAllRoutes();
+      lastComputed = data;
+      crumb2.innerHTML = formatCrumbPackHtml(data);
+    }
+  }
+
+  function commitCustomAmount(rawVal) {
+    const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
+    st.packPreset = 'custom';
+    if (isLocalDisplay(country)) {
+      st.customPackLocal = safeNum(rawVal, roundDec(19.99 * fx, country.decimals), 0.01, 10000000);
+      st.customPackUsd = st.customPackLocal / fx;
+      st.customInputSource = 'local';
+    } else {
+      st.customPackUsd = safeNum(rawVal, 19.99, 0.01, 100000);
+      st.customPackLocal = st.customPackUsd * fx;
+      st.customInputSource = 'usd';
+    }
+    persist();
+    render();
   }
 
   function setCustomPack(val) {
-    st.packPreset = 'custom';
-    st.customPackUsd = safeNum(val, 19.99, 0.99, 10000);
-    persist();
-    render();
+    commitCustomAmount(val);
   }
 
   function setMonthlyCount(val, partialOnly) {
@@ -718,8 +1076,9 @@ window.TACTIKOPS_TOPUP = (() => {
       if (badge) badge.textContent = `${st.monthlyCount}× / ${t('topup.monthWord')}`;
       const crumb = document.getElementById('topup-crumb-2');
       if (crumb) {
-        const packUsd = st.packPreset === 'custom' ? st.customPackUsd : Number(st.packPreset);
-        crumb.textContent = `$${packUsd.toFixed(2)} • ${st.monthlyCount}×`;
+        const data = computeAllRoutes();
+        lastComputed = data;
+        crumb.innerHTML = formatCrumbPackHtml(data);
       }
       return;
     }
@@ -731,9 +1090,10 @@ window.TACTIKOPS_TOPUP = (() => {
     if (!preset) return;
     st.cardPreset = preset.id;
     const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
     if (preset.id !== 'custom') {
       st.cashbackPct = preset.cashbackPct;
-      st.cashbackCapLocal = convertSarCapToCountry(preset.capSar, country);
+      st.cashbackCapLocal = convertSarCapToCountry(preset.capSar, country, fx);
       st.fxFeePct = preset.fxFeePct;
     }
     persist();
@@ -745,6 +1105,7 @@ window.TACTIKOPS_TOPUP = (() => {
     if (!preset) return;
     st.cardPreset = preset.id;
     const country = getCountry(st.country);
+    const fx = getEffectiveFx(country);
     if (preset.id === 'custom') {
       advancedOpen = true;
       persist();
@@ -755,7 +1116,7 @@ window.TACTIKOPS_TOPUP = (() => {
       return;
     }
     st.cashbackPct = preset.cashbackPct;
-    st.cashbackCapLocal = convertSarCapToCountry(preset.capSar, country);
+    st.cashbackCapLocal = convertSarCapToCountry(preset.capSar, country, fx);
     st.fxFeePct = preset.fxFeePct;
     persist();
     if (btnEl) btnEl.classList.add('is-active', 'is-confirming');
@@ -763,7 +1124,7 @@ window.TACTIKOPS_TOPUP = (() => {
     confirmTimer = setTimeout(() => {
       confirmTimer = null;
       goToStep(4);
-    }, reducedMotion() ? 0 : 180);
+    }, reducedMotion() ? 0 : 140);
   }
 
   function onToggleAdvanced(isOpen) {
@@ -798,19 +1159,37 @@ window.TACTIKOPS_TOPUP = (() => {
 
   function copyComparison() {
     const data = lastComputed || computeAllRoutes();
-    const { country, device, packUsd, monthlyCount, routes } = data;
+    const { country, device, fx, packUsd, baseLocal, monthlyCount, routes } = data;
+    const useLocal = isLocalDisplay(country);
+
+    const headerLine = useLocal
+      ? t('topup.copyHeader', {
+          country: L(country.shortName),
+          cur: country.currency,
+          pack: fmtLocal(baseLocal, country),
+          usd: packUsd.toFixed(2)
+        })
+      : t('topup.copyHeaderUsd', {
+          country: L(country.shortName),
+          usd: packUsd.toFixed(2)
+        });
+
     const lines = [
-      t('topup.copyHeader', { country: L(country.shortName), cur: country.currency, usd: packUsd.toFixed(2) }),
-      t('topup.copyMeta', { store: L(device.storeName), count: monthlyCount }),
-      ''
+      headerLine,
+      t('topup.copyMeta', { store: L(device.storeName), count: monthlyCount })
     ];
+    if (country.code !== 'US') {
+      lines.push(t('topup.copyFxLine', { fx, cur: country.currency }));
+    }
+    lines.push('');
+
     routes.forEach((r, i) => {
       const rankTag = i === 0 ? `#1 (${t('topup.bestBadge')})` : `#${i + 1}`;
       const savePart = r.isBaseline
         ? t('topup.baselineZero')
-        : `${fmtSignedMoney(r.savingsPerTx, country)} (${t('topup.copyAnnual')}: ${fmtSignedMoney(r.savingsAnnual, country)})`;
+        : `${fmtSignedDisplay(r.savingsPerTx, country, fx)} (${t('topup.copyAnnual')}: ${fmtSignedDisplay(r.savingsAnnual, country, fx)})`;
       lines.push(`${rankTag} ${r.title}`);
-      lines.push(`   ${t('topup.netCostLabel')}: ${fmtMoney(r.netCostLocal, country)} | ${t('topup.instantSavingsLabel')}: ${savePart}`);
+      lines.push(`   ${t('topup.netCostLabel')}: ${fmtDisplay(r.netCostLocal, country, fx)} | ${t('topup.instantSavingsLabel')}: ${savePart}`);
     });
     lines.push('');
     lines.push(t('topup.copyNote'));
@@ -848,10 +1227,14 @@ window.TACTIKOPS_TOPUP = (() => {
     rerender: render,
     goToStep,
     setCountry,
+    setCurrencyMode,
+    setFxRate,
     setDevice,
     pickDeviceAndAdvance,
     setPackPreset,
     pickPackAndAdvance,
+    onCustomAmountInput,
+    commitCustomAmount,
     setCustomPack,
     setMonthlyCount,
     setCardPreset,

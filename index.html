@@ -76,7 +76,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops8" />
+  <link rel="manifest" href="manifest.json?v=tactikops9" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops9" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops9" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops9" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -98,7 +101,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops8" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops9" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -241,10 +244,10 @@
           <!-- Tier Selector (Flattened) -->
           <div id="tier-selector-container" class="tac-section space-y-2.5"></div>
 
-          <!-- Unit Type Selector (Sharp Geometric Emblems) -->
+          <!-- Unit Type Selector (Visual-First 3:4 Full-Body 3D Showcase) -->
           <div class="tac-section space-y-2.5">
             <span data-i18n="step2.unitLabel" class="text-xs font-bold text-muted uppercase tracking-wider block">الوحدة</span>
-            <div id="unit-class-grid" class="grid grid-cols-3 gap-2.5"></div>
+            <div id="unit-class-grid" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
           </div>
 
           <!-- Event Type Selector (Flattened) -->
@@ -278,7 +281,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-2">
               <label for="inp-batchSize" data-i18n="step3.batchSizeLabel" class="text-xs font-bold text-[#B4BAC5] block">سعة الدفعة (جندي)</label>
-              <input id="inp-batchSize" type="number" inputmode="numeric" min="1" step="1" oninput="onBatchInput('batchSize', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
+              <input id="inp-batchSize" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchSize', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" onclick="setCampField('batchSize', 500)" class="quick-chip mono-num">500</button>
                 <button type="button" onclick="setCampField('batchSize', 800)" class="quick-chip mono-num">800</button>
@@ -293,11 +296,11 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label for="inp-batchHours" data-i18n="step3.hours" class="text-xs text-muted block mb-1">ساعات</label>
-                  <input id="inp-batchHours" type="number" inputmode="numeric" min="0" max="999" oninput="onBatchInput('batchHours', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
+                  <input id="inp-batchHours" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchHours', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
                 </div>
                 <div>
                   <label for="inp-batchMins" data-i18n="step3.mins" class="text-xs text-muted block mb-1">دقائق</label>
-                  <input id="inp-batchMins" type="number" inputmode="numeric" min="0" max="59" oninput="onBatchInput('batchMins', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
+                  <input id="inp-batchMins" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchMins', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
                 </div>
               </div>
               <p id="calibrated-batch-summary" class="text-xs text-muted mono-num">--</p>
@@ -605,9 +608,9 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops8"></script>
-  <script src="js/data.js?v=tactikops8"></script>
-  <script src="js/topup.js?v=tactikops8"></script>
-  <script src="js/app.js?v=tactikops8"></script>
+  <script src="js/i18n.js?v=tactikops9"></script>
+  <script src="js/data.js?v=tactikops9"></script>
+  <script src="js/topup.js?v=tactikops9"></script>
+  <script src="js/app.js?v=tactikops9"></script>
 </body>
 </html>

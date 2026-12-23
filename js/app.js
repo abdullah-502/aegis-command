@@ -607,21 +607,23 @@ function renderWizardBreadcrumb() {
   const crumbs = [
     {
       step: 1,
-      label: runtime.currentStep > 1 ? L(modeObj.short) : t('stepper.step1')
+      html: `<span>${escapeHtml(runtime.currentStep > 1 ? L(modeObj.short) : t('stepper.step1'))}</span>`
     },
     {
       step: 2,
-      label: runtime.currentStep > 2 ? `${L(unitObj.label)} • ${tierSummary}` : t('stepper.step2')
+      html: runtime.currentStep > 2
+        ? `${unitObj.svg}<span>${escapeHtml(L(unitObj.label))} • <span class="mono-num ltr-num" dir="ltr">${escapeHtml(tierSummary)}</span></span>`
+        : `<span>${escapeHtml(t('stepper.step2'))}</span>`
     },
     {
       step: 3,
-      label: (runtime.currentStep > 3 || state.batchConfigured)
+      html: `<span>${escapeHtml((runtime.currentStep > 3 || state.batchConfigured)
         ? `${fmtNum(cal.effectiveBatchSize)} / ${formatDurationCompact(cal.effectiveBatchSec)}`
-        : t('stepper.step3')
+        : t('stepper.step3'))}</span>`
     },
     {
       step: 4,
-      label: t('stepper.step4')
+      html: `<span>${escapeHtml(t('stepper.step4'))}</span>`
     }
   ];
 
@@ -630,7 +632,7 @@ function renderWizardBreadcrumb() {
     const isDone = runtime.currentStep > c.step;
     const cls = isCurrent ? 'is-current' : (isDone ? 'is-done' : '');
     const sep = idx > 0 ? '<span class="focus-crumb-sep" aria-hidden="true">/</span>' : '';
-    return `${sep}<button type="button" id="stepper-btn-${c.step}" onclick="jumpToStep(${c.step})" class="focus-crumb-btn ${cls}" ${isCurrent ? 'aria-current="step"' : ''}>${escapeHtml(c.label)}</button>`;
+    return `${sep}<button type="button" id="stepper-btn-${c.step}" onclick="jumpToStep(${c.step})" class="focus-crumb-btn ${cls}" ${isCurrent ? 'aria-current="step"' : ''}>${c.html}</button>`;
   }).join('');
 
   bar.innerHTML = `
@@ -663,10 +665,15 @@ function renderStep1Cards() {
     const selected = state.calcMode === m.id;
     return `
       <button type="button" data-goal-id="${m.id}" onclick="selectStep1Goal('${m.id}', this)" class="goal-card ${selected ? 'is-selected' : ''}">
-        <div class="space-y-1.5">
-          <span class="mono-num text-xs font-bold text-accent">${m.num}</span>
-          <h3 class="font-display text-base font-extrabold text-[#EAECEF] leading-snug">${escapeHtml(L(m.title))}</h3>
-          <p class="text-xs sm:text-sm text-muted leading-relaxed">${escapeHtml(L(m.desc))}</p>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="choice-icon-wrap">${m.svg || ''}</span>
+            <span class="mono-num text-xs font-bold ${selected ? 'text-accent' : 'text-muted'}">${m.num}</span>
+          </div>
+          <div class="space-y-0.5">
+            <h3 class="font-display text-base font-extrabold text-[#EAECEF] leading-snug">${escapeHtml(L(m.title))}</h3>
+            <p class="text-xs text-muted leading-relaxed">${escapeHtml(L(m.desc))}</p>
+          </div>
         </div>
         <div class="pt-2 border-t border-white/[0.07] flex items-center justify-between text-xs font-bold text-accent-2">
           <span>${escapeHtml(ctaText)}</span>
@@ -690,7 +697,7 @@ function selectStep1Goal(modeId, btnEl) {
   runtime.confirmTimerId = setTimeout(() => {
     runtime.confirmTimerId = null;
     goToStep(2, true, true);
-  }, runtime.reducedMotion ? 0 : 180);
+  }, runtime.reducedMotion ? 0 : 140);
 }
 
 // ---------------------------------------------------------------------
@@ -797,11 +804,18 @@ function setTroopEventPreset(presetId) {
   renderEventPointsPanel();
 }
 
+function normalizeDigits(val) {
+  return String(val ?? '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/٫/g, '.');
+}
+
 function onCustomEventInput(presetId, field, rawVal) {
   if (!state.customEventConfig[presetId]) {
     state.customEventConfig[presetId] = { troopPts: '', speedupPtsPerMin: '' };
   }
-  state.customEventConfig[presetId][field] = rawVal;
+  state.customEventConfig[presetId][field] = normalizeDigits(rawVal);
   autoSave();
 }
 
@@ -820,7 +834,7 @@ function clearTroopCount() {
 }
 
 function onTroopCountInput(val) {
-  state.targetTroopCount = Math.max(0, parseInt(val, 10) || 0);
+  state.targetTroopCount = Math.max(0, parseInt(normalizeDigits(val), 10) || 0);
   autoSave();
 }
 
@@ -838,7 +852,7 @@ function setSpeedupPreset(days) {
 }
 
 function onSpeedupInput(field, val) {
-  const n = Math.max(0, parseInt(val, 10) || 0);
+  const n = Math.max(0, parseInt(normalizeDigits(val), 10) || 0);
   state[field] = field === 'speedMins' ? Math.min(59, n) : field === 'speedHours' ? Math.min(23, n) : Math.min(999, n);
   autoSave();
 }
@@ -858,7 +872,7 @@ function clearTargetPoints() {
 }
 
 function onTargetPointsInput(val) {
-  state.targetPoints = Math.max(0, parseInt(val, 10) || 0);
+  state.targetPoints = Math.max(0, parseInt(normalizeDigits(val), 10) || 0);
   autoSave();
 }
 
@@ -874,10 +888,18 @@ function renderUnitClasses() {
   if (!box) return;
   box.innerHTML = TROOP_CLASSES.map(c => {
     const label = L(c.label);
+    const alt = L(c.alt) || label;
+    const selected = state.troopClass === c.id;
     return `
-      <button type="button" onclick="setTroopClass('${c.id}')" class="unit-card ${state.troopClass === c.id ? 'is-selected' : ''}">
-        ${c.svg}
-        <strong class="text-sm font-bold leading-none">${escapeHtml(label)}</strong>
+      <button type="button" data-unit="${c.id}" onclick="setTroopClass('${c.id}')" class="unit-showcase-card ${selected ? 'is-selected' : ''}" aria-pressed="${selected}">
+        <div class="unit-stage">
+          <img src="${c.img}" alt="${escapeHtml(alt)}" width="480" height="640" loading="eager" decoding="async" class="unit-showcase-img" />
+        </div>
+        <div class="unit-card-footer">
+          ${c.svg}
+          <strong class="unit-card-name">${escapeHtml(label)}</strong>
+        </div>
+        <span class="unit-lock-bar" aria-hidden="true"></span>
       </button>
     `;
   }).join('');
@@ -982,11 +1004,11 @@ function renderEventPointsPanel() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label for="inp-custom-troopPts" class="text-xs font-bold text-[#B4BAC5] block mb-1">${escapeHtml(troopLabel)}</label>
-            <input id="inp-custom-troopPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customTroopPh'))}" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
+            <input id="inp-custom-troopPts" type="text" lang="en" dir="ltr" inputmode="decimal" placeholder="${escapeHtml(t('step2.customTroopPh'))}" value="${escapeHtml(cfg.troopPts)}" oninput="onCustomEventInput('${ev.preset.id}', 'troopPts', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
           </div>
           <div>
             <label for="inp-custom-speedupPts" class="text-xs font-bold text-[#B4BAC5] block mb-1">${escapeHtml(t('step2.customSpeedLabel'))}</label>
-            <input id="inp-custom-speedupPts" type="number" inputmode="decimal" min="0" placeholder="${escapeHtml(t('step2.customSpeedPh'))}" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
+            <input id="inp-custom-speedupPts" type="text" lang="en" dir="ltr" inputmode="decimal" placeholder="${escapeHtml(t('step2.customSpeedPh'))}" value="${escapeHtml(cfg.speedupPtsPerMin)}" oninput="onCustomEventInput('${ev.preset.id}', 'speedupPtsPerMin', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
           </div>
         </div>
       </div>
@@ -1003,7 +1025,7 @@ function renderCalcModeInputs() {
     box.innerHTML = `
       <div class="space-y-2.5">
         <label for="inp-targetTroopCount" class="text-sm font-bold text-[#EAECEF] block">${escapeHtml(q)}</label>
-        <input id="inp-targetTroopCount" type="number" inputmode="numeric" min="0" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="tactik-input w-full px-4 py-3 mono-num text-2xl font-extrabold text-center" />
+        <input id="inp-targetTroopCount" type="text" lang="en" dir="ltr" inputmode="numeric" value="${state.targetTroopCount}" oninput="onTroopCountInput(this.value)" class="tactik-input w-full px-4 py-3 mono-num text-2xl font-extrabold text-center" />
         <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="addTroopCount(1000)" class="quick-chip mono-num">+1K</button>
           <button type="button" onclick="addTroopCount(5000)" class="quick-chip mono-num">+5K</button>
@@ -1020,15 +1042,15 @@ function renderCalcModeInputs() {
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label for="inp-speedDays" class="text-xs text-muted block mb-1">${escapeHtml(t('step2.days'))}</label>
-            <input id="inp-speedDays" type="number" inputmode="numeric" min="0" max="999" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
+            <input id="inp-speedDays" type="text" lang="en" dir="ltr" inputmode="numeric" value="${state.speedDays}" oninput="onSpeedupInput('speedDays', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
           </div>
           <div>
             <label for="inp-speedHours" class="text-xs text-muted block mb-1">${escapeHtml(t('step2.hours'))}</label>
-            <input id="inp-speedHours" type="number" inputmode="numeric" min="0" max="23" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
+            <input id="inp-speedHours" type="text" lang="en" dir="ltr" inputmode="numeric" value="${state.speedHours}" oninput="onSpeedupInput('speedHours', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
           </div>
           <div>
             <label for="inp-speedMins" class="text-xs text-muted block mb-1">${escapeHtml(t('step2.mins'))}</label>
-            <input id="inp-speedMins" type="number" inputmode="numeric" min="0" max="59" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
+            <input id="inp-speedMins" type="text" lang="en" dir="ltr" inputmode="numeric" value="${state.speedMins}" oninput="onSpeedupInput('speedMins', this.value)" class="tactik-input w-full px-2 py-2.5 mono-num text-xl font-extrabold text-center" />
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
@@ -1044,7 +1066,7 @@ function renderCalcModeInputs() {
     box.innerHTML = `
       <div class="space-y-2.5">
         <label for="inp-targetPoints" class="text-sm font-bold text-[#EAECEF] block">${escapeHtml(t('step2.askPoints'))}</label>
-        <input id="inp-targetPoints" type="number" inputmode="numeric" min="0" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="tactik-input w-full px-4 py-3 mono-num text-2xl font-extrabold text-center" />
+        <input id="inp-targetPoints" type="text" lang="en" dir="ltr" inputmode="numeric" value="${state.targetPoints}" oninput="onTargetPointsInput(this.value)" class="tactik-input w-full px-4 py-3 mono-num text-2xl font-extrabold text-center" />
         <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="addTargetPoints(50000)" class="quick-chip mono-num">+50K</button>
           <button type="button" onclick="addTargetPoints(100000)" class="quick-chip mono-num">+100K</button>
@@ -1077,7 +1099,7 @@ function renderStep3All() {
 }
 
 function onBatchInput(field, rawVal) {
-  const n = parseInt(rawVal, 10);
+  const n = parseInt(normalizeDigits(rawVal), 10);
   if (field === 'batchSize') {
     state.batchSize = Number.isFinite(n) && n > 0 ? n : 1;
   } else if (field === 'batchHours') {
