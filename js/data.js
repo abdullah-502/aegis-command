@@ -259,6 +259,19 @@ window.TACTIKOPS_DATA = (() => {
     </svg>`,
 
     // Payment Card Preset Geometric Icons
+    card_mada: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M2.5 9.5H21.5" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M6 14.5H10.5M14.5 14.5L16.2 16.2L19 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/>
+    </svg>`,
+
+    radar_icon: `<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.7"/>
+      <path d="M10 10L15.3 4.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/>
+      <rect x="9.1" y="9.1" width="1.8" height="1.8" fill="currentColor"/>
+    </svg>`,
+
     card_gamer: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="choice-icon-svg" aria-hidden="true">
       <rect x="2.5" y="5" width="19" height="14" stroke="currentColor" stroke-width="1.8"/>
       <path d="M2.5 9.5H21.5" stroke="currentColor" stroke-width="1.6"/>
@@ -363,21 +376,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops11',
+      img: 'assets/unit-infantry.webp?v=tactikops12',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops11',
+      img: 'assets/unit-marksman.webp?v=tactikops12',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops11',
+      img: 'assets/unit-lancer.webp?v=tactikops12',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
