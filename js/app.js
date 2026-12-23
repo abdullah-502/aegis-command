@@ -277,6 +277,36 @@ function rerenderAllDynamicViews() {
   if (plansModal && !plansModal.classList.contains('hidden')) {
     renderPlansModal();
   }
+
+  if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.rerender === 'function') {
+    window.TACTIKOPS_TOPUP.rerender();
+  }
+}
+
+function switchActiveTool(tool) {
+  const isTopup = tool === 'topup';
+  const wizardEl = document.getElementById('wizard-shell');
+  const topupEl = document.getElementById('topup-shell');
+  const tabTroops = document.getElementById('tool-tab-troops');
+  const tabTopup = document.getElementById('tool-tab-topup');
+
+  if (wizardEl) wizardEl.classList.toggle('hidden', isTopup);
+  if (topupEl) topupEl.classList.toggle('hidden', !isTopup);
+
+  if (tabTroops) {
+    tabTroops.classList.toggle('is-active', !isTopup);
+    tabTroops.setAttribute('aria-pressed', String(!isTopup));
+  }
+  if (tabTopup) {
+    tabTopup.classList.toggle('is-active', isTopup);
+    tabTopup.setAttribute('aria-pressed', String(isTopup));
+  }
+
+  if (isTopup && window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
+    window.TACTIKOPS_TOPUP.render();
+  }
+
+  window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
 }
 
 // ---------------------------------------------------------------------
@@ -2332,5 +2362,12 @@ window.addEventListener('DOMContentLoaded', () => {
     openServerOnboarding(false);
   } else {
     renderServerTacticalStrip();
+  }
+
+  if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
+    window.TACTIKOPS_TOPUP.render();
+  }
+  if (window.location.hash === '#topup') {
+    switchActiveTool('topup');
   }
 });

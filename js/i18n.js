@@ -17,6 +17,11 @@ window.TACTIKOPS_I18N = (() => {
         gameBadge: 'منارة النجاة',
         plansBtn: 'خططي'
       },
+      nav: {
+        aria: 'أدوات TactikOps',
+        troopCalc: 'حاسبة الجنود',
+        topupCalc: 'مقارِن الشحن'
+      },
       hero: {
         title: 'حاسبة الجنود الذكية لمنارة النجاة',
         subtitle: 'احسب نقاط الفعالية والتسريعات والدفعات بدقة 100% في 3 خطوات سريعة.'
@@ -158,7 +163,8 @@ window.TACTIKOPS_I18N = (() => {
         planLabelPh: 'تسمية سريعة اختيارية للخطة (مثلاً: يوم التدريب)...',
         copySummaryBtn: 'نسخ ملخص الحسبة للتحالف',
         savePlanBtn: 'حفظ الخطة',
-        newCalcBtn: 'حسبة جديدة'
+        newCalcBtn: 'حسبة جديدة',
+        topupNudge: 'تحتاج شحناً لإغلاق الصندوق؟ قارن أرخص وأأمن طريق لبلدك قبل تدفع ←'
       },
       plans: {
         modalTitle: 'خطط يوم التدريب المحفوظة',
@@ -220,7 +226,9 @@ window.TACTIKOPS_I18N = (() => {
       },
       footer: {
         about: 'عن المنصة وسجل الإصدار (v1.0)',
-        privacy: 'الخصوصية والشروط',
+        terms: 'شروط الاستخدام',
+        privacy: 'سياسة الخصوصية',
+        refund: 'سياسة الاسترجاع',
         contact: 'اقتراح ميزة / تواصل معنا'
       },
       modals: {
@@ -315,6 +323,68 @@ window.TACTIKOPS_I18N = (() => {
         cDay: 'ي',
         cHour: 'س',
         cMin: 'د'
+      },
+      topup: {
+        title: 'محرك مقارنة طرق الشحن الذكي',
+        subtitle: 'قارن القنوات الرسمية والنظيفة 100% لبلدك وبطاقتك قبل أن تدفع — بدون تسجيل دخول وبدون طلب GPS.',
+        cleanOnlyPill: 'طرق رسمية وآمنة 100% فقط',
+        countryLabel: 'بلد متجر الحساب والعملة',
+        countryNote: 'سعر صرف مرجعي تقديري: 1 USD ≈ {fx} {cur} (يُعتمد السعر النهائي عند الدفع)',
+        deviceLabel: 'جهاز اللعب والمتجر',
+        packLabel: 'فئة الباقة (USD)',
+        customPackBtn: 'مخصص',
+        customUsdLabel: 'مبلغ مخصص:',
+        monthlyLabel: 'عدد الشحنات المتوقعة شهرياً',
+        monthWord: 'شهر',
+        cardLabel: 'إعداد بطاقة الدفع والكاش باك (تقديري قابل للتعديل)',
+        cbPctLabel: 'نسبة الكاش باك (%)',
+        cbCapLabel: 'سقف الكاش باك الشهري ({cur}، 0 = بلا سقف)',
+        fxPctLabel: 'رسوم الصرف الدولي (%)',
+        webBonusLabel: 'بونص مركز الشحن الرسمي على الويب (%)',
+        voucherDiscLabel: 'خصم القسائم الرقمية المعتمدة (%)',
+        estimatedTag: 'تقديري',
+        kpiBestTitle: 'الأوفر والأفضل قيمة (#1)',
+        kpiMonthlyTitle: 'التوفير الشهري المتوقع ({count} شحنات)',
+        kpiAnnualTitle: 'التوفير السنوي المتوقع (12 شهراً)',
+        vsBaselineNote: 'مقارنة بالمتجر الرسمي ببطاقة عادية',
+        packInfoNote: 'لباقة ${usd} • بعد احتساب السقف الشهري للكاش باك',
+        bestBadge: 'الأوفر لك',
+        capReachedBadge: 'بلغت سقف الكاش باك الشهري',
+        safetyOfficial: 'رسمي 100% — صفر دخول للحساب',
+        safetyVoucher: 'كود رقمي آمن — صفر دخول للحساب',
+        safetyBaseline: 'المرجع الأساسي للمقارنة',
+        routeWebTitle: 'مركز الشحن الرسمي على الويب (Official Web Top-Up)',
+        routeWebSub: 'شحن مباشر بالمعرّف فقط مع بونص إضافي تقديري +{bonus}% + كاش باك بطاقتك.',
+        routeVoucherTitle: 'قسائم وبطاقات شحن رقمية معتمدة (Digital Gift Vouchers)',
+        routeVoucherSub: 'كود رقمي آمن بدون دخول للحساب مع خصم تقديري {disc}% + كاش باك بطاقتك.',
+        routeInAppTitle: 'المتجر الرسمي داخل اللعبة ({store}) ببطاقتك المختارة',
+        routeInAppSub: 'شراء مباشر داخل اللعبة في متجر {country} مع احتساب رسوم وكاش باك بطاقتك.',
+        routeBaselineTitle: 'المرجع الأساسي: المتجر الرسمي ({store}) ببطاقة عادية',
+        routeBaselineSub: 'بطاقة عادية (0% كاش باك + 2.5% رسوم دولية) لإظهار التوفير الحقيقي بوضوح.',
+        netCostLabel: 'التكلفة الفعلية الصافية',
+        effectiveAfterBonus: 'التكلفة المعادلة بعد بونص +{pct}%: {val}',
+        valuePerUnitLabel: 'صافي القيمة لكل 1 {cur}',
+        instantSavingsLabel: 'التوفير الفوري',
+        annualSavingsLabel: 'التوفير السنوي ({count}/شهر)',
+        perTopup: 'لكل عملية شحن',
+        monthlyTag: 'شهرياً: {val}',
+        baselineZero: 'المرجع (0)',
+        bkBase: 'سعر المتجر (شامل الضريبة)',
+        bkFx: 'رسوم دولية',
+        bkCb: 'كاش باك فعلي',
+        copyBtn: 'نسخ مقارنة الشحن',
+        resetBtn: 'إعادة الافتراضي',
+        resetToast: 'تمت إعادة إعدادات مقارِن الشحن للقيم الافتراضية.',
+        copiedToast: 'تم نسخ مقارنة الشحن جاهزة للمشاركة!',
+        copyHeader: 'مقارنة طرق الشحن الذكي ({country} • {cur}) — باقة ${usd}',
+        copyMeta: 'المتجر: {store} | التكرار الشهري: {count} شحنات',
+        copyAnnual: 'سنوياً',
+        copyNote: 'ملاحظة: الأرقام تقديرية للقنوات الرسمية الآمنة فقط — يُعتمد السعر الظاهر عند الدفع.',
+        disclaimerTitle: 'إفصاح قانوني وأمني مهم (الشحن النظيف فقط)',
+        disclaimerRule1: '<strong>تحذير أمني صارم:</strong> نمنع ونحذر تماماً من متاجر الدخول للحساب (Login Top-Up) أو مشاركة كلمات المرور أو استخدام VPN لتغيير دولة المتجر لما تسببه من مخاطر حظر أو سرقة الحسابات.',
+        disclaimerRule2: '<strong>طبيعة تقديرية للأسعار:</strong> جميع أسعار الصرف والضرائب ونسب البونص والكاش باك المعروضة إرشادية وتقديرية، ويُعتمد دائماً السعر النهائي الظاهر في صفحة الدفع الرسمية.',
+        disclaimerRule3: '<strong>إفصاح الإحالة (Affiliate):</strong> أي روابط متاجر رسمية معتمدة تُضاف مستقبلاً قد تمنح منصة TactikOps عمولة إحالة بسيطة دون أي تكلفة إضافية على اللاعب، ودون أي تأثير على ترتيب الأوفر والأرخص.',
+        localOnlyNote: 'تُحفظ إعدادات مقارِن الشحن تلقائياً في جهازك فقط (localStorage) — صفر طلب GPS.'
       }
     },
 
@@ -326,6 +396,11 @@ window.TACTIKOPS_I18N = (() => {
       header: {
         gameBadge: 'Last Beacon Survival',
         plansBtn: 'My Plans'
+      },
+      nav: {
+        aria: 'TactikOps Tools',
+        troopCalc: 'Troop Calculator',
+        topupCalc: 'Top-Up Optimizer'
       },
       hero: {
         title: 'Smart Troop Calculator for Last Beacon Survival',
@@ -468,7 +543,8 @@ window.TACTIKOPS_I18N = (() => {
         planLabelPh: 'Optional quick plan name (e.g. Training Day)...',
         copySummaryBtn: 'Copy Summary for Alliance',
         savePlanBtn: 'Save Plan',
-        newCalcBtn: 'New Calculation'
+        newCalcBtn: 'New Calculation',
+        topupNudge: 'Need a top-up to close the chest? Compare the cheapest & safest route for your country before paying →'
       },
       plans: {
         modalTitle: 'Saved Training Day Plans',
@@ -530,7 +606,9 @@ window.TACTIKOPS_I18N = (() => {
       },
       footer: {
         about: 'About & Changelog (v1.0)',
-        privacy: 'Privacy & Terms',
+        terms: 'Terms of Service',
+        privacy: 'Privacy Policy',
+        refund: 'Refund Policy',
         contact: 'Suggest a Feature / Contact'
       },
       modals: {
@@ -625,6 +703,68 @@ window.TACTIKOPS_I18N = (() => {
         cDay: 'd',
         cHour: 'h',
         cMin: 'm'
+      },
+      topup: {
+        title: 'Smart Top-Up Optimizer',
+        subtitle: 'Compare 100% official & clean top-up routes for your country and card before paying — zero login, zero GPS.',
+        cleanOnlyPill: '100% Official & Clean Routes Only',
+        countryLabel: 'Store Country & Currency',
+        countryNote: 'Indicative reference FX: 1 USD ≈ {fx} {cur} (final checkout rate governs)',
+        deviceLabel: 'Device & Store',
+        packLabel: 'Pack Tier (USD)',
+        customPackBtn: 'Custom',
+        customUsdLabel: 'Custom amount:',
+        monthlyLabel: 'Expected Monthly Top-Ups',
+        monthWord: 'mo',
+        cardLabel: 'Payment Card & Cashback Template (Estimated, Editable)',
+        cbPctLabel: 'Cashback Rate (%)',
+        cbCapLabel: 'Monthly Cashback Cap ({cur}, 0 = none)',
+        fxPctLabel: 'International FX Fee (%)',
+        webBonusLabel: 'Official Web Top-Up Center Bonus (%)',
+        voucherDiscLabel: 'Verified Digital Voucher Discount (%)',
+        estimatedTag: 'Estimated',
+        kpiBestTitle: 'Best Value Route (#1)',
+        kpiMonthlyTitle: 'Est. Monthly Savings ({count} top-ups)',
+        kpiAnnualTitle: 'Est. Annual Savings (12 months)',
+        vsBaselineNote: 'vs. Official In-App Store with standard card',
+        packInfoNote: 'For ${usd} pack • monthly cashback cap applied',
+        bestBadge: 'Best Value',
+        capReachedBadge: 'Monthly cashback cap reached',
+        safetyOfficial: '100% Official — Zero Account Login',
+        safetyVoucher: 'Safe Digital Code — Zero Account Login',
+        safetyBaseline: 'Baseline Comparison Reference',
+        routeWebTitle: 'Official Web Top-Up Center',
+        routeWebSub: 'Direct UID top-up with estimated +{bonus}% web bonus + your card cashback.',
+        routeVoucherTitle: 'Verified Digital Gift Vouchers',
+        routeVoucherSub: 'Safe digital code (zero login) with estimated {disc}% discount + your card cashback.',
+        routeInAppTitle: 'Official In-App Store ({store}) with Your Card',
+        routeInAppSub: 'Direct in-app purchase in {country} store factoring your card FX fee & cashback.',
+        routeBaselineTitle: 'Baseline: Official In-App Store ({store}) + Standard Card',
+        routeBaselineSub: 'Standard card (0% cashback + 2.5% FX fee) to show real net savings clearly.',
+        netCostLabel: 'Net Out-of-Pocket Cost',
+        effectiveAfterBonus: 'Effective cost after +{pct}% bonus: {val}',
+        valuePerUnitLabel: 'Net Value per 1 {cur}',
+        instantSavingsLabel: 'Instant Savings',
+        annualSavingsLabel: 'Est. Annual Savings ({count}/mo)',
+        perTopup: 'per top-up',
+        monthlyTag: 'Monthly: {val}',
+        baselineZero: 'Baseline (0)',
+        bkBase: 'Store Gross (incl. tax)',
+        bkFx: 'FX Fee',
+        bkCb: 'Net Cashback',
+        copyBtn: 'Copy Top-Up Comparison',
+        resetBtn: 'Reset Defaults',
+        resetToast: 'Top-Up Optimizer reset to default settings.',
+        copiedToast: 'Top-Up comparison copied — ready to share!',
+        copyHeader: 'Smart Top-Up Comparison ({country} • {cur}) — ${usd} Pack',
+        copyMeta: 'Store: {store} | Monthly Frequency: {count} top-ups',
+        copyAnnual: 'Annual',
+        copyNote: 'Note: Figures are indicative estimates for official safe routes only — final checkout price applies.',
+        disclaimerTitle: 'Mandatory Security & Financial Disclosure (Clean Top-Up Only)',
+        disclaimerRule1: '<strong>Strict Security Warning:</strong> We strictly prohibit and warn against Login Top-Up services, password sharing, or VPN region switching due to severe account ban and theft risks.',
+        disclaimerRule2: '<strong>Indicative Estimates:</strong> All FX rates, VAT/taxes, bonus percentages, and cashback rates are indicative estimates; the final price shown at official checkout always governs.',
+        disclaimerRule3: '<strong>Affiliate Disclosure:</strong> Any future links to verified official stores may earn TactikOps a referral commission at zero extra cost to you and without affecting the cheapest-first ranking.',
+        localOnlyNote: 'Top-Up Optimizer settings are saved locally on your device only (localStorage) — zero GPS.'
       }
     }
   };
