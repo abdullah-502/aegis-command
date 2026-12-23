@@ -11,9 +11,9 @@ window.TACTIKOPS_TOPUP = (() => {
   const COUNTRIES = [
     {
       code: 'SA', currency: 'SAR', symbol: { ar: 'ر.س', en: 'SAR' },
-      fxToLocal: 3.75, decimals: 2, vatRate: 0.15,
+      fxToLocal: 3.75, decimals: 2, vatRate: 0.15, taxInclusiveStore: true,
       shortName: { ar: 'السعودية', en: 'Saudi Arabia' },
-      meta: 'SAR • 15% VAT'
+      meta: 'SAR • VAT incl.'
     },
     {
       code: 'AE', currency: 'AED', symbol: { ar: 'د.إ', en: 'AED' },
@@ -57,13 +57,28 @@ window.TACTIKOPS_TOPUP = (() => {
   const PACK_PRESETS = [4.99, 9.99, 19.99, 49.99, 99.99];
   const MONTHLY_PRESETS = [1, 2, 4, 8, 12];
 
+  // Actual Saudi App Store / Google Play tax-inclusive price tiers (VAT already included)
+  const SA_STORE_TIERS = {
+    '4.99': 19.99,
+    '9.99': 39.99,
+    '19.99': 79.99,
+    '49.99': 199.99,
+    '99.99': 399.99
+  };
+  const SA_CUSTOM_TAX_INCL_MULT = 1.07;
+
+  const GAMER_MIN_TX_SAR = 50;
+  const GAMER_FALLBACK_INTL_CB_PCT = 1.0;
+  const GAMER_FALLBACK_LOCAL_CB_PCT = 0.6;
+
   const CARD_PRESETS = [
     {
       id: 'gamer',
       iconKey: 'card_gamer',
       cashbackPct: 10,
       capSar: 100,
-      fxFeePct: 2.0,
+      fxFeePct: 2.3,
+      minTxSar: GAMER_MIN_TX_SAR,
       short: { ar: 'بطاقة ألعاب', en: 'Gamer Card' }
     },
     {
@@ -174,13 +189,13 @@ window.TACTIKOPS_TOPUP = (() => {
       currencyMode: 'local', // 'local' | 'usd'
       packPreset: '19.99',
       customPackUsd: 19.99,
-      customPackLocal: 74.96,
+      customPackLocal: 79.99,
       customInputSource: 'usd', // 'local' | 'usd'
       monthlyCount: 4,
       cardPreset: 'gamer',
       cashbackPct: 10,
       cashbackCapLocal: 100,
-      fxFeePct: 2.0,
+      fxFeePct: 2.3,
       webBonusPct: 5.0,
       voucherDiscountPct: 2.5,
       fxOverrides: {}
@@ -228,6 +243,10 @@ window.TACTIKOPS_TOPUP = (() => {
       merged.cashbackPct = safeNum(merged.cashbackPct, def.cashbackPct, 0, 50);
       merged.cashbackCapLocal = safeNum(merged.cashbackCapLocal, def.cashbackCapLocal, 0, 1000000);
       merged.fxFeePct = safeNum(merged.fxFeePct, def.fxFeePct, 0, 25);
+      // Migrate legacy 2.0% Gamer Card default to accurate 2.3% (2% FX + 15% VAT on fee)
+      if (merged.cardPreset === 'gamer' && Math.abs(merged.fxFeePct - 2.0) < 0.001) {
+        merged.fxFeePct = 2.3;
+      }
       merged.webBonusPct = safeNum(merged.webBonusPct, def.webBonusPct, 0, 50);
       merged.voucherDiscountPct = safeNum(merged.voucherDiscountPct, def.voucherDiscountPct, 0, 50);
       return merged;
@@ -306,7 +325,12 @@ window.TACTIKOPS_TOPUP = (() => {
     if (cp.id === 'gamer') {
       const cap = convertSarCapToCountry(cp.capSar, country, fx);
       const capStr = country.code === 'US' ? `$${cap}` : `${cap} ${L(country.symbol)}`;
-      return isAr ? `10% كاش باك • سقف ${capStr} • 2% دولي` : `10% cashback • ${capStr} cap • 2% FX`;
+      const minTag = country.code === 'SA'
+        ? (isAr ? ' (≥50 ر.س)' : ' (≥50 SAR)')
+        : '';
+      return isAr
+        ? `10% كاش باك${minTag} • سقف ${capStr} • 2.3% دولي`
+        : `10% cashback${minTag} • ${capStr} cap • 2.3% FX`;
     }
     if (cp.id === 'travel') {
       return isAr ? '0% رسوم صرف دولية' : '0% international FX fee';
@@ -325,24 +349,63 @@ window.TACTIKOPS_TOPUP = (() => {
     return svgs.route_baseline || '';
   }
 
-  function computeCashback(grossLocal, monthlyCount, cashbackPct, cashbackCapLocal) {
-    if (cashbackPct <= 0 || grossLocal <= 0 || monthlyCount <= 0) {
-      return { perTx: 0, monthlyTotal: 0, capReached: false };
+  function getSaStoreTierPrice(packKey, fx) {
+    const baseTier = SA_STORE_TIERS[String(packKey)];
+    if (!baseTier) return null;
+    const rate = fx && fx > 0 ? fx : 3.75;
+    return roundDec(baseTier * (rate / 3.75), 2);
+  }
+
+  function resolveTaxInclusiveBase(country, fx, packUsd, baseLocal) {
+    if (country.code === 'SA') {
+      if (st.packPreset !== 'custom') {
+        const tierPrice = getSaStoreTierPrice(st.packPreset, fx);
+        if (tierPrice !== null) return tierPrice;
+      }
+      // Custom amount in SA: approximate tax-inclusive store multiplier (~1.07x USD converted)
+      return roundDec(packUsd * fx * SA_CUSTOM_TAX_INCL_MULT, country.decimals);
     }
-    const uncappedMonthly = grossLocal * monthlyCount * (cashbackPct / 100);
+    return baseLocal * (1 + country.vatRate);
+  }
+
+  function computeCashback(grossLocal, monthlyCount, cashbackPct, cashbackCapLocal, opts = {}) {
+    if (grossLocal <= 0 || monthlyCount <= 0) {
+      return { perTx: 0, monthlyTotal: 0, capReached: false, belowMinTx: false, appliedCbPct: 0 };
+    }
+
+    let effectiveCbPct = cashbackPct;
+    let belowMinTx = false;
+
+    // Gamer Card (AlRajhi) 50 SAR minimum per transaction for 10% cashback
+    if (opts.enforceGamerMin && opts.minTxLocal > 0 && grossLocal < opts.minTxLocal - 0.0001) {
+      belowMinTx = true;
+      effectiveCbPct = opts.isInternational ? GAMER_FALLBACK_INTL_CB_PCT : GAMER_FALLBACK_LOCAL_CB_PCT;
+    }
+
+    if (effectiveCbPct <= 0) {
+      return { perTx: 0, monthlyTotal: 0, capReached: false, belowMinTx, appliedCbPct: 0 };
+    }
+
+    const uncappedMonthly = grossLocal * monthlyCount * (effectiveCbPct / 100);
     let actualMonthly = uncappedMonthly;
     let capReached = false;
     if (cashbackCapLocal > 0 && uncappedMonthly > cashbackCapLocal + 0.0001) {
       actualMonthly = cashbackCapLocal;
       capReached = true;
     }
-    return { perTx: actualMonthly / monthlyCount, monthlyTotal: actualMonthly, capReached };
+    return {
+      perTx: actualMonthly / monthlyCount,
+      monthlyTotal: actualMonthly,
+      capReached,
+      belowMinTx,
+      appliedCbPct: effectiveCbPct
+    };
   }
 
   function resolvePackAmounts(country, fx) {
     if (st.packPreset === 'custom') {
       if (st.customInputSource === 'local' && country.code !== 'US') {
-        const baseLocal = safeNum(st.customPackLocal, 74.96, 0.01, 10000000);
+        const baseLocal = safeNum(st.customPackLocal, 79.99, 0.01, 10000000);
         const packUsd = baseLocal / fx;
         return { packUsd, baseLocal };
       }
@@ -359,20 +422,28 @@ window.TACTIKOPS_TOPUP = (() => {
     const fx = getEffectiveFx(country);
     const { packUsd, baseLocal } = resolvePackAmounts(country, fx);
     const monthlyCount = Math.round(safeNum(st.monthlyCount, 4, 1, 20));
-    const baseGrossLocal = baseLocal * (1 + country.vatRate);
+    const baseGrossLocal = resolveTaxInclusiveBase(country, fx, packUsd, baseLocal);
 
     const webBonusMult = 1 + (safeNum(st.webBonusPct, 5, 0, 50) / 100);
     const voucherDiscMult = Math.max(0.1, 1 - (safeNum(st.voucherDiscountPct, 2.5, 0, 50) / 100));
     const cardFxRate = safeNum(st.fxFeePct, 0, 0, 25) / 100;
     const cardCbPct = safeNum(st.cashbackPct, 0, 0, 50);
     const cardCbCap = safeNum(st.cashbackCapLocal, 0, 0, 1000000);
+    const enforceGamerMin = st.cardPreset === 'gamer';
+    const minTxLocal = country.code === 'SA'
+      ? GAMER_MIN_TX_SAR
+      : roundDec((GAMER_MIN_TX_SAR / 3.75) * fx, country.decimals);
 
     const baselineEffectiveLocal = baseGrossLocal * 1.025;
 
     function buildRoute(opts) {
       const grossLocal = opts.grossLocal;
       const fxLocal = grossLocal * opts.fxRate;
-      const cb = computeCashback(grossLocal, monthlyCount, opts.cbPct, opts.cbCap);
+      const cb = computeCashback(grossLocal, monthlyCount, opts.cbPct, opts.cbCap, {
+        enforceGamerMin: Boolean(opts.enforceGamerMin),
+        minTxLocal,
+        isInternational: opts.fxRate > 0.0001
+      });
       const netCostLocal = Math.max(0.01, grossLocal + fxLocal - cb.perTx);
       const valueMult = opts.valueMult || 1;
       const effectiveCostLocal = netCostLocal / valueMult;
@@ -392,6 +463,8 @@ window.TACTIKOPS_TOPUP = (() => {
         cashbackPerTx: cb.perTx,
         cashbackMonthly: cb.monthlyTotal,
         capReached: cb.capReached,
+        belowMinTx: cb.belowMinTx,
+        appliedCbPct: cb.appliedCbPct,
         netCostLocal, effectiveCostLocal,
         valueMult,
         savingsPerTx, savingsMonthly, savingsAnnual, savingsPct,
@@ -409,6 +482,7 @@ window.TACTIKOPS_TOPUP = (() => {
         safetyBadge: t('topup.safetyOfficial'),
         grossLocal: baseGrossLocal,
         fxRate: cardFxRate, cbPct: cardCbPct, cbCap: cardCbCap,
+        enforceGamerMin,
         valueMult: webBonusMult, bonusPct: st.webBonusPct
       }),
       buildRoute({
@@ -418,6 +492,7 @@ window.TACTIKOPS_TOPUP = (() => {
         safetyBadge: t('topup.safetyVoucher'),
         grossLocal: baseGrossLocal * voucherDiscMult,
         fxRate: cardFxRate, cbPct: cardCbPct, cbCap: cardCbCap,
+        enforceGamerMin,
         valueMult: 1
       }),
       buildRoute({
@@ -427,6 +502,7 @@ window.TACTIKOPS_TOPUP = (() => {
         safetyBadge: t('topup.safetyOfficial'),
         grossLocal: baseGrossLocal,
         fxRate: cardFxRate, cbPct: cardCbPct, cbCap: cardCbCap,
+        enforceGamerMin,
         valueMult: 1
       }),
       buildRoute({
@@ -437,6 +513,7 @@ window.TACTIKOPS_TOPUP = (() => {
         isBaseline: true,
         grossLocal: baseGrossLocal,
         fxRate: 0.025, cbPct: 0, cbCap: 0,
+        enforceGamerMin: false,
         valueMult: 1
       })
     ];
@@ -449,7 +526,7 @@ window.TACTIKOPS_TOPUP = (() => {
     });
 
     return {
-      country, device, fx, packUsd, baseLocal, monthlyCount, routes,
+      country, device, fx, packUsd, baseLocal, baseGrossLocal, monthlyCount, routes,
       best: routes[0],
       baseline: routes.find(r => r.isBaseline) || routes[routes.length - 1]
     };
@@ -563,9 +640,11 @@ window.TACTIKOPS_TOPUP = (() => {
                   <span class="mono-num text-xs font-extrabold ${isBest ? 'text-accent' : 'text-muted'}">${isBest ? esc(t('topup.bestBadge')) : `#${rankNum}`}</span>
                   <span class="text-[11px] font-semibold text-muted">${esc(r.safetyBadge)}</span>
                   ${r.capReached ? `<span class="mono-num text-[11px] font-bold text-accent-2">• ${esc(t('topup.capReachedBadge'))}</span>` : ''}
+                  ${r.belowMinTx ? `<span class="inline-block text-[11px] font-bold text-[#F59E0B] bg-[#F59E0B]/10 border border-[#F59E0B]/30 px-1.5 py-0.5 rounded-sm">${esc(t('topup.gamerMinWarnBadge'))} (${r.appliedCbPct}%)</span>` : ''}
                 </div>
                 <h3 class="font-display text-sm sm:text-base font-extrabold text-[#EAECEF] leading-snug">${esc(r.title)}</h3>
                 <p class="text-xs text-muted">${esc(r.subtitle)}</p>
+                ${r.id === 'web_official' ? `<p class="text-[11px] text-[#B4BAC5] leading-snug pt-0.5">${esc(t('topup.webBonusEventNote'))}</p>` : ''}
               </div>
             </div>
 
@@ -600,8 +679,9 @@ window.TACTIKOPS_TOPUP = (() => {
   }
 
   function formatCrumbPackHtml(data) {
-    const { country, fx, baseLocal, monthlyCount } = data;
-    return `<span class="mono-num ltr-num" dir="ltr">${esc(fmtDisplay(baseLocal, country, fx))}</span><span class="opacity-45 mx-1" aria-hidden="true">•</span><span class="mono-num ltr-num" dir="ltr">${monthlyCount}×</span>`;
+    const { country, fx, baseLocal, baseGrossLocal, monthlyCount } = data;
+    const shownLocal = (country.code === 'SA' && isLocalDisplay(country)) ? baseGrossLocal : baseLocal;
+    return `<span class="mono-num ltr-num" dir="ltr">${esc(fmtDisplay(shownLocal, country, fx))}</span><span class="opacity-45 mx-1" aria-hidden="true">•</span><span class="mono-num ltr-num" dir="ltr">${monthlyCount}×</span>`;
   }
 
   function render() {
@@ -701,10 +781,12 @@ window.TACTIKOPS_TOPUP = (() => {
     } else if (currentStep === 2) {
       const packBtns = PACK_PRESETS.map(p => {
         const active = st.packPreset === String(p);
-        const primaryPrice = useLocal ? fmtLocal(p * fx, country) : fmtUsd(p);
+        const saTierLocal = country.code === 'SA' ? getSaStoreTierPrice(p, fx) : null;
+        const localShown = saTierLocal !== null ? saTierLocal : (p * fx);
+        const primaryPrice = useLocal ? fmtLocal(localShown, country) : fmtUsd(p);
         const subRef = useLocal
           ? fmtUsd(p)
-          : (country.code !== 'US' ? `≈ ${fmtLocal(p * fx, country)}` : '');
+          : (country.code !== 'US' ? `≈ ${fmtLocal(localShown, country)}` : '');
         return `
           <button type="button" data-pack="${p}" onclick="TACTIKOPS_TOPUP.pickPackAndAdvance('${p}', this)" class="pack-choice-btn ${active ? 'is-active' : ''}">
             <span class="mono-num text-sm sm:text-base font-extrabold block ltr-num" dir="ltr">${esc(primaryPrice)}</span>
@@ -808,8 +890,9 @@ window.TACTIKOPS_TOPUP = (() => {
         </div>
       `;
     } else {
+      const shownPackLocal = country.code === 'SA' ? data.baseGrossLocal : baseLocal;
       const packMetaHtml = useLocal
-        ? `<span class="inline-block ltr-num" dir="ltr">${esc(fmtLocal(baseLocal, country))}</span> <span class="inline-block ltr-num opacity-75" dir="ltr">(${esc(fmtUsd(packUsd))})</span> <span class="opacity-45">•</span> <span class="inline-block ltr-num" dir="ltr">${monthlyCount}×</span>`
+        ? `<span class="inline-block ltr-num" dir="ltr">${esc(fmtLocal(shownPackLocal, country))}</span> <span class="inline-block ltr-num opacity-75" dir="ltr">(${esc(fmtUsd(packUsd))})</span> <span class="opacity-45">•</span> <span class="inline-block ltr-num" dir="ltr">${monthlyCount}×</span>`
         : `<span class="inline-block ltr-num" dir="ltr">${esc(fmtUsd(packUsd))}</span> <span class="opacity-45">•</span> <span class="inline-block ltr-num" dir="ltr">${monthlyCount}×</span>`;
 
       bodyHtml = `
@@ -1159,14 +1242,15 @@ window.TACTIKOPS_TOPUP = (() => {
 
   function copyComparison() {
     const data = lastComputed || computeAllRoutes();
-    const { country, device, fx, packUsd, baseLocal, monthlyCount, routes } = data;
+    const { country, device, fx, packUsd, baseLocal, baseGrossLocal, monthlyCount, routes } = data;
     const useLocal = isLocalDisplay(country);
+    const shownPackLocal = country.code === 'SA' ? baseGrossLocal : baseLocal;
 
     const headerLine = useLocal
       ? t('topup.copyHeader', {
           country: L(country.shortName),
           cur: country.currency,
-          pack: fmtLocal(baseLocal, country),
+          pack: fmtLocal(shownPackLocal, country),
           usd: packUsd.toFixed(2)
         })
       : t('topup.copyHeaderUsd', {
@@ -1225,6 +1309,7 @@ window.TACTIKOPS_TOPUP = (() => {
   return {
     render,
     rerender: render,
+    computeAllRoutes,
     goToStep,
     setCountry,
     setCurrencyMode,

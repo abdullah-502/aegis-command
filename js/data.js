@@ -311,6 +311,17 @@ window.TACTIKOPS_DATA = (() => {
       <path d="M4 11H24M8 16H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
     </svg>`,
 
+    pro_vision_scan: `<svg viewBox="0 0 320 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
+      <rect width="320" height="96" fill="#080A0D"/>
+      <path d="M0 48H320M160 0V96M80 0V96M240 0V96" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <path d="M96 20H114M96 20V38M224 20H206M224 20V38M96 76H114M96 76V58M224 76H206M224 76V58" stroke="#FF6B1A" stroke-width="2" stroke-linecap="square"/>
+      <rect x="114" y="30" width="92" height="36" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" fill="#0B0D10"/>
+      <path d="M104 48H216" stroke="#FF6B1A" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <rect x="124" y="38" width="38" height="5" fill="#FF6B1A"/>
+      <rect x="124" y="48" width="66" height="3.5" fill="rgba(255,255,255,0.28)"/>
+      <rect x="124" y="56" width="50" height="3.5" fill="rgba(255,255,255,0.16)"/>
+    </svg>`,
+
     rally_sync: `<svg viewBox="0 0 320 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
       <rect width="320" height="96" fill="#080A0D"/>
       <path d="M0 48H320M160 0V96M80 0V96M240 0V96" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
@@ -352,21 +363,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops9',
+      img: 'assets/unit-infantry.webp?v=tactikops10',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops9',
+      img: 'assets/unit-marksman.webp?v=tactikops10',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops9',
+      img: 'assets/unit-lancer.webp?v=tactikops10',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
@@ -437,6 +448,18 @@ window.TACTIKOPS_DATA = (() => {
 
   const UPCOMING_TOOLS = [
     {
+      id: 'pro_vision_scan',
+      title: {
+        ar: 'تحليل لقطات الشاشة الفوري — Pro قريباً',
+        en: 'Instant Screenshot Analysis — Pro Soon'
+      },
+      subtitle: {
+        ar: 'ارفع لقطة الثكنة أو تقرير المعركة للحساب والتحليل التكتيكي خلال ثانيتين — معالجة لحظية بصفر تخزين.',
+        en: 'Upload a barracks or battle report screenshot for 2-second tactical math — instant zero-retention processing.'
+      },
+      svg: TACTICAL_SVGS.pro_vision_scan
+    },
+    {
       id: 'rally_sync',
       title: { ar: 'تزامن الحشود والمبنى', en: 'Rally Sync Timer' },
       subtitle: {
@@ -444,15 +467,6 @@ window.TACTIKOPS_DATA = (() => {
         en: 'Second-accurate multi-rally landing sync.'
       },
       svg: TACTICAL_SVGS.rally_sync
-    },
-    {
-      id: 'alliance_codex',
-      title: { ar: 'بطاقات التحالف والأبطال', en: 'Alliance Cards & Codex' },
-      subtitle: {
-        ar: 'تصدير بطاقات ديسكورد + مرجع دعم الحشد.',
-        en: 'Discord PNG cards + rally support codex.'
-      },
-      svg: TACTICAL_SVGS.alliance_codex
     }
   ];
 
