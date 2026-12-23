@@ -7,6 +7,46 @@
 
 window.TACTIKOPS_TOPUP = (() => {
   const STORAGE_KEY = 'tactikops_topup_v1';
+  const QA_SESSION_KEY = 'tactikops_qa_topup_v1';
+
+  function hasQaUrlParam() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('lab') === 'topup';
+    } catch {
+      return false;
+    }
+  }
+
+  function isQaUnlocked() {
+    try {
+      if (hasQaUrlParam()) {
+        sessionStorage.setItem(QA_SESSION_KEY, '1');
+        return true;
+      }
+      return sessionStorage.getItem(QA_SESSION_KEY) === '1';
+    } catch {
+      return hasQaUrlParam();
+    }
+  }
+
+  function exitQaMode() {
+    try {
+      sessionStorage.removeItem(QA_SESSION_KEY);
+    } catch {}
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('lab')) {
+        url.searchParams.delete('lab');
+        const clean = url.pathname + (url.searchParams.toString() ? `?${url.searchParams.toString()}` : '') + url.hash;
+        window.history.replaceState(null, '', clean);
+      }
+    } catch {}
+    if (typeof window.syncTopupLockUi === 'function') {
+      window.syncTopupLockUi();
+    }
+    render();
+  }
 
   const COUNTRIES = [
     {
@@ -684,9 +724,64 @@ window.TACTIKOPS_TOPUP = (() => {
     return `<span class="mono-num ltr-num" dir="ltr">${esc(fmtDisplay(shownLocal, country, fx))}</span><span class="opacity-45 mx-1" aria-hidden="true">•</span><span class="mono-num ltr-num" dir="ltr">${monthlyCount}×</span>`;
   }
 
+  function renderLockedScreenHtml() {
+    const voted = typeof window.hasVotedTool === 'function' && window.hasVotedTool('topup_comparator');
+    return `
+      <div class="topup-lock-stage">
+        <!-- Non-interactive blurred wireframe preview (zero final numbers, inert + aria-hidden) -->
+        <div class="topup-lock-preview" inert aria-hidden="true">
+          <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/[0.07]">
+            <div class="h-3.5 w-32 bg-white/10 rounded-sm"></div>
+            <div class="h-3.5 w-16 bg-white/10 rounded-sm"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 pt-4">
+            <div class="h-14 bg-[#12151A] border border-white/[0.08] rounded-sm"></div>
+            <div class="h-14 bg-[#12151A] border border-white/[0.08] rounded-sm"></div>
+            <div class="h-14 bg-[#12151A] border border-white/[0.08] rounded-sm"></div>
+          </div>
+          <div class="space-y-2.5 pt-4">
+            <div class="h-20 bg-[#12151A] border border-white/[0.08] rounded-sm"></div>
+            <div class="h-20 bg-[#12151A] border border-white/[0.08] rounded-sm"></div>
+            <div class="h-16 bg-[#12151A] border border-white/[0.08] rounded-sm"></div>
+          </div>
+        </div>
+
+        <!-- Sharp Matte Tactical Calibration Lock Overlay -->
+        <div class="topup-lock-overlay">
+          <div class="topup-lock-card">
+            <div class="flex items-center justify-center gap-2 text-accent">
+              <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" />
+                <path stroke-linecap="square" d="M8 11V7a4 4 0 0 1 8 0v4" />
+                <rect x="11" y="15" width="2" height="3" fill="currentColor" stroke="none" />
+              </svg>
+              <span class="mono-num text-[11px] font-bold uppercase tracking-widest text-accent-2">${esc(t('topup.lockTag'))}</span>
+            </div>
+
+            <div class="space-y-2 text-center">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF] leading-snug">${esc(t('topup.lockTitle'))}</h2>
+              <p class="text-xs sm:text-sm text-[#B4BAC5] leading-relaxed">${esc(t('topup.lockBody'))}</p>
+            </div>
+
+            <div class="pt-1 flex justify-center">
+              <button type="button" id="btn-vote-topup-lock" onclick="voteTopupInterest()" ${voted ? 'disabled' : ''} class="${voted ? 'btn-ghost opacity-75 cursor-default' : 'btn-molten'} py-2.5 px-6 text-xs sm:text-sm font-bold">
+                ${esc(voted ? t('topup.lockCtaDone') : t('topup.lockCta'))}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     const root = document.getElementById('topup-root');
     if (!root) return;
+
+    if (!isQaUnlocked()) {
+      root.innerHTML = renderLockedScreenHtml();
+      return;
+    }
 
     const data = computeAllRoutes();
     lastComputed = data;
@@ -952,6 +1047,11 @@ window.TACTIKOPS_TOPUP = (() => {
     }
 
     root.innerHTML = `
+      <div class="qa-preview-bar" role="status">
+        <span class="mono-num text-[11px] font-bold text-accent-2">${esc(t('topup.qaBannerLabel'))}</span>
+        <button type="button" id="btn-topup-qa-exit" onclick="TACTIKOPS_TOPUP.exitQaMode()" class="qa-exit-btn">${esc(t('topup.qaExitBtn'))}</button>
+      </div>
+
       <div class="tool-progress-track" aria-hidden="true">
         <div class="tool-progress-fill" style="width: ${currentStep * 25}%"></div>
       </div>
@@ -1310,6 +1410,9 @@ window.TACTIKOPS_TOPUP = (() => {
     render,
     rerender: render,
     computeAllRoutes,
+    isQaUnlocked,
+    hasQaUrlParam,
+    exitQaMode,
     goToStep,
     setCountry,
     setCurrencyMode,

@@ -1567,6 +1567,47 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
   }
 }
 
+function hasVotedTool(toolId) {
+  const cid = getClientId();
+  return Boolean(votedTools[toolId] || votedTools[`${cid}:${toolId}`]);
+}
+
+function voteTopupInterest() {
+  const toolId = 'topup_comparator';
+  if (hasVotedTool(toolId) || runtime.pendingVotes.has(toolId)) return;
+
+  const cid = getClientId();
+  runtime.pendingVotes.add(toolId);
+  votedTools[toolId] = true;
+  votedTools[`${cid}:${toolId}`] = true;
+  saveVotes(votedTools);
+
+  if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.rerender === 'function') {
+    window.TACTIKOPS_TOPUP.rerender();
+  }
+  showToast(t('toasts.voteSaved'), 'success');
+
+  sendPrivatePayload({
+    type: 'vote',
+    choice: toolId,
+    message: 'Top-Up Comparator Interest'
+  }).finally(() => {
+    runtime.pendingVotes.delete(toolId);
+  });
+}
+
+function syncTopupLockUi() {
+  const unlocked = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
+  const soonBadge = document.getElementById('topup-tab-soon-badge');
+  if (soonBadge) soonBadge.classList.toggle('hidden', unlocked);
+  const nudge = document.getElementById('results-topup-nudge');
+  if (nudge) nudge.classList.toggle('hidden', !unlocked);
+}
+
+window.hasVotedTool = hasVotedTool;
+window.voteTopupInterest = voteTopupInterest;
+window.syncTopupLockUi = syncTopupLockUi;
+
 function voteUpcomingTool(toolId) {
   const cid = getClientId();
   const voteKey = `${toolId}`;
@@ -2323,11 +2364,13 @@ window.addEventListener('DOMContentLoaded', () => {
   renderUpcomingTools();
   renderAllianceDuelReminder();
   goToStep(1);
+  syncTopupLockUi();
 
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
     window.TACTIKOPS_TOPUP.render();
   }
-  if (window.location.hash === '#topup') {
+  const autoOpenQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.hasQaUrlParam === 'function' && window.TACTIKOPS_TOPUP.hasQaUrlParam());
+  if (autoOpenQa || window.location.hash === '#topup') {
     switchActiveTool('topup');
   }
 });

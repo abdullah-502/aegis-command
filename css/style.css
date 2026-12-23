@@ -1329,6 +1329,89 @@ html[dir="ltr"] .rtl-mr-auto {
   }
 }
 
+/* Top-Up Tab Matte SOON Badge + Calibration Lock + QA Preview Bar (Anti-AI Slop) */
+.tab-soon-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 107, 26, 0.35);
+  background-color: rgba(255, 107, 26, 0.10);
+  color: var(--accent-hi);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.tool-tab-btn.is-active .tab-soon-badge {
+  border-color: rgba(255, 107, 26, 0.55);
+  background-color: rgba(255, 107, 26, 0.16);
+}
+
+.topup-lock-stage {
+  position: relative;
+  min-height: 360px;
+  overflow: hidden;
+  background-color: #080A0D;
+}
+.topup-lock-preview {
+  padding: 24px;
+  pointer-events: none;
+  user-select: none;
+  filter: blur(5px);
+  opacity: 0.22;
+}
+.topup-lock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(5, 6, 8, 0.72);
+}
+.topup-lock-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 24px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--accent);
+  background-color: var(--surface-1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qa-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  background-color: #141210;
+  border-bottom: 1px solid rgba(255, 107, 26, 0.32);
+}
+.qa-exit-btn {
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--hairline-strong);
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-mech), border-color 120ms var(--ease-mech);
+}
+.qa-exit-btn:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--accent);
+}
+
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 2px; }

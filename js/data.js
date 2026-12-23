@@ -363,21 +363,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops10',
+      img: 'assets/unit-infantry.webp?v=tactikops11',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops10',
+      img: 'assets/unit-marksman.webp?v=tactikops11',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops10',
+      img: 'assets/unit-lancer.webp?v=tactikops11',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }

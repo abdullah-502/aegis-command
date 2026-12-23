@@ -20,7 +20,8 @@ window.TACTIKOPS_I18N = (() => {
       nav: {
         aria: 'أدوات TactikOps',
         troopCalc: 'حاسبة التدريب',
-        topupCalc: 'مقارِن الشحن'
+        topupCalc: 'مقارِن الشحن',
+        soonBadge: 'قريباً'
       },
       hero: {
         title: 'غرفة عمليات منارة النجاة',
@@ -388,7 +389,14 @@ window.TACTIKOPS_I18N = (() => {
         copyFxLine: 'سعر الصرف التقديري: 1 USD ≈ {fx} {cur}',
         copyAnnual: 'سنوياً',
         copyNote: 'أرقام تقديرية للقنوات الرسمية فقط — يُعتمد سعر صفحة الدفع.',
-        disclaimerCompact: '<strong>إفصاح الشحن النظيف:</strong> قنوات رسمية فقط (يُمنع Login Top-Up ومشاركة كلمات المرور أو VPN). الأسعار والضرائب والبونص والكاش باك <strong>تقديرية</strong> ويُعتمد السعر النهائي عند الدفع. قد تحتوي الروابط المعتمدة مستقبلاً على عمولة إحالة (Affiliate) بلا تكلفة إضافية ودون تأثير على الترتيب. حفظ محلي فقط — صفر GPS.'
+        disclaimerCompact: '<strong>إفصاح الشحن النظيف:</strong> قنوات رسمية فقط (يُمنع Login Top-Up ومشاركة كلمات المرور أو VPN). الأسعار والضرائب والبونص والكاش باك <strong>تقديرية</strong> ويُعتمد السعر النهائي عند الدفع. قد تحتوي الروابط المعتمدة مستقبلاً على عمولة إحالة (Affiliate) بلا تكلفة إضافية ودون تأثير على الترتيب. حفظ محلي فقط — صفر GPS.',
+        lockTag: 'قيد المعايرة',
+        lockTitle: 'قيد المعايرة والتدقيق المالي',
+        lockBody: 'نراجع حالياً شرائح المتاجر والضرائب ورسوم البطاقات وسقوف الكاش باك لكل دولة لضمان دقة 100% قبل الفتح.',
+        lockCta: 'سجّل اهتمامك بهذه الأداة',
+        lockCtaDone: 'تم تسجيل اهتمامك',
+        qaBannerLabel: 'وضع المعاينة الداخلية — QA',
+        qaExitBtn: 'خروج وإعادة القفل'
       }
     },
 
@@ -404,7 +412,8 @@ window.TACTIKOPS_I18N = (() => {
       nav: {
         aria: 'TactikOps Tools',
         troopCalc: 'Troop Calculator',
-        topupCalc: 'Top-Up Comparator'
+        topupCalc: 'Top-Up Comparator',
+        soonBadge: 'SOON'
       },
       hero: {
         title: 'Last Beacon Tactical Ops',
@@ -772,7 +781,14 @@ window.TACTIKOPS_I18N = (() => {
         copyFxLine: 'Estimated FX: 1 USD ≈ {fx} {cur}',
         copyAnnual: 'Annual',
         copyNote: 'Indicative estimates for official routes only — checkout price governs.',
-        disclaimerCompact: '<strong>Clean Top-Up Disclosure:</strong> Official channels only (Login Top-Up, password sharing, and VPN region switching are strictly prohibited). Rates, VAT, bonus, and cashback figures are <strong>indicative estimates</strong>; final checkout price governs. Future verified links may include affiliate commissions at zero extra cost without affecting ranking. Local-only storage — zero GPS.'
+        disclaimerCompact: '<strong>Clean Top-Up Disclosure:</strong> Official channels only (Login Top-Up, password sharing, and VPN region switching are strictly prohibited). Rates, VAT, bonus, and cashback figures are <strong>indicative estimates</strong>; final checkout price governs. Future verified links may include affiliate commissions at zero extra cost without affecting ranking. Local-only storage — zero GPS.',
+        lockTag: 'CALIBRATION',
+        lockTitle: 'Under Financial Calibration',
+        lockBody: 'We are currently auditing regional store tiers, taxes, card FX fees, and cashback caps per country to guarantee 100% accuracy before opening.',
+        lockCta: 'Register Interest in This Tool',
+        lockCtaDone: 'Interest Registered',
+        qaBannerLabel: 'Internal Preview Mode — QA',
+        qaExitBtn: 'Exit & Re-Lock'
       }
     }
   };
