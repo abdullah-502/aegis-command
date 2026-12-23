@@ -1,7 +1,7 @@
 /* =====================================================================
-   AEGIS — CLEAN FOCUSED DATA (js/data.js)
+   Beacon Tactik | بيكون تاكتيك — رفيق منارة النجاة (js/data.js)
    Verified Seasonal Points • 3 Wizard Modes • 2 Upcoming Tools
-   Private Silent Voting Endpoint (Empty by default = 0 network errors)
+   Private Silent Voting Endpoint (Secret Token — Zero Email in Code)
    ===================================================================== */
 'use strict';
 
@@ -9,17 +9,18 @@ window.AEGIS_DATA = (() => {
   // Private FormSubmit AJAX endpoint (secret token — zero personal email in code, zero public counters)
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
 
-  // Server Timeline & Feature Unlock Engine Configuration (Calibratable Anchors + Overrides)
-  // Add any verified server opening date in `overrides` as: '402': '2026-09-15T00:00:00Z'
+  // Server Timeline & Feature Unlock Engine Configuration (Calibrated Anchors + Overrides)
+  // Add any verified server opening date in `overrides` as: '31': '2026-10-19T00:00:00Z'
   const SERVER_TIMELINE_CONFIG = {
     anchors: [
-      { server: 1,   openedUtc: '2025-12-01T00:00:00Z' },
-      { server: 180, openedUtc: '2026-05-10T00:00:00Z' },
-      { server: 340, openedUtc: '2026-08-09T00:00:00Z' },
-      { server: 520, openedUtc: '2026-11-07T00:00:00Z' },
-      { server: 610, openedUtc: '2026-12-18T00:00:00Z' }
+      { server: 1,  openedUtc: '2026-05-15T00:00:00Z' },
+      { server: 23, openedUtc: '2026-10-04T00:00:00Z' },
+      { server: 31, openedUtc: '2026-10-19T00:00:00Z' },
+      { server: 48, openedUtc: '2026-11-18T00:00:00Z' },
+      { server: 50, openedUtc: '2026-11-18T00:00:00Z' },
+      { server: 72, openedUtc: '2026-12-22T00:00:00Z' }
     ],
-    defaultDaysPerServer: 0.5,
+    defaultDaysPerServer: 1.6,
     minAgeDays: 1,
     overrides: {}
   };
@@ -50,10 +51,10 @@ window.AEGIS_DATA = (() => {
     {
       gen: 'G2',
       minDay: 45,
-      maxDay: 134,
-      ageRangeLabel: 'يوم 45 – 134',
+      maxDay: 84,
+      ageRangeLabel: 'يوم 45 – 84',
       stageTitle: 'التوسّع والواحة (G2)',
-      tip: 'متجر الواحة يفتح حول اليوم 48 لشظايا G2 مجاناً — أولوية التطوير: كولين ثم زوي.',
+      tip: 'متجر الواحة يفتح حول اليوم 48 لشظايا G2 مجاناً — أولوية التطوير: كولين ثم زوي (الهيبة قريباً).',
       features: {
         baseSystems: true,
         cargoShips: true,
@@ -66,14 +67,15 @@ window.AEGIS_DATA = (() => {
       unlocks: [
         'الجيل الثاني (G2)',
         'سفن الشحن (Tides of Trade) في الأيام 1–3',
-        'متجر الواحة (يفتح حول يوم 48+)'
+        'متجر الواحة (يفتح حول يوم 48+)',
+        'الهيبة / عصر اللومن قريباً (يوم 85+)'
       ]
     },
     {
       gen: 'G3',
-      minDay: 135,
-      maxDay: 224,
-      ageRangeLabel: 'يوم 135 – 224',
+      minDay: 85,
+      maxDay: 169,
+      ageRangeLabel: 'يوم 85 – 169',
       stageTitle: 'عصر اللومن والغارات (G3)',
       tip: 'أولوية التطوير: كايتو ثم مارسيلو — استعد لغارة التحالف (SvS) وتذكّر الإغاثة الميدانية 100%.',
       features: {
@@ -94,9 +96,9 @@ window.AEGIS_DATA = (() => {
     },
     {
       gen: 'G4',
-      minDay: 225,
+      minDay: 170,
       maxDay: null,
-      ageRangeLabel: 'يوم 225+',
+      ageRangeLabel: 'يوم 170+',
       stageTitle: 'الأنظمة المتقدمة الكاملة (G4)',
       tip: 'أدريان دعم S مضمون (+25%) — وزّع دفعات التدريب بين يوم التدريب وأيام التسريع لتحصيل مزدوج.',
       features: {

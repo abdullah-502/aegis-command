@@ -1,5 +1,5 @@
 /* =====================================================================
-   AEGIS — GUIDED 3-STEP WIZARD ENGINE (js/app.js)
+   Beacon Tactik | بيكون تاكتيك — رفيق منارة النجاة (js/app.js)
    100% Silent (Zero Web Audio) • Verified Troop Math • Saved Camp Shortcut
    Auto Promote vs Fresh Comparison • Secret Private Voting (Zero Counters)
    ===================================================================== */
@@ -1303,7 +1303,7 @@ function copyTroopSummary() {
     `• الوقت / التسريعات: ${formatDurationAr(r.totalSec)} (${fmtNum(Math.ceil(r.totalSec / 60))} دقيقة)`,
     `• إجمالي النقاط: ${r.pointsReady ? fmtNum(r.totalPoints) + ' نقطة' : 'غير محددة'}`,
     `• البدء المسبق لدفعة واحدة: قبل ${formatDurationAr(r.cal.effectiveBatchSec)}`,
-    '— إيجيس | AEGIS'
+    '— Beacon Tactik | بيكون تاكتيك'
   ];
 
   copyTextSafe(lines.join('\n'), 'تم نسخ ملخص الحسبة جاهزاً للصق في ديسكورد أو شات التحالف!');
@@ -1349,7 +1349,7 @@ function sendPrivatePayload({ type, choice = '', message = '', honeypot = '' }) 
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        _subject: type === 'vote' ? '[AEGIS-VOTE] تصويت جديد' : '[AEGIS-IDEA] اقتراح جديد',
+        _subject: type === 'vote' ? '[BEACON-TACTIK-VOTE] تصويت جديد' : '[BEACON-TACTIK-IDEA] اقتراح جديد',
         _captcha: 'false',
         _template: 'table',
         _honey: '',
@@ -1703,7 +1703,7 @@ function copySuggestionText() {
     showToast('اكتب اقتراحك أولاً ثم اضغط نسخ.', 'info');
     return;
   }
-  const text = sender ? `اقتراح لإيجيس من (${sender}):\n${message}` : `اقتراح لإيجيس:\n${message}`;
+  const text = sender ? `اقتراح لـ Beacon Tactik (بيكون تاكتيك) من (${sender}):\n${message}` : `اقتراح لـ Beacon Tactik (بيكون تاكتيك):\n${message}`;
   copyTextSafe(text, 'تم نسخ نص الاقتراح بنجاح!');
 }
 
