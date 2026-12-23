@@ -76,7 +76,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops4" />
+  <link rel="manifest" href="manifest.json?v=tactikops5" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -98,7 +98,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops4" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops5" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -110,7 +110,7 @@
   <div id="toast-stack" aria-live="polite" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
 
   <!-- =====================================================================
-       ULTRA-CLEAN TOP HEADER (Logo + Brand + Compact AR|EN + My Camp)
+       ULTRA-CLEAN TOP HEADER (Logo + Brand + Compact AR|EN + My Plans)
        ===================================================================== -->
   <header class="fixed top-0 inset-x-0 z-50 h-16 glass-header">
     <div class="max-w-4xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
@@ -128,16 +128,19 @@
         </span>
       </a>
 
-      <!-- Header Right Controls: Compact AR|EN Switcher + My Camp -->
+      <!-- Header Right Controls: Compact AR|EN Switcher + Lightweight My Plans -->
       <div class="flex items-center gap-2 shrink-0">
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-btn-ar" onclick="switchLanguage('ar')" class="lang-switch-btn is-active" aria-pressed="true">AR</button>
           <button type="button" id="lang-btn-en" onclick="switchLanguage('en')" class="lang-switch-btn" aria-pressed="false">EN</button>
         </div>
 
-        <button type="button" id="header-camp-btn" onclick="openCampModal()" class="px-3 sm:px-3.5 py-2 rounded-full bg-accent-soft hover:bg-accent/25 border border-accent/45 text-accent-2 text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap">
-          <span id="header-camp-dot" class="w-2 h-2 rounded-full bg-slate-500 transition-colors"></span>
-          <span data-i18n="header.campBtn">ملف معسكري</span>
+        <button type="button" id="header-plans-btn" onclick="openPlansModal()" class="header-plans-btn">
+          <svg class="w-4 h-4 text-accent-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          <span data-i18n="header.plansBtn">خططي</span>
+          <span id="header-plans-count" class="plans-count-badge mono-num hidden">0</span>
         </button>
       </div>
     </div>
@@ -255,17 +258,17 @@
         <div id="step2-nav-bar" class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"></div>
       </div>
 
-      <!-- STEP 3: Commander & Camp Profile (One-time setup with consent) -->
+      <!-- STEP 3: Batch Speed, Buffs & Server (Zero-Friction Silent Auto-Save) -->
       <div id="wizard-step-3" class="wizard-panel hidden space-y-6">
         <div class="space-y-1">
-          <h2 data-i18n="step3.title" class="font-display text-xl sm:text-2xl font-extrabold text-white">3. ملف القائد ومعسكرك</h2>
-          <p data-i18n="step3.subtitle" class="text-sm text-slate-300">إعداد مرة واحدة فقط — أدخل رقمين من معسكرك وسنحفظهما على جهازك لتخطي هذه الخطوة مستقبلاً.</p>
+          <h2 data-i18n="step3.title" class="font-display text-xl sm:text-2xl font-extrabold text-white">3. سرعة الدفعة والبوفات</h2>
+          <p data-i18n="step3.subtitle" class="text-sm text-slate-300">أدخل سعة ووقت الدفعة الواحدة — تُحفظ أرقامك وسيرفرك تلقائياً بصمت على جهازك لتجدها جاهزة عند العودة.</p>
         </div>
 
         <!-- 2 Required Numbers from Camp -->
         <div class="p-4 sm:p-5 rounded-2xl bg-black/40 border border-white/[0.1] space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span data-i18n="step3.campDataTitle" class="text-sm font-extrabold text-white">بيانات المعسكر (رقمان فقط)</span>
+            <span data-i18n="step3.campDataTitle" class="text-sm font-extrabold text-white">بيانات الدفعة (رقمان فقط)</span>
             <span id="calibrated-speed-pill" class="mono-num text-sm px-3 py-1 rounded-full bg-accent-soft border border-accent/35 text-accent-2 font-bold">--</span>
           </div>
 
@@ -310,17 +313,13 @@
           </div>
         </div>
 
-        <!-- Optional Lightweight Commander Fields -->
+        <!-- Optional Server Number + Auto Generation -->
         <div class="p-4 sm:p-5 rounded-2xl bg-black/35 border border-white/[0.08] space-y-3.5">
-          <span data-i18n="step3.optionalTitle" class="text-sm font-bold text-slate-200 block">بيانات اختيارية لملخص التحالف</span>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <span data-i18n="step3.optionalTitle" class="text-sm font-bold text-slate-200 block">السيرفر والجيل (تُحفظ تلقائياً لتقويم اليوم)</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label for="inp-commanderUid" data-i18n="step3.uidLabel" class="text-sm text-slate-300 block mb-1">معرّف القائد UID (اختياري)</label>
-              <input id="inp-commanderUid" type="text" inputmode="numeric" maxlength="20" data-i18n-placeholder="step3.uidPh" placeholder="مثلاً: 10482910" oninput="onProfileField('commanderUid', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
-            </div>
-            <div>
-              <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-sm text-slate-300 block mb-1">المقاطعة (اختياري)</label>
-              <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onProfileField('stateNum', this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
+              <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-sm text-slate-300 block mb-1">رقم السيرفر / المقاطعة (اختياري)</label>
+              <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
             </div>
             <div>
               <span data-i18n="step3.genLabel" class="text-sm text-slate-300 block mb-1">الجيل (تلقائي)</span>
@@ -329,20 +328,10 @@
           </div>
         </div>
 
-        <!-- Consent & Local-Only Trust Statement -->
-        <div id="consent-box" class="p-4 rounded-2xl bg-accent-soft/70 border border-accent/35 space-y-2.5">
-          <label class="flex items-start gap-3 cursor-pointer select-none">
-            <input id="inp-termsAccepted" type="checkbox" onchange="onTermsToggle(this.checked)" class="mt-1 w-5 h-5 rounded accent-[#FF6B1A] shrink-0 cursor-pointer" />
-            <span class="text-sm text-white leading-relaxed">
-              <span data-i18n="step3.consentPrefix">أوافق على</span>
-              <button type="button" onclick="openModal('modal-privacy')" data-i18n="step3.consentLink" class="text-accent-2 font-bold underline underline-offset-4 hover:text-white">شروط الاستخدام وسياسة الخصوصية</button>
-              <span data-i18n="step3.consentSuffix">وحفظ إعدادات معسكري محلياً على هذا الجهاز.</span>
-            </span>
-          </label>
-          <p data-i18n="step3.trustNote" class="text-sm text-slate-200 pr-8 rtl-pr-8">
-            🔒 يُحفظ ملفك على جهازك فقط لتسريع الحسبة — لا نطلب كلمة مرور حسابك باللعبة أبداً.
-          </p>
-        </div>
+        <!-- Quiet Zero-Friction Auto-Save Trust Note -->
+        <p data-i18n="step3.trustNote" class="text-xs sm:text-sm text-slate-300 bg-white/[0.03] border border-white/[0.08] rounded-2xl px-4 py-3 leading-relaxed">
+          🔒 حفظ تلقائي صامت على جهازك فقط — لا تسجيل دخول ولا كلمة مرور أبداً.
+        </p>
 
         <!-- Step 3 Navigation -->
         <div class="pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -350,7 +339,7 @@
             → رجوع للتفاصيل
           </button>
           <button type="button" id="btn-save-and-calc" onclick="completeStep3AndCalculate()" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
-            <span data-i18n="step3.saveAndCalc">حفظ المعسكر وعرض النتيجة ⚡</span>
+            <span data-i18n="step3.saveAndCalc">عرض النتيجة ⚡</span>
           </button>
         </div>
       </div>
@@ -382,18 +371,32 @@
           <div id="alliance-duel-reminder-body" class="mt-3 pt-3 border-t border-white/[0.08] space-y-3"></div>
         </details>
 
-        <!-- Result Actions -->
-        <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button type="button" id="btn-copy-summary" onclick="copyTroopSummary()" class="btn-molten py-3.5 px-5 rounded-2xl text-base flex items-center justify-center gap-2">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <span data-i18n="step4.copySummaryBtn">نسخ ملخص الحسبة للتحالف</span>
-          </button>
-          <button type="button" onclick="startNewCalculation()" data-i18n="step4.newCalcBtn" class="btn-ghost py-3.5 px-5 rounded-2xl text-base font-bold">
+        <!-- Optional Quick Plan Label + Primary Result Actions -->
+        <div class="pt-2 space-y-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input id="inp-plan-label" type="text" maxlength="44" data-i18n-placeholder="step4.planLabelPh" placeholder="تسمية سريعة اختيارية للخطة (مثلاً: يوم التدريب)..." class="tactik-input flex-1 rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" id="btn-copy-summary" onclick="copyTroopSummary()" class="btn-molten py-3.5 px-5 rounded-2xl text-base flex items-center justify-center gap-2">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span data-i18n="step4.copySummaryBtn">نسخ ملخص الحسبة للتحالف</span>
+            </button>
+            <button type="button" id="btn-save-plan" onclick="saveCurrentPlan()" class="btn-plan-save py-3.5 px-5 rounded-2xl text-base flex items-center justify-center gap-2">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+              <span data-i18n="step4.savePlanBtn">حفظ الخطة</span>
+            </button>
+          </div>
+          <button type="button" onclick="startNewCalculation()" data-i18n="step4.newCalcBtn" class="btn-ghost w-full py-3 px-5 rounded-2xl text-sm sm:text-base font-bold">
             حسبة جديدة
           </button>
         </div>
+
+        <!-- Compact Saved Plans Preview Strip (Shown when user has saved plans) -->
+        <div id="results-saved-plans-strip" class="hidden pt-2 border-t border-white/[0.08]"></div>
       </div>
 
     </section>
@@ -433,62 +436,34 @@
   </main>
 
   <!-- =====================================================================
-       MODAL 1: MY CAMP PROFILE
+       MODAL 1: SAVED DUEL PLANS (MY PLANS + QUICK COMPARE)
        ===================================================================== -->
-  <div id="modal-camp" role="dialog" aria-modal="true" aria-labelledby="modal-camp-title" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('modal-camp')">
-    <div class="glass-modal rounded-3xl p-5 sm:p-7 max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-5">
-      <button type="button" onclick="closeModal('modal-camp')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
-      <div>
-        <h2 id="modal-camp-title" data-i18n="modals.campTitle" class="font-display text-xl font-extrabold text-white">ملف معسكري المحفوظ</h2>
-        <p data-i18n="modals.campSub" class="text-sm text-slate-300 mt-1">يُحفظ ملفك على جهازك فقط لتسريع الحسبة — لا نطلب كلمة مرور حسابك باللعبة أبداً.</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+  <div id="modal-plans" role="dialog" aria-modal="true" aria-labelledby="modal-plans-title" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) closeModal('modal-plans')">
+    <div class="glass-modal rounded-3xl p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative space-y-5">
+      <button type="button" onclick="closeModal('modal-plans')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pl-10 rtl-pl-10">
         <div>
-          <label for="m-batchSize" data-i18n="modals.campSize" class="text-sm font-bold text-slate-200 block mb-1">سعة الدفعة (جندي)</label>
-          <input id="m-batchSize" type="number" inputmode="numeric" min="1" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center font-bold" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label for="m-batchHours" data-i18n="modals.campHours" class="text-sm font-bold text-slate-200 block mb-1">ساعات الدفعة</label>
-            <input id="m-batchHours" type="number" inputmode="numeric" min="0" max="999" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center font-bold" />
+          <div class="flex items-center gap-2">
+            <h2 id="modal-plans-title" data-i18n="plans.modalTitle" class="font-display text-xl font-extrabold text-white">خطط يوم التدريب المحفوظة</h2>
+            <span id="modal-plans-cap" class="mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/35 text-accent-2">0/5</span>
           </div>
-          <div>
-            <label for="m-batchMins" data-i18n="modals.campMins" class="text-sm font-bold text-slate-200 block mb-1">دقائق</label>
-            <input id="m-batchMins" type="number" inputmode="numeric" min="0" max="59" class="tactik-input w-full rounded-xl px-3 py-2.5 mono-num text-center font-bold" />
-          </div>
+          <p data-i18n="plans.modalSub" class="text-sm text-slate-300 mt-1">قارن بين خطتين أو حمّل أي خطة بضغطة واحدة — محفوظة محلياً على جهازك فقط.</p>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label for="m-commanderUid" data-i18n="modals.campUid" class="text-sm text-slate-300 block mb-1">معرّف UID (اختياري)</label>
-          <input id="m-commanderUid" type="text" inputmode="numeric" maxlength="20" placeholder="10482910" class="tactik-input w-full rounded-xl px-3 py-2 mono-num text-center" />
-        </div>
-        <div>
-          <label for="m-stateNum" data-i18n="modals.campState" class="text-sm text-slate-300 block mb-1">رقم السيرفر / المقاطعة (اختياري)</label>
-          <input id="m-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="مثلاً: 31" oninput="onModalStateNumInput(this.value)" class="tactik-input w-full rounded-xl px-3 py-2 mono-num text-center" />
-        </div>
-      </div>
+      <!-- Quick Comparison Area (Visible when 2 plans are selected) -->
+      <div id="plans-compare-area" class="hidden"></div>
 
-      <div id="m-server-auto-preview" class="auto-preview-card"></div>
+      <!-- Plans List -->
+      <div id="plans-list-area" class="space-y-3"></div>
 
-      <div class="space-y-2 pt-2 border-t border-white/[0.08]">
-        <span data-i18n="modals.campBuffs" class="text-sm font-bold text-slate-200 block">بوفات مؤقتة (مطفأة افتراضياً)</span>
-        <div id="m-temp-buffs" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
-        <input id="m-termsAccepted" type="checkbox" class="mt-1 w-5 h-5 rounded accent-[#FF6B1A] shrink-0 cursor-pointer" />
-        <span data-i18n="modals.campTerms" class="text-sm text-slate-200">أوافق على شروط الاستخدام والخصوصية وحفظ ملفي محلياً على جهازي.</span>
-      </label>
-
-      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-        <button type="button" onclick="resetCampProfile()" data-i18n="modals.campReset" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-sm font-bold transition-colors">
-          مسح الملف المحفوظ
+      <!-- Modal Footer Actions -->
+      <div id="plans-modal-footer" class="hidden pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+        <button type="button" id="btn-compare-latest" onclick="compareLatestTwoPlans()" data-i18n="plans.compareLatest" class="btn-ghost py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold border-accent/40 text-accent-2 hover:text-white">
+          مقارنة أحدث خطتين
         </button>
-        <button type="button" onclick="saveCampModal()" data-i18n="modals.campSave" class="btn-molten py-3 px-6 rounded-xl text-sm sm:text-base">
-          حفظ التعديلات
+        <button type="button" onclick="clearAllSavedPlans()" data-i18n="plans.clearAll" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-xs sm:text-sm font-bold transition-colors">
+          مسح جميع الخطط
         </button>
       </div>
     </div>
@@ -603,8 +578,8 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops4"></script>
-  <script src="js/data.js?v=tactikops4"></script>
-  <script src="js/app.js?v=tactikops4"></script>
+  <script src="js/i18n.js?v=tactikops5"></script>
+  <script src="js/data.js?v=tactikops5"></script>
+  <script src="js/app.js?v=tactikops5"></script>
 </body>
 </html>

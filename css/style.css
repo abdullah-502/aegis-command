@@ -565,14 +565,130 @@ details.timing-tip summary::-webkit-details-marker {
   box-shadow: 0 0 18px -6px rgba(var(--accent-rgb), 0.45);
 }
 
-/* Shake highlight for missing consent */
-@keyframes pulseWarn {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 26, 0); }
-  50% { box-shadow: 0 0 0 4px rgba(255, 107, 26, 0.55); }
+/* Lightweight Header "My Plans" Button + Conditional Counter Badge */
+.header-plans-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-.consent-attention {
-  animation: pulseWarn 0.45s ease 2;
-  border-color: #FF6B1A !important;
+.header-plans-btn:hover {
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  color: #FFFFFF;
+}
+.header-plans-btn.has-plans {
+  background: rgba(var(--accent-rgb), 0.13);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: #FFB067;
+}
+.plans-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: #050608;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Save Plan Secondary-Accent Button */
+.btn-plan-save {
+  background: rgba(var(--accent-rgb), 0.14);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  color: #FFB067;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-studio), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.btn-plan-save:hover {
+  background: rgba(var(--accent-rgb), 0.24);
+  border-color: var(--accent-2);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+.btn-plan-save:active { transform: translateY(0); }
+
+/* Saved Plan Cards & Comparison Panel */
+.plan-card {
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: rgba(0, 0, 0, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.plan-card.is-compared {
+  border-color: rgba(var(--accent-rgb), 0.72);
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.13) 0%, rgba(10, 12, 18, 0.88) 100%);
+}
+.plan-action-btn {
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #E2E8F0;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.plan-action-btn:hover {
+  background: rgba(var(--accent-rgb), 0.2);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  color: #FFFFFF;
+}
+.plan-action-btn.is-primary {
+  background: rgba(var(--accent-rgb), 0.18);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  color: #FFB067;
+}
+.plan-action-btn.is-primary:hover {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  border-color: var(--accent-2);
+  color: #050608;
+}
+.plan-action-btn.is-active-cmp {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  border-color: var(--accent-2);
+  color: #050608;
+  font-weight: 800;
+}
+.plan-action-btn.is-danger {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.32);
+  color: #FDA4AF;
+}
+.plan-action-btn.is-danger:hover {
+  background: rgba(244, 63, 94, 0.24);
+  border-color: rgba(244, 63, 94, 0.6);
+  color: #FFFFFF;
+}
+
+.plans-compare-box {
+  border-radius: 20px;
+  padding: 15px 16px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.14) 0%, rgba(8, 10, 16, 0.9) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+}
+
+/* LTR / English Directional Mirroring */
+html[dir="ltr"] .rtl-pl-10 {
+  padding-left: 0;
+  padding-right: 2.5rem;
 }
 
 /* Language Switcher (Compact AR | EN in Header) */

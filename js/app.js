@@ -1,7 +1,7 @@
 /* =====================================================================
    TactikOps — Last Beacon Survival Smart Troop Calculator (js/app.js)
    Bilingual AR / EN (RTL / LTR) • 100% Silent (Zero Web Audio)
-   Verified Troop Math • Saved Camp Shortcut • Auto Promote vs Fresh
+   Verified Troop Math • Zero-Friction Auto-Save • Saved Duel Plans
    Hardened Secret Private Voting (10s AbortController + keepalive)
    ===================================================================== */
 'use strict';
@@ -35,22 +35,22 @@ function L(val) {
 }
 
 // ---------------------------------------------------------------------
-// 1. PERSISTED STATE (localStorage — strictly local on user's device)
+// 1. PERSISTED STATE (localStorage — Zero-Friction Silent Auto-Save)
 // ---------------------------------------------------------------------
 const STORAGE_STATE = 'tactikops_v1_state';
+const STORAGE_PLANS = 'tactikops_saved_plans_v1';
 const STORAGE_VOTES = 'tactikops_private_votes_v1';
 const STORAGE_CLIENT_ID = 'tactikops_client_id_v1';
 const STORAGE_SERVER_ONBOARDING = 'tactikops_server_onboarding_v1';
+const MAX_SAVED_PLANS = 5;
 
 function createDefaultState() {
   return {
-    campProfileSaved: false,
-    termsAccepted: false,
+    batchConfigured: false,
     serverOnboardingDone: false,
     batchSize: 1000,
     batchHours: 8,
     batchMins: 0,
-    commanderUid: '',
     stateNum: '',
 
     tempBuffs: {
@@ -93,22 +93,23 @@ function loadPersistedState() {
     const raw = localStorage.getItem(STORAGE_STATE);
     if (!raw) return defaults;
     const p = JSON.parse(raw);
-    const merged = {
-      ...defaults,
-      ...p,
-      tempBuffs: {
-        ...defaults.tempBuffs,
-        ...(p.tempBuffs || {})
-      },
-      customEventConfig: {
-        vs: { ...defaults.customEventConfig.vs, ...(p.customEventConfig?.vs || {}) },
-        kots: { ...defaults.customEventConfig.kots, ...(p.customEventConfig?.kots || {}) },
-        custom: { ...defaults.customEventConfig.custom, ...(p.customEventConfig?.custom || {}) }
+    const merged = { ...defaults };
+    for (const key of Object.keys(defaults)) {
+      if (Object.prototype.hasOwnProperty.call(p, key)) {
+        merged[key] = p[key];
       }
+    }
+    merged.tempBuffs = {
+      ...defaults.tempBuffs,
+      ...(p.tempBuffs || {})
+    };
+    merged.customEventConfig = {
+      vs: { ...defaults.customEventConfig.vs, ...(p.customEventConfig?.vs || {}) },
+      kots: { ...defaults.customEventConfig.kots, ...(p.customEventConfig?.kots || {}) },
+      custom: { ...defaults.customEventConfig.custom, ...(p.customEventConfig?.custom || {}) }
     };
 
-    merged.campProfileSaved = Boolean(merged.campProfileSaved);
-    merged.termsAccepted = Boolean(merged.termsAccepted);
+    merged.batchConfigured = Boolean(merged.batchConfigured);
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
     merged.batchSize = Math.max(1, parseInt(merged.batchSize, 10) || defaults.batchSize);
     merged.batchHours = Math.max(0, Math.min(999, parseInt(merged.batchHours, 10) || 0));
@@ -132,6 +133,26 @@ function loadPersistedState() {
   } catch {
     return defaults;
   }
+}
+
+function loadSavedPlans() {
+  try {
+    const raw = localStorage.getItem(STORAGE_PLANS);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter(p => p && typeof p.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(p.id) && p.results)
+      .slice(0, MAX_SAVED_PLANS);
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedPlans() {
+  try {
+    localStorage.setItem(STORAGE_PLANS, JSON.stringify(savedPlans.slice(0, MAX_SAVED_PLANS)));
+  } catch {}
 }
 
 function loadVotes() {
@@ -165,6 +186,7 @@ function getClientId() {
 }
 
 let state = loadPersistedState();
+let savedPlans = loadSavedPlans();
 let votedTools = loadVotes();
 
 const runtime = {
@@ -174,7 +196,7 @@ const runtime = {
   utcTimerId: null,
   lastUtcDay: null,
   lastCalcSnapshot: null,
-  modalTempBuffs: null,
+  comparePlanIds: [],
   onboardingIsEdit: false,
   pendingVotes: new Set(),
   submittingSuggestion: false
@@ -184,10 +206,6 @@ function autoSave() {
   try {
     localStorage.setItem(STORAGE_STATE, JSON.stringify(state));
   } catch {}
-}
-
-function hasSavedCampReady() {
-  return Boolean(state.campProfileSaved && state.termsAccepted);
 }
 
 function getCurrentServerProfile() {
@@ -211,6 +229,7 @@ function rerenderAllDynamicViews() {
   renderServerTacticalStrip();
   renderUpcomingTools();
   renderAllianceDuelReminder();
+  updateHeaderPlansBadge();
 
   if (runtime.currentStep === 1) renderStep1Cards();
   if (runtime.currentStep === 2) renderStep2All();
@@ -227,11 +246,9 @@ function rerenderAllDynamicViews() {
     }
   }
 
-  const campModal = document.getElementById('modal-camp');
-  if (campModal && !campModal.classList.contains('hidden')) {
-    const rawVal = document.getElementById('m-stateNum')?.value ?? state.stateNum ?? '';
-    renderModalServerAutoPreview(rawVal);
-    renderModalTempBuffs();
+  const plansModal = document.getElementById('modal-plans');
+  if (plansModal && !plansModal.classList.contains('hidden')) {
+    renderPlansModal();
   }
 }
 
@@ -548,11 +565,7 @@ function computeCalculation() {
 // ---------------------------------------------------------------------
 function goToStep(stepNum, scrollToWizard = false) {
   const s = Math.max(1, Math.min(4, stepNum));
-  if (s === 4 && !hasSavedCampReady()) {
-    runtime.currentStep = 3;
-  } else {
-    runtime.currentStep = s;
-  }
+  runtime.currentStep = s;
 
   for (let i = 1; i <= 4; i++) {
     const panel = document.getElementById(`wizard-step-${i}`);
@@ -573,41 +586,36 @@ function goToStep(stepNum, scrollToWizard = false) {
 }
 
 function jumpToStep(stepNum) {
-  if (stepNum === 4 && !hasSavedCampReady()) {
-    showToast(t('toasts.needStep3'), 'info');
-    goToStep(3);
-    return;
-  }
   goToStep(stepNum);
 }
 
 function renderStepper() {
-  const savedReady = hasSavedCampReady();
   for (let i = 1; i <= 4; i++) {
     const btn = document.getElementById(`stepper-btn-${i}`);
     if (!btn) continue;
     btn.classList.remove('is-current', 'is-done');
-    btn.disabled = (i === 4 && !savedReady);
+    btn.disabled = false;
 
     if (i === runtime.currentStep) {
       btn.classList.add('is-current');
       btn.setAttribute('aria-current', 'step');
     } else {
       btn.removeAttribute('aria-current');
-      if (i < runtime.currentStep || (i === 3 && savedReady)) {
+      if (i < runtime.currentStep || (i === 3 && state.batchConfigured)) {
         btn.classList.add('is-done');
       }
     }
   }
 }
 
-function updateHeaderCampIndicator() {
-  const dot = document.getElementById('header-camp-dot');
-  if (!dot) return;
-  if (hasSavedCampReady()) {
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 transition-colors';
-  } else {
-    dot.className = 'w-2 h-2 rounded-full bg-slate-500 transition-colors';
+function updateHeaderPlansBadge() {
+  const btn = document.getElementById('header-plans-btn');
+  const badge = document.getElementById('header-plans-count');
+  const count = savedPlans.length;
+  if (btn) btn.classList.toggle('has-plans', count > 0);
+  if (badge) {
+    badge.textContent = String(count);
+    badge.classList.toggle('hidden', count === 0);
   }
 }
 
@@ -668,14 +676,14 @@ function renderStep2NavBar() {
   const nav = document.getElementById('step2-nav-bar');
   if (!nav) return;
 
-  if (hasSavedCampReady()) {
+  if (state.batchConfigured) {
     nav.innerHTML = `
       <div class="flex items-center gap-2">
         <button type="button" onclick="goToStep(1)" class="btn-ghost py-3 px-4 rounded-2xl text-sm font-bold">
           ${escapeHtml(t('step2.back'))}
         </button>
         <button type="button" onclick="goToStep(3)" class="btn-ghost py-3 px-4 rounded-2xl text-sm font-bold">
-          ${escapeHtml(t('step2.editCamp'))}
+          ${escapeHtml(t('step2.editBatch'))}
         </button>
       </div>
       <button type="button" id="btn-fast-calc" onclick="goToStep(4, true)" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
@@ -688,7 +696,7 @@ function renderStep2NavBar() {
         ${escapeHtml(t('step2.back'))}
       </button>
       <button type="button" id="btn-to-step3" onclick="goToStep(3, true)" class="btn-molten py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
-        <span>${escapeHtml(t('step2.nextCamp'))}</span>
+        <span>${escapeHtml(t('step2.nextBatch'))}</span>
       </button>
     `;
   }
@@ -1015,22 +1023,18 @@ function renderCalcModeInputs() {
 }
 
 // ---------------------------------------------------------------------
-// 8. STEP 3 — CAMP & COMMANDER PROFILE + CONSENT
+// 8. STEP 3 — BATCH SPEED, BUFFS & SERVER (SILENT AUTO-SAVE)
 // ---------------------------------------------------------------------
 function renderStep3All() {
   const sEl = document.getElementById('inp-batchSize');
   const hEl = document.getElementById('inp-batchHours');
   const mEl = document.getElementById('inp-batchMins');
-  const uidEl = document.getElementById('inp-commanderUid');
   const distEl = document.getElementById('inp-stateNum');
-  const termsEl = document.getElementById('inp-termsAccepted');
 
   if (sEl) sEl.value = state.batchSize;
   if (hEl) hEl.value = state.batchHours;
   if (mEl) mEl.value = state.batchMins;
-  if (uidEl) uidEl.value = state.commanderUid || '';
   if (distEl) distEl.value = state.stateNum || '';
-  if (termsEl) termsEl.checked = Boolean(state.termsAccepted);
 
   renderTempBuffs();
   renderStep3AutoGenBadge();
@@ -1046,21 +1050,24 @@ function onBatchInput(field, rawVal) {
   } else if (field === 'batchMins') {
     state.batchMins = Number.isFinite(n) && n >= 0 ? Math.min(59, n) : 0;
   }
+  state.batchConfigured = true;
   autoSave();
   updateCalibrationReadout();
 }
 
 function setCampField(field, val) {
   state[field] = val;
+  state.batchConfigured = true;
   const el = document.getElementById(`inp-${field}`);
   if (el) el.value = val;
   autoSave();
   updateCalibrationReadout();
 }
 
-function onProfileField(field, val) {
-  state[field] = String(val || '').trim();
-  autoSave();
+function onServerFieldInput(val) {
+  state.stateNum = String(val || '').trim();
+  if (state.stateNum) markServerOnboardingCompleted();
+  else autoSave();
   renderStep3AutoGenBadge();
   renderServerTacticalStrip();
   renderAllianceDuelReminder();
@@ -1077,6 +1084,7 @@ function renderStep3AutoGenBadge() {
 
 function toggleTempBuff(key) {
   state.tempBuffs[key] = !state.tempBuffs[key];
+  state.batchConfigured = true;
   autoSave();
   renderTempBuffs();
   updateCalibrationReadout();
@@ -1127,31 +1135,12 @@ function updateCalibrationReadout() {
   }
 }
 
-function onTermsToggle(checked) {
-  state.termsAccepted = Boolean(checked);
-  autoSave();
-  updateHeaderCampIndicator();
-}
-
 function completeStep3AndCalculate() {
-  if (!state.termsAccepted) {
-    const box = document.getElementById('consent-box');
-    if (box) {
-      box.classList.remove('consent-attention');
-      void box.offsetWidth;
-      box.classList.add('consent-attention');
-    }
-    showToast(t('toasts.needConsent'), 'info');
-    return;
-  }
-
   if (state.batchHours === 0 && state.batchMins === 0) {
     state.batchMins = 1;
   }
-  state.campProfileSaved = true;
+  state.batchConfigured = true;
   autoSave();
-  updateHeaderCampIndicator();
-  showToast(t('toasts.campSaved'), 'success');
   goToStep(4, true);
 }
 
@@ -1294,6 +1283,7 @@ function renderResultsScreen() {
   }
 
   renderAllianceDuelReminder();
+  renderResultsSavedPlansStrip();
 }
 
 function renderAllianceDuelReminder() {
@@ -1364,7 +1354,6 @@ function copyTroopSummary() {
   const metaParts = [];
   if (state.stateNum) metaParts.push(t('copy.stateMeta', { num: state.stateNum }));
   metaParts.push(getEffectiveGen());
-  if (state.commanderUid) metaParts.push(`UID: ${state.commanderUid}`);
 
   const ptsText = r.pointsReady ? t('copy.ptsValue', { pts: fmtNum(r.totalPoints) }) : t('copy.ptsUnset');
 
@@ -1666,98 +1655,448 @@ function startUtcResetTimer() {
 }
 
 // ---------------------------------------------------------------------
-// 12. CAMP PROFILE MODAL & FOOTER MODALS
+// 12. SAVED DUEL PLANS ENGINE (MAX 5, NEWEST FIRST, COMPARE / LOAD / COPY)
 // ---------------------------------------------------------------------
-function openCampModal() {
-  runtime.modalTempBuffs = { ...state.tempBuffs };
-
-  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-  setVal('m-batchSize', state.batchSize);
-  setVal('m-batchHours', state.batchHours);
-  setVal('m-batchMins', state.batchMins);
-  setVal('m-commanderUid', state.commanderUid || '');
-  setVal('m-stateNum', state.stateNum || '');
-  const termsEl = document.getElementById('m-termsAccepted');
-  if (termsEl) termsEl.checked = Boolean(state.termsAccepted);
-
-  renderModalServerAutoPreview(state.stateNum || '');
-  renderModalTempBuffs();
-  openModal('modal-camp');
+function getPlanDisplayTitle(plan) {
+  const custom = String(plan?.customTitle || '').trim();
+  if (custom) return custom;
+  if (plan.troopMode === 'promote') {
+    return t('plans.autoTitlePromote', { from: plan.promoteFromTier, to: plan.promoteToTier });
+  }
+  return t('plans.autoTitleNew', { tier: plan.troopTier });
 }
 
-function onModalStateNumInput(val) {
-  renderModalServerAutoPreview(val);
+function formatPlanDate(isoStr) {
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
 }
 
-function renderModalServerAutoPreview(rawVal) {
-  const box = document.getElementById('m-server-auto-preview');
-  if (!box) return;
-  box.innerHTML = buildAutoServerPreviewHtml(rawVal);
+function getCalcModeLabel(mode) {
+  const map = {
+    by_count: t('copy.modeByCount'),
+    by_speedups: t('copy.modeBySpeedups'),
+    by_target_points: t('copy.modeByPoints')
+  };
+  return map[mode] || map.by_count;
 }
 
-function renderModalTempBuffs() {
-  const box = document.getElementById('m-temp-buffs');
-  if (!box) return;
-  const items = getTempBuffItems();
-  box.innerHTML = items.map(it => `
-    <button type="button" onclick="toggleModalBuff('${it.key}')" class="buff-pill ${runtime.modalTempBuffs[it.key] ? 'is-on' : ''}">
-      ${runtime.modalTempBuffs[it.key] ? '✓ ' : ''}${escapeHtml(it.label)}
-    </button>
-  `).join('');
+function getUnitLabelById(classId) {
+  const u = TROOP_CLASSES.find(c => c.id === classId) || TROOP_CLASSES[0];
+  return L(u.label);
 }
 
-function toggleModalBuff(key) {
-  runtime.modalTempBuffs[key] = !runtime.modalTempBuffs[key];
-  renderModalTempBuffs();
+function getEventLabelById(presetId) {
+  const p = TROOP_EVENT_PRESETS.find(ev => ev.id === presetId) || TROOP_EVENT_PRESETS[0];
+  return L(p.title);
 }
 
-function saveCampModal() {
-  const getVal = id => document.getElementById(id)?.value ?? '';
-  const size = Math.max(1, parseInt(getVal('m-batchSize'), 10) || 1);
-  const hours = Math.max(0, Math.min(999, parseInt(getVal('m-batchHours'), 10) || 0));
-  const mins = Math.max(0, Math.min(59, parseInt(getVal('m-batchMins'), 10) || 0));
-  const terms = Boolean(document.getElementById('m-termsAccepted')?.checked);
+function saveCurrentPlan() {
+  const r = runtime.lastCalcSnapshot || computeCalculation();
+  const labelInput = document.getElementById('inp-plan-label');
+  const customTitle = String(labelInput?.value || '').trim().slice(0, 44);
+  const prof = getCurrentServerProfile();
+  const hours = r.totalSec > 0 ? (r.totalSec / 3600) : 0;
+  const ptsPerHour = (r.pointsReady && hours > 0) ? Math.round(r.totalPoints / hours) : 0;
 
-  if (!terms) {
-    showToast(t('toasts.needModalTerms'), 'info');
+  const customCfg = state.customEventConfig[state.troopEventPreset]
+    ? { ...state.customEventConfig[state.troopEventPreset] }
+    : { troopPts: '', speedupPtsPerMin: '' };
+
+  const newPlan = {
+    id: `plan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    customTitle,
+    createdAt: new Date().toISOString(),
+    calcMode: state.calcMode,
+    troopMode: state.troopMode,
+    troopClass: state.troopClass,
+    troopTier: state.troopTier,
+    promoteFromTier: state.promoteFromTier,
+    promoteToTier: state.promoteToTier,
+    troopEventPreset: state.troopEventPreset,
+    customEventSnapshot: customCfg,
+    serverNum: state.stateNum || '',
+    gen: prof.gen,
+    inputs: {
+      targetTroopCount: state.targetTroopCount,
+      speedDays: state.speedDays,
+      speedHours: state.speedHours,
+      speedMins: state.speedMins,
+      targetPoints: state.targetPoints,
+      batchSize: state.batchSize,
+      batchHours: state.batchHours,
+      batchMins: state.batchMins,
+      tempBuffs: { ...state.tempBuffs }
+    },
+    results: {
+      troops: r.troops,
+      batchesRounded: Math.ceil(r.batches),
+      batchesExact: Number(r.batches.toFixed(1)),
+      effectiveBatchSize: r.cal.effectiveBatchSize,
+      effectiveBatchSec: Math.round(r.cal.effectiveBatchSec),
+      totalSec: Math.round(r.totalSec),
+      totalMins: Math.ceil(r.totalSec / 60),
+      totalPoints: Math.round(r.totalPoints),
+      pointsReady: Boolean(r.pointsReady),
+      ptsPerHour
+    }
+  };
+
+  savedPlans.unshift(newPlan);
+  if (savedPlans.length > MAX_SAVED_PLANS) {
+    savedPlans.length = MAX_SAVED_PLANS;
+  }
+  persistSavedPlans();
+
+  const validIds = new Set(savedPlans.map(p => p.id));
+  runtime.comparePlanIds = runtime.comparePlanIds.filter(id => validIds.has(id));
+
+  if (labelInput) labelInput.value = '';
+  updateHeaderPlansBadge();
+  renderResultsSavedPlansStrip();
+  showToast(t('toasts.planSaved'), 'success');
+}
+
+function renderResultsSavedPlansStrip() {
+  const strip = document.getElementById('results-saved-plans-strip');
+  if (!strip) return;
+  if (savedPlans.length === 0) {
+    strip.classList.add('hidden');
+    strip.innerHTML = '';
     return;
   }
 
-  state.batchSize = size;
-  state.batchHours = hours;
-  state.batchMins = (hours === 0 && mins === 0) ? 1 : mins;
-  state.commanderUid = String(getVal('m-commanderUid')).trim();
-  state.stateNum = String(getVal('m-stateNum')).trim();
-  state.tempBuffs = { ...runtime.modalTempBuffs };
-  state.termsAccepted = true;
-  state.campProfileSaved = true;
-  markServerOnboardingCompleted();
-
-  updateHeaderCampIndicator();
-  renderServerTacticalStrip();
-  renderAllianceDuelReminder();
-  renderStepper();
-  if (runtime.currentStep === 2) renderStep2NavBar();
-  if (runtime.currentStep === 3) renderStep3All();
-  if (runtime.currentStep === 4) renderResultsScreen();
-
-  closeModal('modal-camp');
-  showToast(t('toasts.campUpdated'), 'success');
+  strip.classList.remove('hidden');
+  const preview = savedPlans.slice(0, 2);
+  strip.innerHTML = `
+    <div class="p-3.5 sm:p-4 rounded-2xl bg-black/40 border border-white/[0.1] space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-extrabold text-white">${escapeHtml(t('plans.stripTitle', { count: savedPlans.length }))}</span>
+        <button type="button" onclick="openPlansModal()" class="text-xs sm:text-sm font-bold text-accent-2 hover:text-white underline underline-offset-4 cursor-pointer">
+          ${escapeHtml(t('plans.stripOpenAll'))}
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        ${preview.map(p => {
+          const ptsTxt = p.results.pointsReady
+            ? t('plans.ptsUnit', { val: fmtNum(p.results.totalPoints) })
+            : t('plans.unset');
+          return `
+            <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.09] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-sm text-white block truncate">${escapeHtml(getPlanDisplayTitle(p))}</strong>
+                <span class="mono-num text-xs text-slate-300 block truncate">${escapeHtml(fmtNum(p.results.troops))} • ${escapeHtml(formatDurationCompact(p.results.totalSec))} • ${escapeHtml(ptsTxt)}</span>
+              </div>
+              <button type="button" onclick="loadSavedPlan('${p.id}')" class="plan-action-btn is-primary shrink-0">
+                ${escapeHtml(t('plans.loadBtn'))}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
-function resetCampProfile() {
-  try {
-    localStorage.removeItem(STORAGE_STATE);
-    localStorage.removeItem(STORAGE_SERVER_ONBOARDING);
-  } catch {}
-  state = createDefaultState();
+function openPlansModal() {
+  renderPlansModal();
+  openModal('modal-plans');
+}
+
+function toggleComparePlan(planId) {
+  const idx = runtime.comparePlanIds.indexOf(planId);
+  if (idx >= 0) {
+    runtime.comparePlanIds.splice(idx, 1);
+  } else {
+    if (runtime.comparePlanIds.length >= 2) {
+      runtime.comparePlanIds.shift();
+    }
+    runtime.comparePlanIds.push(planId);
+  }
+  renderPlansModal();
+}
+
+function compareLatestTwoPlans() {
+  if (savedPlans.length < 2) {
+    showToast(t('toasts.needTwoToCompare'), 'info');
+    return;
+  }
+  runtime.comparePlanIds = [savedPlans[0].id, savedPlans[1].id];
+  renderPlansModal();
+}
+
+function clearPlanComparison() {
+  runtime.comparePlanIds = [];
+  renderPlansModal();
+}
+
+function renderPlansCompareArea() {
+  const box = document.getElementById('plans-compare-area');
+  if (!box) return;
+  if (runtime.comparePlanIds.length < 2) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const planA = savedPlans.find(p => p.id === runtime.comparePlanIds[0]);
+  const planB = savedPlans.find(p => p.id === runtime.comparePlanIds[1]);
+  if (!planA || !planB) {
+    runtime.comparePlanIds = [];
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const bothPts = planA.results.pointsReady && planB.results.pointsReady;
+  let diffSummary = '';
+  if (bothPts) {
+    const ptsDiff = planA.results.totalPoints - planB.results.totalPoints;
+    const ptsPart = ptsDiff > 0
+      ? t('plans.diffPtsHigher', { pts: fmtNum(ptsDiff) })
+      : ptsDiff < 0
+        ? t('plans.diffPtsLower', { pts: fmtNum(Math.abs(ptsDiff)) })
+        : t('plans.diffPtsEqual');
+
+    let effPart = '';
+    if (planA.results.ptsPerHour > 0 && planB.results.ptsPerHour > 0) {
+      const pct = Math.round(((planA.results.ptsPerHour - planB.results.ptsPerHour) / planB.results.ptsPerHour) * 100);
+      if (pct > 0) effPart = ' ' + t('plans.diffEffHigher', { pct });
+      else if (pct < 0) effPart = ' ' + t('plans.diffEffLower', { pct });
+    }
+    diffSummary = `${ptsPart}${effPart}`;
+  } else {
+    const tDiff = planA.results.troops - planB.results.troops;
+    diffSummary = t('plans.diffNoPts', { troops: `${tDiff >= 0 ? '+' : ''}${fmtNum(tDiff)}` });
+  }
+
+  const renderSide = (plan, tagLabel) => `
+    <div class="p-3 rounded-xl bg-black/50 border border-white/[0.1] space-y-1.5 text-xs sm:text-sm">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent-soft text-accent-2">${escapeHtml(tagLabel)}</span>
+        <span class="mono-num text-xs text-slate-400">${escapeHtml(plan.serverNum ? `${t('strip.statePrefix')}${plan.serverNum} • ` : '')}${escapeHtml(plan.gen)}</span>
+      </div>
+      <strong class="text-white block truncate">${escapeHtml(getPlanDisplayTitle(plan))}</strong>
+      <p class="text-slate-300">${escapeHtml(t('plans.metricTroops'))}: <strong class="mono-num text-white">${escapeHtml(fmtNum(plan.results.troops))}</strong></p>
+      <p class="text-slate-300">${escapeHtml(t('plans.metricTime'))}: <strong class="mono-num text-white">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong></p>
+      <p class="text-slate-300">${escapeHtml(t('plans.metricPoints'))}: <strong class="mono-num text-accent-2">${escapeHtml(plan.results.pointsReady ? fmtNum(plan.results.totalPoints) : t('plans.unset'))}</strong></p>
+      <p class="text-slate-300">${escapeHtml(t('plans.metricEff'))}: <strong class="mono-num text-white">${escapeHtml(plan.results.pointsReady && plan.results.ptsPerHour > 0 ? t('plans.ptsPerHrUnit', { val: fmtNum(plan.results.ptsPerHour) }) : '—')}</strong></p>
+    </div>
+  `;
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="plans-compare-box space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(t('plans.compareTitle'))}</h3>
+        <button type="button" onclick="clearPlanComparison()" class="text-xs font-bold text-slate-300 hover:text-white underline underline-offset-4 cursor-pointer">
+          ${escapeHtml(t('plans.compareClose'))}
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        ${renderSide(planA, t('plans.planA'))}
+        ${renderSide(planB, t('plans.planB'))}
+      </div>
+      <p class="text-xs sm:text-sm text-slate-100 bg-black/45 rounded-xl px-3.5 py-2.5 border border-white/[0.08]">
+        <strong class="text-accent-2">${escapeHtml(t('plans.diffLabel'))}</strong> ${escapeHtml(diffSummary)}
+      </p>
+    </div>
+  `;
+}
+
+function renderPlansModal() {
+  const capEl = document.getElementById('modal-plans-cap');
+  const listEl = document.getElementById('plans-list-area');
+  const footerEl = document.getElementById('plans-modal-footer');
+  const cmpLatestBtn = document.getElementById('btn-compare-latest');
+
+  if (capEl) capEl.textContent = `${savedPlans.length}/${MAX_SAVED_PLANS}`;
+
+  const validIds = new Set(savedPlans.map(p => p.id));
+  runtime.comparePlanIds = runtime.comparePlanIds.filter(id => validIds.has(id));
+
+  renderPlansCompareArea();
+
+  if (!listEl) return;
+
+  if (savedPlans.length === 0) {
+    if (footerEl) footerEl.classList.add('hidden');
+    listEl.innerHTML = `
+      <div class="p-6 rounded-2xl bg-black/40 border border-white/[0.09] text-center space-y-2">
+        <strong class="text-base text-white block">${escapeHtml(t('plans.emptyTitle'))}</strong>
+        <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(t('plans.emptyDesc'))}</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (footerEl) footerEl.classList.remove('hidden');
+  if (cmpLatestBtn) cmpLatestBtn.classList.toggle('hidden', savedPlans.length < 2);
+
+  listEl.innerHTML = savedPlans.map(plan => {
+    const isCmp = runtime.comparePlanIds.includes(plan.id);
+    const metaBadges = [];
+    if (plan.serverNum) metaBadges.push(`${t('strip.statePrefix')}${plan.serverNum}`);
+    if (plan.gen) metaBadges.push(plan.gen);
+    const ptsText = plan.results.pointsReady
+      ? t('plans.ptsUnit', { val: fmtNum(plan.results.totalPoints) })
+      : t('plans.unset');
+
+    return `
+      <article class="plan-card ${isCmp ? 'is-compared' : ''} space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0 space-y-0.5">
+            <h3 class="text-base font-extrabold text-white truncate">${escapeHtml(getPlanDisplayTitle(plan))}</h3>
+            <p class="text-xs text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>${escapeHtml(getUnitLabelById(plan.troopClass))}</span>
+              <span>•</span>
+              <span>${escapeHtml(getEventLabelById(plan.troopEventPreset))}</span>
+              <span>•</span>
+              <span>${escapeHtml(getCalcModeLabel(plan.calcMode))}</span>
+            </p>
+          </div>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <span class="mono-num text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/12 text-slate-200">${escapeHtml(metaBadges.join(' • '))}</span>
+            <span class="mono-num text-[11px] text-slate-400" dir="ltr">${escapeHtml(formatPlanDate(plan.createdAt))}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs bg-black/35 rounded-xl p-2.5 border border-white/[0.06]">
+          <div>
+            <span class="text-slate-400 block">${escapeHtml(t('plans.metricTroops'))}</span>
+            <strong class="mono-num text-white block mt-0.5">${escapeHtml(fmtNum(plan.results.troops))}</strong>
+            <span class="mono-num text-[11px] text-slate-400">${escapeHtml(t('plans.batchesUnit', { val: fmtNum(plan.results.batchesRounded) }))}</span>
+          </div>
+          <div>
+            <span class="text-slate-400 block">${escapeHtml(t('plans.metricTime'))}</span>
+            <strong class="mono-num text-white block mt-0.5">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong>
+          </div>
+          <div>
+            <span class="text-slate-400 block">${escapeHtml(t('plans.metricPoints'))}</span>
+            <strong class="mono-num text-accent-2 block mt-0.5">${escapeHtml(ptsText)}</strong>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="loadSavedPlan('${plan.id}')" class="plan-action-btn is-primary">
+              ${escapeHtml(t('plans.loadBtn'))}
+            </button>
+            <button type="button" onclick="copySavedPlanSummary('${plan.id}')" class="plan-action-btn">
+              ${escapeHtml(t('plans.copyBtn'))}
+            </button>
+            ${savedPlans.length >= 2 ? `
+              <button type="button" onclick="toggleComparePlan('${plan.id}')" class="plan-action-btn ${isCmp ? 'is-active-cmp' : ''}">
+                ${escapeHtml(isCmp ? t('plans.comparingBtn') : t('plans.compareBtn'))}
+              </button>
+            ` : ''}
+          </div>
+          <button type="button" onclick="deleteSavedPlan('${plan.id}')" class="plan-action-btn is-danger">
+            ${escapeHtml(t('plans.deleteBtn'))}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function loadSavedPlan(planId) {
+  const plan = savedPlans.find(p => p.id === planId);
+  if (!plan) return;
+
+  state.calcMode = plan.calcMode || 'by_count';
+  state.troopMode = plan.troopMode || 'new';
+  state.troopClass = plan.troopClass || 'shielder';
+  state.troopTier = plan.troopTier || 'T9';
+  state.promoteFromTier = plan.promoteFromTier || 'T8';
+  state.promoteToTier = plan.promoteToTier || 'T9';
+  state.troopEventPreset = plan.troopEventPreset || 'seasonal';
+
+  if (plan.customEventSnapshot && state.customEventConfig[state.troopEventPreset]) {
+    state.customEventConfig[state.troopEventPreset] = { ...plan.customEventSnapshot };
+  }
+
+  if (plan.inputs) {
+    state.targetTroopCount = plan.inputs.targetTroopCount ?? state.targetTroopCount;
+    state.speedDays = plan.inputs.speedDays ?? state.speedDays;
+    state.speedHours = plan.inputs.speedHours ?? state.speedHours;
+    state.speedMins = plan.inputs.speedMins ?? state.speedMins;
+    state.targetPoints = plan.inputs.targetPoints ?? state.targetPoints;
+    state.batchSize = Math.max(1, parseInt(plan.inputs.batchSize, 10) || state.batchSize);
+    state.batchHours = Math.max(0, parseInt(plan.inputs.batchHours, 10) || 0);
+    state.batchMins = Math.max(0, parseInt(plan.inputs.batchMins, 10) || 0);
+    if (plan.inputs.tempBuffs) {
+      state.tempBuffs = { ...state.tempBuffs, ...plan.inputs.tempBuffs };
+    }
+  }
+
+  if (plan.serverNum !== undefined && plan.serverNum !== '') {
+    state.stateNum = plan.serverNum;
+    markServerOnboardingCompleted();
+  }
+
+  state.batchConfigured = true;
   autoSave();
-  updateHeaderCampIndicator();
   renderServerTacticalStrip();
-  renderAllianceDuelReminder();
-  closeModal('modal-camp');
-  goToStep(1);
-  showToast(t('toasts.campReset'), 'info');
+  renderStep3All();
+  closeModal('modal-plans');
+  goToStep(4, true);
+  showToast(t('toasts.planLoaded'), 'success');
+}
+
+function copySavedPlanSummary(planId) {
+  const plan = savedPlans.find(p => p.id === planId);
+  if (!plan) return;
+
+  const opText = plan.troopMode === 'promote'
+    ? t('copy.opPromote', { from: plan.promoteFromTier, to: plan.promoteToTier })
+    : t('copy.opNew', { tier: plan.troopTier });
+
+  const metaParts = [];
+  if (plan.serverNum) metaParts.push(t('copy.stateMeta', { num: plan.serverNum }));
+  if (plan.gen) metaParts.push(plan.gen);
+
+  const ptsText = plan.results.pointsReady
+    ? t('copy.ptsValue', { pts: fmtNum(plan.results.totalPoints) })
+    : t('copy.ptsUnset');
+
+  const lines = [
+    `${getPlanDisplayTitle(plan)} — ${t('copy.summaryTitle', { meta: metaParts.join(' • ') })}`,
+    t('copy.lineOp', { op: opText, unit: getUnitLabelById(plan.troopClass) }),
+    t('copy.lineEvent', { event: getEventLabelById(plan.troopEventPreset), mode: getCalcModeLabel(plan.calcMode) }),
+    t('copy.lineCount', { troops: fmtNum(plan.results.troops), batches: plan.results.batchesRounded, size: fmtNum(plan.results.effectiveBatchSize) }),
+    t('copy.lineTime', { dur: formatDurationAr(plan.results.totalSec), mins: fmtNum(plan.results.totalMins) }),
+    t('copy.linePoints', { pts: ptsText }),
+    t('copy.linePreStart', { dur: formatDurationAr(plan.results.effectiveBatchSec || 0) }),
+    'TactikOps | https://tactikops.pages.dev'
+  ];
+
+  copyTextSafe(lines.join('\n'), t('toasts.planCopied'));
+}
+
+function deleteSavedPlan(planId) {
+  savedPlans = savedPlans.filter(p => p.id !== planId);
+  runtime.comparePlanIds = runtime.comparePlanIds.filter(id => id !== planId);
+  persistSavedPlans();
+  updateHeaderPlansBadge();
+  renderPlansModal();
+  renderResultsSavedPlansStrip();
+  showToast(t('toasts.planDeleted'), 'info');
+}
+
+function clearAllSavedPlans() {
+  savedPlans = [];
+  runtime.comparePlanIds = [];
+  persistSavedPlans();
+  updateHeaderPlansBadge();
+  renderPlansModal();
+  renderResultsSavedPlansStrip();
+  showToast(t('toasts.plansCleared'), 'info');
 }
 
 function submitSuggestion(event) {
@@ -1841,7 +2180,7 @@ window.addEventListener('keydown', e => {
     if (ob && !ob.classList.contains('hidden')) {
       skipServerOnboarding();
     }
-    ['modal-camp', 'modal-about', 'modal-privacy', 'modal-contact'].forEach(closeModal);
+    ['modal-plans', 'modal-about', 'modal-privacy', 'modal-contact'].forEach(closeModal);
   }
 });
 
@@ -1853,7 +2192,7 @@ window.addEventListener('DOMContentLoaded', () => {
   resizeEmberCanvas();
   startEmberLoop();
   startUtcResetTimer();
-  updateHeaderCampIndicator();
+  updateHeaderPlansBadge();
   renderUpcomingTools();
   renderAllianceDuelReminder();
   goToStep(1);
