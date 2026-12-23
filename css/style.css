@@ -524,50 +524,29 @@ details.timing-tip summary::-webkit-details-marker {
   }
 }
 
-/* Optional Onboarding Gen Buttons & VS Day Pills */
-.gen-choice-btn {
-  padding: 9px 6px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #E2E8F0;
-  transition: all 0.18s ease;
-  cursor: pointer;
-  text-align: center;
+/* Read-Only Live Auto-Inferred Server Preview Card */
+.auto-preview-card {
+  border-radius: 16px;
+  padding: 13px 14px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.1) 0%, rgba(5, 6, 8, 0.72) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
 }
-.gen-choice-btn:hover {
-  border-color: rgba(var(--accent-rgb), 0.55);
-  color: #FFFFFF;
-}
-.gen-choice-btn.is-active {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
-  border-color: var(--accent-2);
-  color: #050608;
-  font-weight: 800;
-  box-shadow: 0 6px 18px -5px rgba(var(--accent-rgb), 0.65);
-}
-
-.vs-day-pill {
-  padding: 6px 10px;
-  border-radius: 10px;
-  font-size: 13px;
+.unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #CBD5E1;
-  transition: all 0.16s ease;
-  cursor: pointer;
-  white-space: nowrap;
+  color: #E2E8F0;
 }
-.vs-day-pill:hover {
-  border-color: rgba(var(--accent-rgb), 0.55);
-  color: #FFFFFF;
-}
-.vs-day-pill.is-active {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
-  border-color: var(--accent-2);
-  color: #050608;
-  font-weight: 800;
+.unlock-chip.is-accent {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: #FFB067;
 }
 
 /* Alliance Duel 6-Stage Reminder Rows */

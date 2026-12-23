@@ -7,8 +7,6 @@
 
 const {
   PRIVATE_VOTE_ENDPOINT,
-  SERVER_GENS,
-  ALLIANCE_DUEL_STAGES,
   VERIFIED_SEASONAL_POINTS,
   TIER_BASE_TIME_WEIGHT,
   TROOP_TIERS,
@@ -16,7 +14,9 @@ const {
   CALC_MODES,
   TROOP_EVENT_PRESETS,
   UPCOMING_TOOLS,
-  inferGenFromDistrict
+  resolveServerProfile,
+  getAutoAllianceDuelDay,
+  getFilteredAllianceDuelStages
 } = window.AEGIS_DATA;
 
 // ---------------------------------------------------------------------
@@ -38,8 +38,6 @@ function createDefaultState() {
     batchMins: 0,
     commanderUid: '',
     stateNum: '',
-    manualGen: 'G2',
-    vsDay: 'default', // 'default' | 1..6
 
     // Optional Temp Buffs (ALL OFF by default)
     tempBuffs: {
@@ -102,10 +100,6 @@ function loadPersistedState() {
     merged.campProfileSaved = Boolean(merged.campProfileSaved);
     merged.termsAccepted = Boolean(merged.termsAccepted);
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
-    if (merged.vsDay !== 'default') {
-      const d = parseInt(merged.vsDay, 10);
-      merged.vsDay = (Number.isFinite(d) && d >= 1 && d <= 6) ? d : 'default';
-    }
     merged.batchSize = Math.max(1, parseInt(merged.batchSize, 10) || defaults.batchSize);
     merged.batchHours = Math.max(0, Math.min(999, parseInt(merged.batchHours, 10) || 0));
     merged.batchMins = Math.max(0, Math.min(59, parseInt(merged.batchMins, 10) || 0));
@@ -168,12 +162,9 @@ const runtime = {
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   emberRafId: null,
   utcTimerId: null,
+  lastUtcDay: null,
   lastCalcSnapshot: null,
-  modalTempBuffs: null,
-  modalGen: null,
-  modalVsDay: 'default',
-  obGen: 'G2',
-  obVsDay: 'default'
+  modalTempBuffs: null
 };
 
 function autoSave() {
@@ -186,8 +177,12 @@ function hasSavedCampReady() {
   return Boolean(state.campProfileSaved && state.termsAccepted);
 }
 
+function getCurrentServerProfile() {
+  return resolveServerProfile(state.stateNum);
+}
+
 function getEffectiveGen() {
-  return state.manualGen || inferGenFromDistrict(state.stateNum);
+  return getCurrentServerProfile().gen;
 }
 
 // ---------------------------------------------------------------------
@@ -970,7 +965,7 @@ function renderStep3All() {
   if (termsEl) termsEl.checked = Boolean(state.termsAccepted);
 
   renderTempBuffs();
-  renderGenPills();
+  renderStep3AutoGenBadge();
   updateCalibrationReadout();
 }
 
@@ -997,28 +992,19 @@ function setCampField(field, val) {
 
 function onProfileField(field, val) {
   state[field] = String(val || '').trim();
-  if (field === 'stateNum' && state.stateNum) {
-    state.manualGen = inferGenFromDistrict(state.stateNum);
-    renderGenPills();
-  }
   autoSave();
+  renderStep3AutoGenBadge();
   renderServerTacticalStrip();
+  renderAllianceDuelReminder();
 }
 
-function setManualGen(gen) {
-  state.manualGen = gen;
-  autoSave();
-  renderGenPills();
-  renderServerTacticalStrip();
-}
-
-function renderGenPills() {
-  const box = document.getElementById('gen-override-pills');
-  if (!box) return;
-  const gen = getEffectiveGen();
-  box.innerHTML = ['G1', 'G2', 'G3', 'G4'].map(g => `
-    <button type="button" onclick="setManualGen('${g}')" class="py-2 rounded-xl mono-num text-sm font-bold transition-all ${gen === g ? 'pill-amber-active' : 'bg-white/[0.05] text-slate-300 hover:text-white border border-white/12'}">${g}</button>
-  `).join('');
+function renderStep3AutoGenBadge() {
+  const badge = document.getElementById('step3-auto-gen-badge');
+  if (!badge) return;
+  const prof = getCurrentServerProfile();
+  badge.textContent = prof.hasServer
+    ? `${prof.gen} • ~${prof.ageDays} يوم`
+    : `${prof.gen} • افتراضي`;
 }
 
 function toggleTempBuff(key) {
@@ -1240,25 +1226,34 @@ function renderResultsScreen() {
 function renderAllianceDuelReminder() {
   const box = document.getElementById('alliance-duel-reminder-body');
   if (!box) return;
-  const activeDay = Number(state.vsDay);
+  const prof = getCurrentServerProfile();
+  const autoDay = getAutoAllianceDuelDay(prof);
+  const stages = getFilteredAllianceDuelStages(prof);
   const seasonalLine = TROOP_TIERS.map(t => `${t}=${VERIFIED_SEASONAL_POINTS[t]}`).join(' • ');
+
+  const serverScopeLabel = prof.hasServer
+    ? `مقاطعة #${prof.serverNum} (${prof.gen} • ~${prof.ageDays} يوم)`
+    : `${prof.gen} (افتراضي — أدخل رقم سيرفرك للتخصيص)`;
+
+  const svsNote = prof.features.svsRaid
+    ? ' — وبعد غارة SvS تعيد الإغاثة الميدانية حتى 100% من الجرحى.'
+    : ' — ستُفتح مهام سفن الشحن وSvS تلقائياً في الجدول مع تقدّم عمر سيرفرك.';
 
   box.innerHTML = `
     <div class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-sm font-extrabold text-white">جدول المراحل الست — مبارزة التحالف (VS)</span>
-        ${activeDay >= 1 && activeDay <= 6
-          ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">سيرفرك اليوم: المرحلة ${activeDay}</span>`
-          : `<button type="button" onclick="openServerOnboarding(true)" class="text-xs font-bold text-accent-2 hover:text-white underline underline-offset-4">حدّد مرحلة سيرفرك اليوم</button>`}
+        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">${escapeHtml(autoDay.shortLabel)} • ${escapeHtml(serverScopeLabel)}</span>
       </div>
+      ${autoDay.isRestDay ? `<div class="duel-stage-row is-today text-xs sm:text-sm text-amber-100 font-bold">${escapeHtml(autoDay.detailLabel)}</div>` : ''}
       <div class="grid grid-cols-1 gap-1.5">
-        ${ALLIANCE_DUEL_STAGES.map(st => {
-          const isToday = activeDay === st.day;
+        ${stages.map(st => {
+          const isToday = !autoDay.isRestDay && autoDay.day === st.day;
           return `
             <div class="duel-stage-row ${isToday ? 'is-today' : ''}">
               <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <strong class="text-sm ${isToday ? 'text-accent-2' : 'text-white'}">${st.title}</strong>
-                ${isToday ? '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent text-[#050608]">اليوم في سيرفرك</span>' : ''}
+                ${isToday ? '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-accent text-[#050608]">مرحلة اليوم (UTC)</span>' : ''}
               </div>
               <p class="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed">${st.tasks}</p>
             </div>
@@ -1267,7 +1262,7 @@ function renderAllianceDuelReminder() {
       </div>
     </div>
     <p class="text-xs sm:text-sm text-amber-100 bg-accent-soft/60 border border-accent/30 rounded-xl px-3.5 py-2.5 leading-relaxed">
-      تذكير: ترتيب الأيام قد يختلف حسب سيرفرك؛ يمكنك بدء دفعة تدريب طويلة يوم التدريب وإنهاؤها بالتسريعات في يوم التسريعات — وبعد غارة SvS تعيد الإغاثة الميدانية حتى 100% من الجرحى.
+      تذكير: يمكنك بدء دفعة تدريب طويلة يوم التدريب وإنهاؤها بالتسريعات في يوم التسريعات${svsNote}
     </p>
     <div class="text-xs text-slate-300 bg-black/35 border border-white/[0.07] rounded-xl px-3 py-2 space-y-0.5">
       <span class="font-bold text-emerald-300 block">مرجع نقاط الفعالية الموسمية الموثّق 100%:</span>
@@ -1412,7 +1407,7 @@ function renderUpcomingTools() {
 }
 
 // ---------------------------------------------------------------------
-// 11B. OPTIONAL SERVER ONBOARDING & TACTICAL HEADER STRIP + UTC RESET
+// 11B. FULLY AUTOMATIC SERVER TIMELINE, ONBOARDING PREVIEW & UTC STRIP
 // ---------------------------------------------------------------------
 function hasServerOnboardingCompleted() {
   try {
@@ -1427,10 +1422,47 @@ function markServerOnboardingCompleted() {
   autoSave();
 }
 
-function openServerOnboarding(isEdit = false) {
-  runtime.obGen = getEffectiveGen();
-  runtime.obVsDay = state.vsDay || 'default';
+function buildAutoServerPreviewHtml(rawServerNum) {
+  const prof = resolveServerProfile(rawServerNum);
+  const autoDay = getAutoAllianceDuelDay(prof);
 
+  if (!prof.hasServer) {
+    return `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-300">المعاينة التلقائية للسيرفر</span>
+          <span class="mono-num text-xs font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300">افتراضي: ${prof.gen}</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          اكتب رقم سيرفرك بالأعلى ليعرض لك النظام تلقائياً الجيل (<span class="mono-num text-white">G1–G4</span>)، العمر التقديري، والأنظمة المفتوحة حالياً في سيرفرك.
+        </p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="mono-num text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent text-[#050608]">${prof.gen}</span>
+          <strong class="text-sm text-white">مقاطعة #${escapeHtml(prof.serverNum)}</strong>
+        </div>
+        <span class="mono-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/50 border border-accent/35 text-accent-2">~${prof.ageDays} يوم (${prof.ageRangeLabel})</span>
+      </div>
+      <div class="space-y-1.5">
+        <span class="text-xs font-bold text-slate-300 block">الأنظمة المفتوحة حالياً في سيرفرك:</span>
+        <div class="flex flex-wrap gap-1.5">
+          ${prof.unlocks.map((u, idx) => `<span class="unlock-chip ${idx === 0 ? 'is-accent' : ''}">✓ ${escapeHtml(u)}</span>`).join('')}
+        </div>
+      </div>
+      <p class="text-xs text-slate-300 pt-1.5 border-t border-white/[0.08]">
+        <strong class="text-accent-2">حالة اليوم (UTC):</strong> ${escapeHtml(autoDay.detailLabel)}
+      </p>
+    </div>
+  `;
+}
+
+function openServerOnboarding(isEdit = false) {
   const inp = document.getElementById('ob-stateNum');
   if (inp) inp.value = state.stateNum || '';
 
@@ -1439,74 +1471,30 @@ function openServerOnboarding(isEdit = false) {
     skipBtn.textContent = isEdit ? 'إغلاق بدون تعديل' : 'تخطّي للحاسبة مباشرة ←';
   }
 
-  renderOnboardingGenGrid();
-  renderOnboardingVsDays();
+  renderOnboardingAutoPreview(state.stateNum || '');
   openModal('modal-onboarding');
 }
 
 function onOnboardingStateInput(val) {
-  const cleaned = String(val || '').trim();
-  if (cleaned) {
-    runtime.obGen = inferGenFromDistrict(cleaned);
-    renderOnboardingGenGrid();
-  }
+  renderOnboardingAutoPreview(val);
 }
 
-function renderOnboardingGenGrid() {
-  const grid = document.getElementById('ob-gen-grid');
-  if (!grid) return;
-  grid.innerHTML = SERVER_GENS.map(g => {
-    const active = runtime.obGen === g.id;
-    return `
-      <button type="button" onclick="setOnboardingGen('${g.id}')" class="gen-choice-btn ${active ? 'is-active' : ''}">
-        <span class="mono-num text-sm font-extrabold block">${g.label}</span>
-        <span class="text-xs block mt-0.5 ${active ? 'text-[#050608]/85 font-bold' : 'text-slate-400'}">(${g.ageLabel})</span>
-      </button>
-    `;
-  }).join('');
-}
-
-function setOnboardingGen(gen) {
-  runtime.obGen = gen;
-  renderOnboardingGenGrid();
-}
-
-function renderOnboardingVsDays() {
-  const box = document.getElementById('ob-vs-day-pills');
+function renderOnboardingAutoPreview(rawVal) {
+  const box = document.getElementById('ob-auto-preview');
   if (!box) return;
-  const opts = [
-    { val: 'default', label: 'افتراضي' },
-    { val: 1, label: 'يوم 1' },
-    { val: 2, label: 'يوم 2' },
-    { val: 3, label: 'يوم 3' },
-    { val: 4, label: 'يوم 4' },
-    { val: 5, label: 'يوم 5' },
-    { val: 6, label: 'يوم 6' }
-  ];
-  box.innerHTML = opts.map(o => {
-    const active = String(runtime.obVsDay) === String(o.val);
-    const arg = o.val === 'default' ? "'default'" : o.val;
-    return `<button type="button" onclick="setOnboardingVsDay(${arg})" class="vs-day-pill ${active ? 'is-active' : ''}">${o.label}</button>`;
-  }).join('');
-}
-
-function setOnboardingVsDay(val) {
-  runtime.obVsDay = val;
-  renderOnboardingVsDays();
+  box.innerHTML = buildAutoServerPreviewHtml(rawVal);
 }
 
 function saveServerOnboarding() {
   const rawState = String(document.getElementById('ob-stateNum')?.value || '').trim();
   state.stateNum = rawState;
-  state.manualGen = runtime.obGen || (rawState ? inferGenFromDistrict(rawState) : getEffectiveGen());
-  state.vsDay = runtime.obVsDay || 'default';
   markServerOnboardingCompleted();
 
   closeModal('modal-onboarding');
   renderServerTacticalStrip();
   renderAllianceDuelReminder();
   if (runtime.currentStep === 3) renderStep3All();
-  showToast('تم حفظ إعدادات سيرفرك وتخصيص التوصيات بنجاح!', 'success');
+  showToast('تم حفظ إعدادات سيرفرك وتخصيص التوصيات تلقائياً!', 'success');
 }
 
 function skipServerOnboarding() {
@@ -1528,22 +1516,28 @@ function renderServerTacticalStrip() {
 
   const stateBadge = document.getElementById('strip-state-badge');
   const genBadge = document.getElementById('strip-gen-badge');
+  const dayBadge = document.getElementById('strip-day-badge');
   const tipEl = document.getElementById('strip-gen-tip');
 
-  const gen = getEffectiveGen();
-  const genObj = SERVER_GENS.find(g => g.id === gen) || SERVER_GENS[1];
+  const prof = getCurrentServerProfile();
+  const autoDay = getAutoAllianceDuelDay(prof);
 
   if (stateBadge) {
-    if (state.stateNum) {
-      stateBadge.textContent = `مقاطعة #${state.stateNum}`;
+    if (prof.hasServer) {
+      stateBadge.textContent = `مقاطعة #${prof.serverNum}`;
       stateBadge.classList.remove('hidden');
     } else {
       stateBadge.textContent = '';
       stateBadge.classList.add('hidden');
     }
   }
-  if (genBadge) genBadge.textContent = genObj.label;
-  if (tipEl) tipEl.textContent = genObj.tip;
+  if (genBadge) {
+    genBadge.textContent = prof.hasServer ? `${prof.gen} • ~${prof.ageDays}ي` : prof.gen;
+  }
+  if (dayBadge) {
+    dayBadge.textContent = autoDay.shortLabel;
+  }
+  if (tipEl) tipEl.textContent = prof.tip;
 
   updateUtcResetCountdown();
 }
@@ -1552,6 +1546,14 @@ function updateUtcResetCountdown() {
   const el = document.getElementById('utc-reset-countdown');
   if (!el) return;
   const now = new Date();
+  const utcDay = now.getUTCDay();
+  if (runtime.lastUtcDay !== null && runtime.lastUtcDay !== utcDay) {
+    runtime.lastUtcDay = utcDay;
+    renderServerTacticalStrip();
+    renderAllianceDuelReminder();
+  } else {
+    runtime.lastUtcDay = utcDay;
+  }
   const nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
   const diffSec = Math.max(0, Math.floor((nextUtc - now.getTime()) / 1000));
   const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
@@ -1571,8 +1573,6 @@ function startUtcResetTimer() {
 // ---------------------------------------------------------------------
 function openCampModal() {
   runtime.modalTempBuffs = { ...state.tempBuffs };
-  runtime.modalGen = getEffectiveGen();
-  runtime.modalVsDay = state.vsDay || 'default';
 
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('m-batchSize', state.batchSize);
@@ -1583,55 +1583,19 @@ function openCampModal() {
   const termsEl = document.getElementById('m-termsAccepted');
   if (termsEl) termsEl.checked = Boolean(state.termsAccepted);
 
-  renderModalGenPills();
-  renderModalVsDays();
+  renderModalServerAutoPreview(state.stateNum || '');
   renderModalTempBuffs();
   openModal('modal-camp');
 }
 
 function onModalStateNumInput(val) {
-  const cleaned = String(val || '').trim();
-  if (cleaned) {
-    runtime.modalGen = inferGenFromDistrict(cleaned);
-    renderModalGenPills();
-  }
+  renderModalServerAutoPreview(val);
 }
 
-function renderModalVsDays() {
-  const box = document.getElementById('m-vs-day-pills');
+function renderModalServerAutoPreview(rawVal) {
+  const box = document.getElementById('m-server-auto-preview');
   if (!box) return;
-  const opts = [
-    { val: 'default', label: 'افتراضي' },
-    { val: 1, label: 'يوم 1' },
-    { val: 2, label: 'يوم 2' },
-    { val: 3, label: 'يوم 3' },
-    { val: 4, label: 'يوم 4' },
-    { val: 5, label: 'يوم 5' },
-    { val: 6, label: 'يوم 6' }
-  ];
-  box.innerHTML = opts.map(o => {
-    const active = String(runtime.modalVsDay) === String(o.val);
-    const arg = o.val === 'default' ? "'default'" : o.val;
-    return `<button type="button" onclick="setModalVsDay(${arg})" class="vs-day-pill ${active ? 'is-active' : ''}">${o.label}</button>`;
-  }).join('');
-}
-
-function setModalVsDay(val) {
-  runtime.modalVsDay = val;
-  renderModalVsDays();
-}
-
-function renderModalGenPills() {
-  const box = document.getElementById('m-gen-pills');
-  if (!box) return;
-  box.innerHTML = ['G1', 'G2', 'G3', 'G4'].map(g => `
-    <button type="button" onclick="setModalGen('${g}')" class="py-2 rounded-xl mono-num text-sm font-bold transition-all ${runtime.modalGen === g ? 'pill-amber-active' : 'bg-white/[0.05] text-slate-300 hover:text-white border border-white/12'}">${g}</button>
-  `).join('');
-}
-
-function setModalGen(g) {
-  runtime.modalGen = g;
-  renderModalGenPills();
+  box.innerHTML = buildAutoServerPreviewHtml(rawVal);
 }
 
 function renderModalTempBuffs() {
@@ -1672,8 +1636,6 @@ function saveCampModal() {
   state.batchMins = (hours === 0 && mins === 0) ? 1 : mins;
   state.commanderUid = String(getVal('m-commanderUid')).trim();
   state.stateNum = String(getVal('m-stateNum')).trim();
-  state.manualGen = runtime.modalGen || getEffectiveGen();
-  state.vsDay = runtime.modalVsDay || 'default';
   state.tempBuffs = { ...runtime.modalTempBuffs };
   state.termsAccepted = true;
   state.campProfileSaved = true;

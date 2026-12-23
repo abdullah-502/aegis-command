@@ -25,7 +25,7 @@
 
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="apple-touch-icon" href="assets/unit-shielder.jpg" />
-  <link rel="manifest" href="manifest.json?v=clean3" />
+  <link rel="manifest" href="manifest.json?v=clean4" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,7 +47,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=clean3" />
+  <link rel="stylesheet" href="css/style.css?v=clean4" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -101,12 +101,13 @@
       </p>
     </section>
 
-    <!-- Single-Line Quiet Tactical Server Strip (Shown after onboarding save/skip, editable on click) -->
+    <!-- Single-Line Quiet Tactical Server Strip (Fully Auto-Inferred, Editable on Click) -->
     <div id="server-tactical-strip-wrap" class="hidden -mt-4">
-      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" title="اضغط لتعديل السيرفر والجيل">
-        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+      <button type="button" id="server-tactical-strip" onclick="openServerOnboarding(true)" class="tactical-strip" title="اضغط لتعديل رقم السيرفر">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-full flex-wrap">
           <span id="strip-state-badge" class="hidden mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-white"></span>
           <span id="strip-gen-badge" class="mono-num text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/45 text-accent-2">G2</span>
+          <span id="strip-day-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/12 text-slate-200"></span>
           <span class="mono-num text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-black/55 border border-white/12 text-slate-200" dir="ltr">
             <span class="text-accent-2">UTC</span> <span id="utc-reset-countdown">--:--:--</span>
           </span>
@@ -265,8 +266,8 @@
               <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="مثلاً: 402" oninput="onProfileField('stateNum', this.value)" class="aegis-input w-full rounded-xl px-3 py-2.5 mono-num text-center" />
             </div>
             <div>
-              <span class="text-sm text-slate-300 block mb-1">الجيل (G1–G4)</span>
-              <div id="gen-override-pills" class="grid grid-cols-4 gap-1.5"></div>
+              <span class="text-sm text-slate-300 block mb-1">الجيل (تلقائي)</span>
+              <div id="step3-auto-gen-badge" class="aegis-input w-full rounded-xl px-3 py-2.5 text-sm font-bold text-accent-2 text-center bg-black/40 border-accent/30">G2 • تلقائي</div>
             </div>
           </div>
         </div>
@@ -402,25 +403,18 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label for="m-commanderUid" class="text-sm text-slate-300 block mb-1">معرّف UID (اختياري)</label>
           <input id="m-commanderUid" type="text" inputmode="numeric" maxlength="20" placeholder="10482910" class="aegis-input w-full rounded-xl px-3 py-2 mono-num text-center" />
         </div>
         <div>
-          <label for="m-stateNum" class="text-sm text-slate-300 block mb-1">المقاطعة (اختياري)</label>
-          <input id="m-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="402" oninput="onModalStateNumInput(this.value)" class="aegis-input w-full rounded-xl px-3 py-2 mono-num text-center" />
-        </div>
-        <div>
-          <span class="text-sm text-slate-300 block mb-1">الجيل</span>
-          <div id="m-gen-pills" class="grid grid-cols-4 gap-1"></div>
+          <label for="m-stateNum" class="text-sm text-slate-300 block mb-1">رقم السيرفر / المقاطعة (اختياري)</label>
+          <input id="m-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="مثلاً: 402" oninput="onModalStateNumInput(this.value)" class="aegis-input w-full rounded-xl px-3 py-2 mono-num text-center" />
         </div>
       </div>
 
-      <div class="space-y-2 pt-2 border-t border-white/[0.08]">
-        <span class="text-sm font-bold text-slate-200 block">مرحلة مبارزة التحالف اليوم في سيرفرك (اختياري)</span>
-        <div id="m-vs-day-pills" class="flex flex-wrap gap-1.5"></div>
-      </div>
+      <div id="m-server-auto-preview" class="auto-preview-card"></div>
 
       <div class="space-y-2 pt-2 border-t border-white/[0.08]">
         <span class="text-sm font-bold text-slate-200 block">بوفات مؤقتة (مطفأة افتراضياً)</span>
@@ -526,37 +520,28 @@
   </div>
 
   <!-- =====================================================================
-       MODAL 5: OPTIONAL SERVER ONBOARDING (First Visit Only / Editable)
+       MODAL 5: OPTIONAL SERVER ONBOARDING (First Visit Only / Fully Auto)
        ===================================================================== -->
   <div id="modal-onboarding" role="dialog" aria-modal="true" aria-labelledby="modal-onboarding-title" class="fixed inset-0 z-[105] hidden items-center justify-center bg-black/80 backdrop-blur-xl p-4" onclick="if(event.target===this) skipServerOnboarding()">
     <div class="glass-modal rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative space-y-4 border-accent/35">
       <button type="button" onclick="skipServerOnboarding()" aria-label="تخطّي وإغلاق" class="modal-close-btn">✕</button>
       <div class="space-y-1 pl-8">
-        <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2">إعداد سريع اختياري</span>
+        <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/40 text-accent-2">إعداد تلقائي سريع</span>
         <h2 id="modal-onboarding-title" class="font-display text-lg sm:text-xl font-extrabold text-white">خصّص تجربتك حسب سيرفرك (اختياري)</h2>
-        <p class="text-sm text-slate-300">نضبط لك توصيات الجيل وتذكير مبارزة التحالف — ويمكنك التخطي فوراً.</p>
+        <p class="text-sm text-slate-300">أدخل رقم سيرفرك فقط، وسنستنتج تلقائياً الجيل والأنظمة المفتوحة ومرحلة اليوم — أو تخطَّ مباشرة.</p>
       </div>
 
-      <!-- Optional Server / District Input -->
+      <!-- Single Simple Input: Server / District Number -->
       <div class="space-y-1.5">
         <label for="ob-stateNum" class="text-sm font-bold text-slate-200 block">رقم السيرفر / المقاطعة (اختياري)</label>
         <input id="ob-stateNum" type="text" inputmode="numeric" maxlength="8" placeholder="مثلاً: 402" oninput="onOnboardingStateInput(this.value)" class="aegis-input w-full rounded-xl px-3.5 py-2.5 mono-num text-center text-base font-bold" />
       </div>
 
-      <!-- Quick Generation Buttons (Auto-inferred + 1-click editable) -->
-      <div class="space-y-1.5">
-        <span class="text-sm font-bold text-slate-200 block">جيل السيرفر (يُستنتج تلقائياً ويمكن تعديله بضغطة)</span>
-        <div id="ob-gen-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-      </div>
-
-      <!-- Optional Alliance Duel Day Today -->
-      <div class="space-y-1.5">
-        <span class="text-sm font-bold text-slate-200 block">مرحلة مبارزة التحالف اليوم في سيرفرك (اختياري)</span>
-        <div id="ob-vs-day-pills" class="flex flex-wrap gap-1.5"></div>
-      </div>
+      <!-- Live Read-Only Auto-Inferred Preview Card (Zero Manual Buttons) -->
+      <div id="ob-auto-preview" class="auto-preview-card"></div>
 
       <!-- Clear Action Buttons: Save + Prominent Skip -->
-      <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <button type="button" id="btn-ob-save" onclick="saveServerOnboarding()" class="btn-molten flex-1 py-3 px-4 rounded-xl text-sm sm:text-base">
           حفظ وتخصيص التوصيات
         </button>
@@ -567,7 +552,7 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=clean3"></script>
-  <script src="js/app.js?v=clean3"></script>
+  <script src="js/data.js?v=clean4"></script>
+  <script src="js/app.js?v=clean4"></script>
 </body>
 </html>
