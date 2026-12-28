@@ -76,10 +76,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops13" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops13" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops13" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops13" />
+  <link rel="manifest" href="manifest.json?v=tactikops14" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops14" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops14" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops14" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -101,7 +101,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops13" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops14" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -161,7 +161,7 @@
     </section>
 
     <!-- Primary Tool Switcher -->
-    <nav data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher">
+    <nav id="primary-tool-switcher" data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher">
       <button type="button" id="tool-tab-troops" onclick="switchActiveTool('troops')" class="tool-tab-btn is-active" aria-pressed="true">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
           <polygon points="12,3 20,7 20,14 12,21 4,14 4,7" />
@@ -176,6 +176,13 @@
         </svg>
         <span data-i18n="nav.topupCalc" class="truncate">مقارِن الشحن</span>
         <span id="topup-tab-soon-badge" data-i18n="nav.soonBadge" class="tab-soon-badge">قريباً</span>
+      </button>
+      <button type="button" id="tool-tab-pro" onclick="switchActiveTool('pro')" class="tool-tab-btn hidden" aria-pressed="false">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="square" d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
+          <path stroke-linecap="square" d="M7 12h10" />
+        </svg>
+        <span data-i18n="nav.proCalc" class="truncate">ماسح الصور — Pro</span>
       </button>
     </nav>
 
@@ -472,6 +479,13 @@
     </section>
 
     <!-- ===================================================================
+         TOOL 3: PRO VISION SCANNER (STRICTLY GATED BEHIND ?lab=pro)
+         =================================================================== -->
+    <section id="pro-shell" class="hidden tac-shell">
+      <div id="pro-root"></div>
+    </section>
+
+    <!-- ===================================================================
          UPCOMING TOOLS VOTING (2 FLAT MATTE CARDS)
          =================================================================== -->
     <section aria-labelledby="coming-soon-heading" class="pt-4 border-t border-white/[0.07] space-y-3.5">
@@ -641,9 +655,10 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops13"></script>
-  <script src="js/data.js?v=tactikops13"></script>
-  <script src="js/topup.js?v=tactikops13"></script>
-  <script src="js/app.js?v=tactikops13"></script>
+  <script src="js/i18n.js?v=tactikops14"></script>
+  <script src="js/data.js?v=tactikops14"></script>
+  <script src="js/topup.js?v=tactikops14"></script>
+  <script src="js/pro.js?v=tactikops14"></script>
+  <script src="js/app.js?v=tactikops14"></script>
 </body>
 </html>

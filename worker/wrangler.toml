@@ -1,0 +1,30 @@
+# TactikOps Pro API — Isolated Cloudflare Worker (Gate 2)
+# NEVER copy this directory into C:\_tactikops_dist or Cloudflare Pages static output.
+# All secrets MUST be provisioned via `wrangler secret put <NAME>` (zero hardcoded secrets).
+
+name = "tactikops-pro-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "PRO_STORE"
+id = "REPLACE_WITH_PRO_STORE_KV_ID"
+preview_id = "REPLACE_WITH_PRO_STORE_PREVIEW_KV_ID"
+
+[vars]
+# Set to "false" ONLY after provisioning GEMINI_VISION_API_KEY, JWT_SIGNING_SECRET,
+# POLAR_WEBHOOK_SECRET, and ADMIN_API_SECRET via `wrangler secret put`.
+SANDBOX_MODE = "true"
+ALLOWED_ORIGINS = "https://tactikops.pages.dev,https://tactikops.com,https://www.tactikops.com"
+GEMINI_VISION_MODEL = "gemini-2.5-flash"
+MONTHLY_SCAN_LIMIT = "120"
+PER_MINUTE_RATE_LIMIT = "5"
+MAX_ACTIVE_DEVICES = "2"
+MAX_IMAGE_BYTES = "4194304"
+
+# Required Cloudflare Secrets (configure via CLI — NEVER commit values):
+#   wrangler secret put JWT_SIGNING_SECRET
+#   wrangler secret put GEMINI_VISION_API_KEY
+#   wrangler secret put POLAR_WEBHOOK_SECRET
+#   wrangler secret put ADMIN_API_SECRET

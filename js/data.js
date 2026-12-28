@@ -377,21 +377,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops13',
+      img: 'assets/unit-infantry.webp?v=tactikops14',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops13',
+      img: 'assets/unit-marksman.webp?v=tactikops14',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops13',
+      img: 'assets/unit-lancer.webp?v=tactikops14',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
@@ -464,9 +464,10 @@ window.TACTIKOPS_DATA = (() => {
   const UPCOMING_TOOLS = [
     {
       id: 'pro_vision_scan',
+      soonBadge: true,
       title: {
-        ar: 'تحليل لقطات الشاشة الفوري — Pro قريباً',
-        en: 'Instant Screenshot Analysis — Pro Soon'
+        ar: 'ماسح الصور الفوري — Pro',
+        en: 'Instant Vision Scanner — Pro'
       },
       subtitle: {
         ar: 'ارفع لقطة الثكنة أو تقرير المعركة للحساب والتحليل التكتيكي خلال ثانيتين — معالجة لحظية بصفر تخزين.',

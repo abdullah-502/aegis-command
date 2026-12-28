@@ -350,29 +350,47 @@ function rerenderAllDynamicViews() {
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.rerender === 'function') {
     window.TACTIKOPS_TOPUP.rerender();
   }
+  if (window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.rerender === 'function') {
+    window.TACTIKOPS_PRO.rerender();
+  }
 }
 
 function switchActiveTool(tool) {
-  const isTopup = tool === 'topup';
+  const proUnlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+  const activeTool = (tool === 'pro' && proUnlocked) ? 'pro' : (tool === 'topup' ? 'topup' : 'troops');
+  const isTroops = activeTool === 'troops';
+  const isTopup = activeTool === 'topup';
+  const isPro = activeTool === 'pro';
+
   const wizardEl = document.getElementById('wizard-shell');
   const topupEl = document.getElementById('topup-shell');
+  const proEl = document.getElementById('pro-shell');
   const tabTroops = document.getElementById('tool-tab-troops');
   const tabTopup = document.getElementById('tool-tab-topup');
+  const tabPro = document.getElementById('tool-tab-pro');
 
-  if (wizardEl) wizardEl.classList.toggle('hidden', isTopup);
+  if (wizardEl) wizardEl.classList.toggle('hidden', !isTroops);
   if (topupEl) topupEl.classList.toggle('hidden', !isTopup);
+  if (proEl) proEl.classList.toggle('hidden', !isPro);
 
   if (tabTroops) {
-    tabTroops.classList.toggle('is-active', !isTopup);
-    tabTroops.setAttribute('aria-pressed', String(!isTopup));
+    tabTroops.classList.toggle('is-active', isTroops);
+    tabTroops.setAttribute('aria-pressed', String(isTroops));
   }
   if (tabTopup) {
     tabTopup.classList.toggle('is-active', isTopup);
     tabTopup.setAttribute('aria-pressed', String(isTopup));
   }
+  if (tabPro) {
+    tabPro.classList.toggle('is-active', isPro);
+    tabPro.setAttribute('aria-pressed', String(isPro));
+  }
 
   if (isTopup && window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
     window.TACTIKOPS_TOPUP.render();
+  }
+  if (isPro && window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.render === 'function') {
+    window.TACTIKOPS_PRO.render();
   }
 
   window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
@@ -1857,9 +1875,79 @@ function syncTopupLockUi() {
   if (nudge) nudge.classList.toggle('hidden', !unlocked);
 }
 
+function syncProLockUi() {
+  const unlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+  const switcher = document.getElementById('primary-tool-switcher');
+  const tabPro = document.getElementById('tool-tab-pro');
+  const proShell = document.getElementById('pro-shell');
+  if (tabPro) tabPro.classList.toggle('hidden', !unlocked);
+  if (switcher) switcher.classList.toggle('has-pro-tab', unlocked);
+  if (!unlocked && proShell) proShell.classList.add('hidden');
+}
+
+function applyProBarracksScan(scanData) {
+  if (!scanData || typeof scanData !== 'object') return;
+  const validUnits = ['shielder', 'ranger', 'rider'];
+  const unitClass = validUnits.includes(scanData.unitClass) ? scanData.unitClass : state.troopClass;
+  const tier = TROOP_TIERS.includes(String(scanData.tier || '').toUpperCase())
+    ? String(scanData.tier).toUpperCase()
+    : state.troopTier;
+
+  const batchSize = Math.max(1, Math.min(1000000, Math.round(Number(scanData.batchSize) || state.batchSize)));
+  const batchHours = Math.max(0, Math.min(999, Math.floor(Number(scanData.batchHours) || 0)));
+  const batchMins = Math.max(0, Math.min(59, Math.floor(Number(scanData.batchMins) || 0)));
+  const batchSecs = Math.max(0, Math.min(59, Math.floor(Number(scanData.batchSecs) || 0)));
+  const speedPct = Math.max(0, Math.min(5000, Number(scanData.trainingSpeedPct) || 0));
+
+  let speedDays = Math.max(0, Math.min(999, Math.floor(Number(scanData.speedDays) || 0)));
+  let speedHours = Math.max(0, Math.min(23, Math.floor(Number(scanData.speedHours) || 0)));
+  let speedMins = Math.max(0, Math.min(59, Math.floor(Number(scanData.speedMins) || 0)));
+  if (speedDays === 0 && speedHours === 0 && speedMins === 0 && Number(scanData.totalSpeedupHours) > 0) {
+    const totalMins = Math.round(Number(scanData.totalSpeedupHours) * 60);
+    speedDays = Math.floor(totalMins / 1440);
+    speedHours = Math.floor((totalMins % 1440) / 60);
+    speedMins = totalMins % 60;
+  }
+
+  state.troopMode = 'new';
+  state.troopClass = unitClass;
+  state.troopTier = tier;
+  state.batchSize = batchSize;
+  state.batchHours = batchHours;
+  state.batchMins = (batchHours === 0 && batchMins === 0) ? 1 : batchMins;
+  state.currentSpeedBuffPct = speedPct;
+  state.batchConfigured = true;
+
+  if (speedDays > 0 || speedHours > 0 || speedMins > 0) {
+    state.calcMode = 'by_speedups';
+    state.speedDays = speedDays;
+    state.speedHours = speedHours;
+    state.speedMins = speedMins;
+  }
+
+  // Activate Barracks Calibration Override automatically for 100% precision
+  state.calibration = {
+    ...(state.calibration || createDefaultState().calibration),
+    barracksEnabled: true,
+    barracksTimeMode: 'shown',
+    barracksBatchSize: String(batchSize),
+    barracksHours: String(batchHours),
+    barracksMins: String(batchMins),
+    barracksSecs: String(batchSecs)
+  };
+
+  autoSave();
+  renderStep3All();
+  switchActiveTool('troops');
+  goToStep(4, true);
+  showToast(t('pro.appliedToCalcToast'), 'success');
+}
+
 window.hasVotedTool = hasVotedTool;
 window.voteTopupInterest = voteTopupInterest;
 window.syncTopupLockUi = syncTopupLockUi;
+window.syncProLockUi = syncProLockUi;
+window.applyProBarracksScan = applyProBarracksScan;
 
 function voteUpcomingTool(toolId) {
   const cid = getClientId();
@@ -1897,7 +1985,10 @@ function renderUpcomingTools() {
         <div>
           ${tool.svg}
           <div class="p-3.5 space-y-1">
-            <h3 class="font-display text-sm sm:text-base font-extrabold text-[#EAECEF]">${escapeHtml(title)}</h3>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-display text-sm sm:text-base font-extrabold text-[#EAECEF]">${escapeHtml(title)}</h3>
+              ${tool.soonBadge ? `<span class="tab-soon-badge">${escapeHtml(t('nav.soonBadge'))}</span>` : ''}
+            </div>
             <p class="text-xs text-muted leading-relaxed">${escapeHtml(subtitle)}</p>
           </div>
         </div>
@@ -2679,12 +2770,19 @@ window.addEventListener('DOMContentLoaded', () => {
   renderAllianceDuelReminder();
   goToStep(1);
   syncTopupLockUi();
+  syncProLockUi();
 
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
     window.TACTIKOPS_TOPUP.render();
   }
+  if (window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.render === 'function') {
+    window.TACTIKOPS_PRO.render();
+  }
+  const autoOpenPro = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.hasQaUrlParam === 'function' && window.TACTIKOPS_PRO.hasQaUrlParam());
   const autoOpenQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.hasQaUrlParam === 'function' && window.TACTIKOPS_TOPUP.hasQaUrlParam());
-  if (autoOpenQa || window.location.hash === '#topup') {
+  if (autoOpenPro) {
+    switchActiveTool('pro');
+  } else if (autoOpenQa || window.location.hash === '#topup') {
     switchActiveTool('topup');
   }
 });
