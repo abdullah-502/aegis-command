@@ -356,6 +356,23 @@ window.TACTIKOPS_DATA = (() => {
       <rect x="138" y="34" width="94" height="6" fill="#FF6B1A"/>
       <rect x="138" y="48" width="72" height="4" fill="rgba(255,255,255,0.22)"/>
       <rect x="138" y="58" width="84" height="4" fill="rgba(255,255,255,0.12)"/>
+    </svg>`,
+
+    profile_tune: `<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" aria-hidden="true">
+      <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+      <rect x="5.5" y="3.8" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="11.5" y="8.3" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="7.5" y="12.8" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5"/>
+    </svg>`,
+
+    calendar_ics: `<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <rect x="2.5" y="4" width="15" height="13.5" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M2.5 8H17.5M6.5 2V5M13.5 2V5M10 11V14.5M8.2 12.8L10 14.6L11.8 12.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+    </svg>`,
+
+    weekly_card: `<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <polygon points="3,3 14.5,3 17,5.5 17,17 3,17" stroke="currentColor" stroke-width="1.6" fill="none"/>
+      <path d="M6 7.5H14M6 10.5H14M6 13.5H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
     </svg>`
   };
 
@@ -377,21 +394,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops14',
+      img: 'assets/unit-infantry.webp?v=tactikops15',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops14',
+      img: 'assets/unit-marksman.webp?v=tactikops15',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops14',
+      img: 'assets/unit-lancer.webp?v=tactikops15',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
@@ -1075,6 +1092,80 @@ window.TACTIKOPS_DATA = (() => {
     });
   }
 
+  /**
+   * Server-Epoch derivation from optional YYYY-MM-DD server start date:
+   * Maps elapsed UTC days into 7-day Alliance Duel cycle (Days 1..6 + Day 0 Relief/Rest).
+   */
+  function computeServerEpochFromStartDate(startDateStr, nowDate = new Date()) {
+    const s = String(startDateStr || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const [y, m, d] = s.split('-').map(Number);
+    const startUtcMs = Date.UTC(y, m - 1, d, 0, 0, 0, 0);
+    if (!Number.isFinite(startUtcMs)) return null;
+    const todayUtcMs = getUtcDayStartMs(nowDate);
+    const ageDays = Math.max(0, Math.floor((todayUtcMs - startUtcMs) / 86400000));
+    const cycleMod = ageDays % 7;
+    // Day 0 of server = Duel Day 1, ..., Day 5 = Duel Day 6, Day 6 = Relief/Off (0)
+    const duelDay = cycleMod === 6 ? 0 : (cycleMod + 1);
+    return {
+      startUtcMs,
+      todayUtcMs,
+      serverAgeDays: ageDays + 1,
+      duelDay
+    };
+  }
+
+  /**
+   * Single clear actionable decision for each Alliance Duel day (AR / EN)
+   * 1–3: Save training speedups | 4: Train/finish troops | 5–6: Spend training speedups (no Rubies)
+   */
+  function getDuelDecisionForDay(day, lang) {
+    const L = activeLang(lang);
+    if (day === 1 || day === 2 || day === 3) {
+      return {
+        tone: 'hold',
+        short: L === 'en' ? 'Save training speedups' : 'وفّر تسريعات التدريب',
+        detail: L === 'en'
+          ? 'Save training speedups — hold until Days 4–6.'
+          : 'وفّر تسريعات التدريب — لا تصرفها قبل اليوم 4–6.'
+      };
+    }
+    if (day === 4) {
+      return {
+        tone: 'train',
+        short: L === 'en' ? 'Train / finish troops' : 'درّب/خرّج الجنود',
+        detail: L === 'en'
+          ? 'Train / finish troops — prime T1–T10 completion window.'
+          : 'درّب/خرّج الجنود — اليوم الذهبي لتخريج وحدات T1–T10.'
+      };
+    }
+    if (day === 5 || day === 6) {
+      return {
+        tone: 'spend',
+        short: L === 'en' ? 'Spend speedups (no Rubies)' : 'اصرف تسريعات التدريب بلا ياقوت',
+        detail: L === 'en'
+          ? 'Spend training speedups (no Rubies) — speedup items only.'
+          : 'اصرف تسريعات التدريب بلا ياقوت — بطاقات التسريع فقط.'
+      };
+    }
+    if (day === 0) {
+      return {
+        tone: 'rest',
+        short: L === 'en' ? 'Relief / Prep pre-start' : 'إسعاف / تجهيز البدء المسبق',
+        detail: L === 'en'
+          ? 'Relief / Off-Day — hold speedups and queue a pre-start batch.'
+          : 'يوم إسعاف/راحة — وفّر التسريعات وجهّز دفعة البدء المسبق.'
+      };
+    }
+    return {
+      tone: 'unset',
+      short: L === 'en' ? 'Set cycle day' : 'ضبط يوم الجولة',
+      detail: L === 'en'
+        ? 'Set your current duel day or server start date for live daily action.'
+        : 'حدّد يوم المبارزة الحالي أو تاريخ بدء السيرفر لتفعيل القرار الحي.'
+    };
+  }
+
   return {
     PRIVATE_VOTE_ENDPOINT,
     MINISTRY_BUFF_PCT,
@@ -1099,6 +1190,8 @@ window.TACTIKOPS_DATA = (() => {
     getUtcDayStartMs,
     resolveDistrictProfile,
     getTrackedAllianceDuelDay,
-    getFilteredAllianceDuelStages
+    getFilteredAllianceDuelStages,
+    computeServerEpochFromStartDate,
+    getDuelDecisionForDay
   };
 })();

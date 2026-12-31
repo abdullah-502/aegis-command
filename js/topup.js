@@ -66,7 +66,7 @@ window.TACTIKOPS_TOPUP = (() => {
       storeTiers: {
         '4.99': 19.99,
         '9.99': 39.99,
-        '19.99': 79.99,
+        '19.99': 89.99,
         '49.99': 199.99,
         '99.99': 399.99
       },
@@ -340,7 +340,7 @@ window.TACTIKOPS_TOPUP = (() => {
       currencyMode: 'local', // 'local' | 'usd'
       packPreset: '19.99',
       customPackUsd: 19.99,
-      customPackLocal: 79.99,
+      customPackLocal: 89.99,
       customInputSource: 'usd', // 'local' | 'usd'
       storePriceOverrideLocal: null,
       usStateTaxPct: 0,
@@ -679,6 +679,47 @@ window.TACTIKOPS_TOPUP = (() => {
 
     const alerts = [];
 
+    // 0. Saudi Arabia $19.99 Pack Pricing Gap (89.99 SAR vs 2x $9.99 = 79.98 SAR, ~10 SAR cheaper)
+    if (country.code === 'SA' && st.packPreset === '19.99' && device.id !== 'pc') {
+      const twoNinePacks = roundDec((country.storeTiers['9.99'] || 39.99) * 2, 2);
+      const activeSingle = roundDec(context.storeGrossLocal || country.storeTiers['19.99'] || 89.99, 2);
+      const diffSar = roundDec(activeSingle - twoNinePacks, 2);
+      if (diffSar >= 1) {
+        alerts.push({
+          id: 'sa_pack19_split',
+          severity: 'warn',
+          title: t('topup.radarSaPack19Title'),
+          body: t('topup.radarSaPack19Body', {
+            single: fmtDisplay(activeSingle, country, fx),
+            twoPacks: fmtDisplay(twoNinePacks, country, fx),
+            diff: fmtDisplay(diffSar, country, fx)
+          }),
+          metrics: { activeSingle, twoNinePacks, diffSar }
+        });
+      }
+    }
+
+    // 0b. High-Spend Profile (500+ SAR / $135+ monthly) Cashback Cap & Split-Card Alert
+    let profileSpendTier = '';
+    try {
+      const rawProf = localStorage.getItem('tactikops_profile_v1');
+      if (rawProf) {
+        const parsedProf = JSON.parse(rawProf);
+        profileSpendTier = String(parsedProf?.spendTier || '');
+      }
+    } catch {}
+    if (profileSpendTier === '500_2000' || profileSpendTier === '2000_plus') {
+      const capDisplay = cardCbCap > 0
+        ? fmtDisplay(cardCbCap, country, fx)
+        : fmtDisplay(convertSarToCountry(GAMER_CAP_SAR, country, fx), country, fx);
+      alerts.push({
+        id: 'profile_high_spend',
+        severity: 'strategy',
+        title: t('topup.radarHighSpendTitle'),
+        body: t('topup.radarHighSpendBody', { cap: capDisplay })
+      });
+    }
+
     // 1. Minimum Spend Basket Trap (e.g. 50 SAR Gamer Card min when pack < 50 SAR)
     const trapRoute = (!best.isBaseline && best.belowMinTx)
       ? best
@@ -973,6 +1014,7 @@ window.TACTIKOPS_TOPUP = (() => {
       device,
       fx,
       monthlyCount,
+      storeGrossLocal,
       routes,
       best,
       cardCbPct,
@@ -1323,7 +1365,7 @@ window.TACTIKOPS_TOPUP = (() => {
                 <path stroke-linecap="square" d="M8 11V7a4 4 0 0 1 8 0v4" />
                 <rect x="11" y="15" width="2" height="3" fill="currentColor" stroke="none" />
               </svg>
-              <span class="mono-num text-[11px] font-bold uppercase tracking-widest text-accent-2">${esc(t('topup.lockTag'))}</span>
+              <span class="topup-lock-tag mono-num text-[11px] font-bold uppercase tracking-widest text-accent-2">${esc(t('topup.lockTag'))}</span>
             </div>
 
             <div class="space-y-2 text-center">
@@ -1642,7 +1684,7 @@ window.TACTIKOPS_TOPUP = (() => {
 
       <nav class="focus-crumb-bar" aria-label="Top-Up Steps">
         <div class="focus-crumb-list">${crumbsHtml}</div>
-        <span class="focus-step-index"><strong>0${currentStep}</strong> / 04</span>
+        <span class="focus-step-index ltr-num" dir="ltr"><strong>0${currentStep}</strong> / 04</span>
       </nav>
 
       <div class="p-4 sm:p-6">

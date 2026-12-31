@@ -32,7 +32,9 @@ const {
   getUtcDayStartMs,
   resolveDistrictProfile,
   getTrackedAllianceDuelDay,
-  getFilteredAllianceDuelStages
+  getFilteredAllianceDuelStages,
+  computeServerEpochFromStartDate,
+  getDuelDecisionForDay
 } = window.TACTIKOPS_DATA;
 
 function L(val) {
@@ -50,7 +52,70 @@ const STORAGE_PLANS = 'tactikops_saved_plans_v1';
 const STORAGE_VOTES = 'tactikops_private_votes_v1';
 const STORAGE_CLIENT_ID = 'tactikops_client_id_v1';
 const STORAGE_SERVER_ONBOARDING = 'tactikops_server_onboarding_v1';
+const STORAGE_PROFILE = 'tactikops_profile_v1';
+const STORAGE_WEEKLY_PLAN = 'tactikops_weekly_plan_v1';
 const MAX_SAVED_PLANS = 5;
+
+function createDefaultProfile() {
+  return {
+    completed: false,
+    skipped: false,
+    spendTier: '',       // 'f2p' | 'under_150' | '150_500' | '500_2000' | '2000_plus'
+    role: 'player',      // 'player' | 'leader'
+    cycleMode: 'day'     // 'day' | 'start_date'
+  };
+}
+
+function loadProfile() {
+  const def = createDefaultProfile();
+  try {
+    const raw = localStorage.getItem(STORAGE_PROFILE);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    const validSpend = ['', 'f2p', 'under_150', '150_500', '500_2000', '2000_plus'];
+    return {
+      completed: Boolean(p.completed),
+      skipped: Boolean(p.skipped),
+      spendTier: validSpend.includes(p.spendTier) ? p.spendTier : '',
+      role: p.role === 'leader' ? 'leader' : 'player',
+      cycleMode: p.cycleMode === 'start_date' ? 'start_date' : 'day'
+    };
+  } catch {
+    return def;
+  }
+}
+
+function saveProfile() {
+  try {
+    localStorage.setItem(STORAGE_PROFILE, JSON.stringify(profile));
+  } catch {}
+}
+
+function loadWeeklyPlanPrefs() {
+  const def = { allianceName: '', trapText: '', leaderNote: '', icsTrapEnabled: false, icsTrapDay: 3, icsTrapTime: '20:00', icsTrapName: '' };
+  try {
+    const raw = localStorage.getItem(STORAGE_WEEKLY_PLAN);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    return {
+      allianceName: String(p.allianceName || '').slice(0, 36),
+      trapText: String(p.trapText || '').slice(0, 44),
+      leaderNote: String(p.leaderNote || '').slice(0, 72),
+      icsTrapEnabled: Boolean(p.icsTrapEnabled),
+      icsTrapDay: Number.isInteger(Number(p.icsTrapDay)) ? Math.max(0, Math.min(6, Number(p.icsTrapDay))) : 3,
+      icsTrapTime: /^\d{2}:\d{2}$/.test(String(p.icsTrapTime || '')) ? String(p.icsTrapTime) : '20:00',
+      icsTrapName: String(p.icsTrapName || '').slice(0, 48)
+    };
+  } catch {
+    return def;
+  }
+}
+
+function saveWeeklyPlanPrefs() {
+  try {
+    localStorage.setItem(STORAGE_WEEKLY_PLAN, JSON.stringify(weeklyPlanPrefs));
+  } catch {}
+}
 
 function createDefaultState() {
   return {
@@ -62,6 +127,7 @@ function createDefaultState() {
     currentSpeedBuffPct: 150,
     stateNum: '',
     heroGen: '',
+    serverStartDate: '',
     duelDayAnchorValue: null,
     duelDayAnchorUtc: null,
 
@@ -162,6 +228,9 @@ function loadPersistedState() {
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
     merged.stateNum = String(merged.stateNum || '').replace(/\D/g, '').slice(0, 8);
     if (!['', 'G1', 'G2', 'G3'].includes(merged.heroGen)) merged.heroGen = '';
+    merged.serverStartDate = /^\d{4}-\d{2}-\d{2}$/.test(String(merged.serverStartDate || ''))
+      ? String(merged.serverStartDate)
+      : '';
 
     const anchorDay = Number(merged.duelDayAnchorValue);
     const anchorUtc = Number(merged.duelDayAnchorUtc);
@@ -244,6 +313,8 @@ function getClientId() {
 }
 
 let state = loadPersistedState();
+let profile = loadProfile();
+let weeklyPlanPrefs = loadWeeklyPlanPrefs();
 let savedPlans = loadSavedPlans();
 let votedTools = loadVotes();
 
@@ -258,6 +329,14 @@ const runtime = {
   obDraftStateNum: '',
   obDraftDuelDay: null,
   obDraftHeroGen: '',
+  setupStep: 1,
+  setupIsEdit: false,
+  setupDraftSpend: '',
+  setupDraftGen: '',
+  setupDraftCycleMode: 'day',
+  setupDraftDuelDay: null,
+  setupDraftStartDate: '',
+  setupDraftRole: 'player',
   pendingVotes: new Set(),
   submittingSuggestion: false,
   confirmTimerId: null
@@ -275,7 +354,15 @@ function getCurrentServerProfile() {
 
 function getCurrentTrackedDuelDay() {
   const prof = getCurrentServerProfile();
-  return getTrackedAllianceDuelDay(state.duelDayAnchorValue, state.duelDayAnchorUtc, prof);
+  if (state.serverStartDate && (profile.cycleMode === 'start_date' || state.duelDayAnchorValue === null)) {
+    const ep = computeServerEpochFromStartDate(state.serverStartDate);
+    if (ep) {
+      const tracked = getTrackedAllianceDuelDay(ep.duelDay, ep.todayUtcMs, prof);
+      return { ...tracked, serverAgeDays: ep.serverAgeDays, fromServerEpoch: true };
+    }
+  }
+  const tracked = getTrackedAllianceDuelDay(state.duelDayAnchorValue, state.duelDayAnchorUtc, prof);
+  return { ...tracked, serverAgeDays: null, fromServerEpoch: false };
 }
 
 function getEffectiveGen() {
@@ -345,6 +432,21 @@ function rerenderAllDynamicViews() {
   const plansModal = document.getElementById('modal-plans');
   if (plansModal && !plansModal.classList.contains('hidden')) {
     renderPlansModal();
+  }
+
+  const setupModal = document.getElementById('modal-smart-setup');
+  if (setupModal && !setupModal.classList.contains('hidden')) {
+    renderSmartSetupModal();
+  }
+
+  const icsModal = document.getElementById('modal-ics-export');
+  if (icsModal && !icsModal.classList.contains('hidden')) {
+    populateIcsWeekdaySelect();
+  }
+
+  const wpModal = document.getElementById('modal-alliance-plan');
+  if (wpModal && !wpModal.classList.contains('hidden')) {
+    renderWeeklyPlanCanvas();
   }
 
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.rerender === 'function') {
@@ -555,7 +657,7 @@ function renderWizardBreadcrumb() {
 
   bar.innerHTML = `
     <div class="focus-crumb-list">${html}</div>
-    <span class="focus-step-index"><strong>0${runtime.currentStep}</strong> / 04</span>
+    <span class="focus-step-index ltr-num" dir="ltr"><strong>0${runtime.currentStep}</strong> / 04</span>
   `;
 }
 
@@ -1226,6 +1328,9 @@ function selectStep3HeroGen(genId) {
 function selectStep3DuelDay(dayVal) {
   const d = Number(dayVal);
   if (!Number.isInteger(d) || d < 0 || d > 6) return;
+  state.serverStartDate = '';
+  profile.cycleMode = 'day';
+  saveProfile();
   state.duelDayAnchorValue = d;
   state.duelDayAnchorUtc = getUtcDayStartMs();
   markServerOnboardingCompleted();
@@ -1390,6 +1495,15 @@ function buildTrainingRadarAlerts(r, tracked) {
       type: 'info',
       title: t('step4.radarRubyTitle'),
       body: t('step4.radarRubyBody')
+    });
+  }
+
+  // 2b. F2P Smart Profile Guidance (Hold speedups & Rubies strictly for Duel Days)
+  if (profile.spendTier === 'f2p') {
+    alerts.push({
+      type: 'warn',
+      title: t('step4.radarF2pTitle'),
+      body: t('step4.radarF2pBody')
     });
   }
 
@@ -2116,6 +2230,9 @@ function saveServerOnboarding() {
   state.stateNum = rawState;
   state.heroGen = ['G1', 'G2', 'G3'].includes(runtime.obDraftHeroGen) ? runtime.obDraftHeroGen : '';
   if (Number.isInteger(runtime.obDraftDuelDay) && runtime.obDraftDuelDay >= 0 && runtime.obDraftDuelDay <= 6) {
+    state.serverStartDate = '';
+    profile.cycleMode = 'day';
+    saveProfile();
     state.duelDayAnchorValue = runtime.obDraftDuelDay;
     state.duelDayAnchorUtc = getUtcDayStartMs();
   }
@@ -2139,10 +2256,22 @@ function renderServerTacticalStrip() {
   const stateBadge = document.getElementById('strip-state-badge');
   const genBadge = document.getElementById('strip-gen-badge');
   const dayBadge = document.getElementById('strip-day-badge');
-  const tipEl = document.getElementById('strip-gen-tip');
+  const ageBadge = document.getElementById('strip-age-badge');
+  const roleBadge = document.getElementById('strip-role-badge');
+  const decisionDot = document.getElementById('decision-status-dot');
+  const decisionText = document.getElementById('strip-decision-text');
+  const f2pTag = document.getElementById('strip-f2p-tag');
+  const weeklyBtn = document.getElementById('btn-open-weekly-plan');
+  const weeklyLabel = document.getElementById('btn-weekly-plan-label');
+  const headerProfileBtn = document.getElementById('header-profile-btn');
+  const headerProfileDot = document.getElementById('header-profile-dot');
 
   const prof = getCurrentServerProfile();
   const tracked = getCurrentTrackedDuelDay();
+  const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : null);
+  const isLeader = profile.role === 'leader';
+  const isF2p = profile.spendTier === 'f2p';
+  const isConfigured = Boolean(profile.spendTier || prof.hasGen || tracked.configured || isLeader);
 
   if (stateBadge) {
     if (prof.hasDistrict) {
@@ -2154,14 +2283,51 @@ function renderServerTacticalStrip() {
     }
   }
   if (genBadge) genBadge.textContent = prof.hasGen ? prof.gen : t('strip.genUnset');
-  if (dayBadge) dayBadge.textContent = tracked.shortLabel;
-  if (tipEl) tipEl.textContent = prof.tip;
+  if (dayBadge) {
+    dayBadge.textContent = tracked.configured ? tracked.stageLabel : tracked.shortLabel;
+  }
+  if (ageBadge) {
+    if (tracked.serverAgeDays) {
+      ageBadge.textContent = `• ${t('decision.serverAgeTag', { days: tracked.serverAgeDays })}`;
+      ageBadge.classList.remove('hidden');
+    } else {
+      ageBadge.textContent = '';
+      ageBadge.classList.add('hidden');
+    }
+  }
+  if (roleBadge) {
+    roleBadge.textContent = t('decision.leaderRoleBadge');
+    roleBadge.classList.toggle('hidden', !isLeader);
+  }
+  if (decisionDot) {
+    decisionDot.className = `decision-dot is-${decision.tone}`;
+  }
+  if (decisionText) {
+    decisionText.textContent = decision.detail;
+  }
+  if (f2pTag) {
+    f2pTag.textContent = t('decision.f2pTag');
+    f2pTag.classList.toggle('hidden', !isF2p);
+  }
+  if (weeklyBtn) {
+    weeklyBtn.classList.toggle('is-leader', isLeader);
+  }
+  if (weeklyLabel) {
+    weeklyLabel.textContent = isLeader ? t('decision.leaderShortcutBtn') : t('decision.weeklyPlanBtn');
+  }
+  if (headerProfileBtn) {
+    headerProfileBtn.classList.toggle('is-configured', isConfigured);
+  }
+  if (headerProfileDot) {
+    headerProfileDot.classList.toggle('hidden', !isConfigured);
+  }
 
   updateUtcResetCountdown();
 }
 
 function updateUtcResetCountdown() {
   const el = document.getElementById('utc-reset-countdown');
+  const localClockEl = document.getElementById('local-reset-clock');
   if (!el) return;
   const now = new Date();
   const utcDateKey = `${now.getUTCFullYear()}-${now.getUTCMonth()}-${now.getUTCDate()}`;
@@ -2174,6 +2340,12 @@ function updateUtcResetCountdown() {
     runtime.lastUtcDateKey = utcDateKey;
   }
   const nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
+  if (localClockEl) {
+    const resetLocalDate = new Date(nextUtc);
+    const lhh = String(resetLocalDate.getHours()).padStart(2, '0');
+    const lmm = String(resetLocalDate.getMinutes()).padStart(2, '0');
+    localClockEl.textContent = `${lhh}:${lmm}`;
+  }
   const diffSec = Math.max(0, Math.floor((nextUtc - now.getTime()) / 1000));
   const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
   const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
@@ -2193,10 +2365,26 @@ function startUtcResetTimer() {
 function getPlanDisplayTitle(plan) {
   const custom = String(plan?.customTitle || '').trim();
   if (custom) return custom;
+  if (plan?.titleKey) {
+    return t(plan.titleKey, plan.titleParams || {});
+  }
   if (plan.troopMode === 'promote') {
     return t('plans.autoTitlePromote', { from: plan.promoteFromTier, to: plan.promoteToTier });
   }
   return t('plans.autoTitleNew', { tier: plan.troopTier });
+}
+
+function getDuelDayShortLabel(dayVal, genVal) {
+  if (dayVal === null || dayVal === undefined) return '';
+  const d = Number(dayVal);
+  if (!Number.isInteger(d) || d < 0 || d > 6) return '';
+  if (d === 0) {
+    const hasSvs = genVal === 'G3';
+    if (getLang() === 'en') return hasSvs ? 'Battlefield Relief' : 'Off-Cycle';
+    return hasSvs ? 'إسعاف ساحة المعركة' : 'خارج الجولة';
+  }
+  const opt = DUEL_DAY_OPTIONS.find(o => o.day === d);
+  return opt ? L(opt.short) : '';
 }
 
 function formatPlanDate(isoStr) {
@@ -2242,9 +2430,16 @@ function saveCurrentPlan() {
     ? { ...state.customEventConfig[state.troopEventPreset] }
     : { troopPts: '', speedupPtsPerMin: '' };
 
+  const titleKey = state.troopMode === 'promote' ? 'plans.autoTitlePromote' : 'plans.autoTitleNew';
+  const titleParams = state.troopMode === 'promote'
+    ? { from: state.promoteFromTier, to: state.promoteToTier }
+    : { tier: state.troopTier };
+
   const newPlan = {
     id: `plan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     customTitle,
+    titleKey,
+    titleParams,
     createdAt: new Date().toISOString(),
     calcMode: state.calcMode,
     troopMode: state.troopMode,
@@ -2254,7 +2449,6 @@ function saveCurrentPlan() {
     promoteToTier: state.promoteToTier,
     troopEventPreset: state.troopEventPreset,
     duelDay: tracked.configured ? tracked.day : null,
-    duelDayShort: tracked.configured ? tracked.shortLabel : '',
     isCalibrated: Boolean(r.isCalibrated),
     customEventSnapshot: customCfg,
     serverNum: state.stateNum || '',
@@ -2429,6 +2623,7 @@ function renderPlansCompareArea() {
   const renderSide = (plan, tagLabel) => {
     const savedSec = Number(plan.results.timeSavedByBuffsSec || 0);
     const calTag = plan.isCalibrated ? t('plans.calBadgeCalibrated') : t('plans.calBadgeDefault');
+    const dayTag = getDuelDayShortLabel(plan.duelDay, plan.gen);
     return `
     <div class="p-3 rounded bg-[#12151A] border border-white/[0.07] space-y-1 text-xs">
       <div class="flex items-center justify-between gap-2">
@@ -2436,7 +2631,7 @@ function renderPlansCompareArea() {
         <span class="cal-status-badge ${plan.isCalibrated ? 'is-calibrated' : ''}">${escapeHtml(calTag)}</span>
       </div>
       <strong class="text-sm text-[#EAECEF] block truncate">${escapeHtml(getPlanDisplayTitle(plan))}</strong>
-      <p class="text-[11px] text-muted truncate">${escapeHtml(getEventLabelById(plan.troopEventPreset))}${plan.duelDayShort ? ` • ${escapeHtml(plan.duelDayShort)}` : ''}</p>
+      <p class="text-[11px] text-muted truncate">${escapeHtml(getEventLabelById(plan.troopEventPreset))}${dayTag ? ` • ${escapeHtml(dayTag)}` : ''}</p>
       <p class="text-muted">${escapeHtml(t('plans.metricPoints'))}: <strong class="mono-num text-accent-2">${escapeHtml(plan.results.pointsReady ? fmtNum(plan.results.totalPoints) : t('plans.unset'))}</strong></p>
       <p class="text-muted">${escapeHtml(t('plans.metricEff'))}: <strong class="mono-num text-[#EAECEF]">${escapeHtml(plan.results.pointsReady && plan.results.ptsPerHour > 0 ? t('plans.ptsPerHrUnit', { val: fmtNum(plan.results.ptsPerHour) }) : '—')}</strong></p>
       <p class="text-muted">${escapeHtml(t('plans.metricTime'))}: <strong class="mono-num text-[#EAECEF]">${escapeHtml(formatDurationCompact(plan.results.totalSec))}</strong></p>
@@ -2506,7 +2701,8 @@ function renderPlansModal() {
       ? t('plans.ptsPerHrUnit', { val: fmtNum(plan.results.ptsPerHour) })
       : '—';
     const calTag = plan.isCalibrated ? t('plans.calBadgeCalibrated') : t('plans.calBadgeDefault');
-    const eventDayTag = `${getEventLabelById(plan.troopEventPreset)}${plan.duelDayShort ? ` • ${plan.duelDayShort}` : ''}`;
+    const dayTag = getDuelDayShortLabel(plan.duelDay, plan.gen);
+    const eventDayTag = `${getEventLabelById(plan.troopEventPreset)}${dayTag ? ` • ${dayTag}` : ''}`;
 
     return `
       <article class="plan-card ${isCmp ? 'is-compared' : ''} space-y-2.5">
@@ -2750,16 +2946,745 @@ function showToast(msg, type = 'info') {
   setTimeout(() => tEl.remove(), 3200);
 }
 
+// ---------------------------------------------------------------------
+// 12B. 3-CLICK SMART ONBOARDING (localStorage Only, Skip & Header Edit)
+// ---------------------------------------------------------------------
+function getSetupCurrencyContext() {
+  const isEn = getLang() === 'en';
+  if (isEn) {
+    return { code: 'USD', symbol: '$', prefix: true, rateFromSar: 1 / 3.75, roundTo: 5 };
+  }
+  let topupCountryCode = 'SA';
+  try {
+    const st = window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.getState === 'function'
+      ? window.TACTIKOPS_TOPUP.getState()
+      : null;
+    if (st && st.country) topupCountryCode = st.country;
+  } catch {}
+  const map = {
+    SA: { code: 'SAR', symbol: 'ر.س', prefix: false, rateFromSar: 1, roundTo: 50 },
+    AE: { code: 'AED', symbol: 'د.إ', prefix: false, rateFromSar: 3.6725 / 3.75, roundTo: 50 },
+    KW: { code: 'KWD', symbol: 'د.ك', prefix: false, rateFromSar: 0.307 / 3.75, roundTo: 1 },
+    US: { code: 'USD', symbol: '$', prefix: true, rateFromSar: 1 / 3.75, roundTo: 5 },
+    EU: { code: 'EUR', symbol: '€', prefix: true, rateFromSar: 0.95 / 3.75, roundTo: 5 },
+    EG: { code: 'EGP', symbol: 'ج.م', prefix: false, rateFromSar: 53.82 / 3.75, roundTo: 100 }
+  };
+  return map[topupCountryCode] || map.SA;
+}
+
+function formatSpendThreshold(sarAmount, ctx) {
+  if (ctx.code === 'SAR') {
+    return `${sarAmount.toLocaleString('en-US')} ${ctx.symbol}`;
+  }
+  const raw = sarAmount * ctx.rateFromSar;
+  const rounded = Math.max(ctx.roundTo, Math.round(raw / ctx.roundTo) * ctx.roundTo);
+  return ctx.prefix ? `${ctx.symbol}${rounded.toLocaleString('en-US')}` : `${rounded.toLocaleString('en-US')} ${ctx.symbol}`;
+}
+
+function getSpendTierOptions() {
+  const ctx = getSetupCurrencyContext();
+  const v1 = formatSpendThreshold(150, ctx);
+  const v2 = formatSpendThreshold(500, ctx);
+  const v3 = formatSpendThreshold(2000, ctx);
+  return [
+    { id: 'f2p', label: t('setup.spendF2p'), sub: t('setup.spendF2pDesc') },
+    { id: 'under_150', label: t('setup.spendUnder150', { v1 }), sub: t('setup.spendLowNote') },
+    { id: '150_500', label: t('setup.spend150To500', { v1, v2 }), sub: t('setup.spendLowNote') },
+    { id: '500_2000', label: t('setup.spend500To2000', { v2, v3 }), sub: t('setup.spendHighNote') },
+    { id: '2000_plus', label: t('setup.spend2000Plus', { v3 }), sub: t('setup.spendHighNote') }
+  ];
+}
+
+function openSmartSetup(isEdit = false) {
+  runtime.setupIsEdit = Boolean(isEdit);
+  runtime.setupStep = 1;
+  const tracked = getCurrentTrackedDuelDay();
+  runtime.setupDraftSpend = profile.spendTier || '';
+  runtime.setupDraftGen = state.heroGen || '';
+  runtime.setupDraftCycleMode = state.serverStartDate && profile.cycleMode === 'start_date' ? 'start_date' : 'day';
+  runtime.setupDraftDuelDay = tracked.configured ? tracked.day : null;
+  runtime.setupDraftStartDate = state.serverStartDate || '';
+  runtime.setupDraftRole = profile.role || 'player';
+
+  renderSmartSetupModal();
+  openModal('modal-smart-setup');
+}
+
+function setSmartSetupStep(stepNum) {
+  runtime.setupStep = Math.max(1, Math.min(3, stepNum));
+  renderSmartSetupModal();
+}
+
+function selectSetupSpend(tierId) {
+  runtime.setupDraftSpend = tierId;
+  renderSmartSetupModal();
+  setTimeout(() => {
+    const modal = document.getElementById('modal-smart-setup');
+    if (modal && !modal.classList.contains('hidden')) {
+      setSmartSetupStep(2);
+    }
+  }, runtime.reducedMotion ? 0 : 120);
+}
+
+function selectSetupGen(genId) {
+  if (!['G1', 'G2', 'G3'].includes(genId)) return;
+  runtime.setupDraftGen = genId;
+  renderSmartSetupModal();
+}
+
+function selectSetupCycleMode(mode) {
+  runtime.setupDraftCycleMode = mode === 'start_date' ? 'start_date' : 'day';
+  renderSmartSetupModal();
+}
+
+function selectSetupDuelDay(dayVal) {
+  const d = Number(dayVal);
+  if (!Number.isInteger(d) || d < 0 || d > 6) return;
+  runtime.setupDraftDuelDay = d;
+  runtime.setupDraftCycleMode = 'day';
+  renderSmartSetupModal();
+}
+
+function onSetupStartDateChange(val) {
+  runtime.setupDraftStartDate = /^\d{4}-\d{2}-\d{2}$/.test(String(val || '')) ? String(val) : '';
+  if (runtime.setupDraftStartDate) {
+    const ep = computeServerEpochFromStartDate(runtime.setupDraftStartDate);
+    if (ep) runtime.setupDraftDuelDay = ep.duelDay;
+  }
+  renderSmartSetupModal();
+}
+
+function selectSetupRole(roleId) {
+  runtime.setupDraftRole = roleId === 'leader' ? 'leader' : 'player';
+  finishSmartSetup();
+}
+
+function finishSmartSetup() {
+  profile.completed = true;
+  profile.skipped = false;
+  profile.spendTier = runtime.setupDraftSpend || profile.spendTier || '';
+  profile.role = runtime.setupDraftRole === 'leader' ? 'leader' : 'player';
+  profile.cycleMode = runtime.setupDraftCycleMode === 'start_date' && runtime.setupDraftStartDate ? 'start_date' : 'day';
+  saveProfile();
+
+  if (['G1', 'G2', 'G3'].includes(runtime.setupDraftGen)) {
+    state.heroGen = runtime.setupDraftGen;
+  }
+  if (profile.cycleMode === 'start_date' && runtime.setupDraftStartDate) {
+    state.serverStartDate = runtime.setupDraftStartDate;
+    const ep = computeServerEpochFromStartDate(state.serverStartDate);
+    if (ep) {
+      state.duelDayAnchorValue = ep.duelDay;
+      state.duelDayAnchorUtc = ep.todayUtcMs;
+    }
+  } else {
+    state.serverStartDate = '';
+    if (Number.isInteger(runtime.setupDraftDuelDay) && runtime.setupDraftDuelDay >= 0 && runtime.setupDraftDuelDay <= 6) {
+      state.duelDayAnchorValue = runtime.setupDraftDuelDay;
+      state.duelDayAnchorUtc = getUtcDayStartMs();
+    }
+  }
+  markServerOnboardingCompleted();
+
+  closeModal('modal-smart-setup');
+  renderServerTacticalStrip();
+  renderAllianceDuelReminder();
+  if (runtime.currentStep === 3) renderStep3All();
+  if (runtime.currentStep === 4) renderResultsScreen();
+  if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.rerender === 'function') {
+    window.TACTIKOPS_TOPUP.rerender();
+  }
+  showToast(t('setup.savedToast'), 'success');
+}
+
+function skipSmartSetup() {
+  if (!profile.completed) {
+    profile.completed = true;
+    profile.skipped = true;
+    saveProfile();
+  }
+  closeModal('modal-smart-setup');
+  renderServerTacticalStrip();
+}
+
+function renderSmartSetupModal() {
+  const prog = document.getElementById('smart-setup-progress');
+  const counter = document.getElementById('smart-setup-step-counter');
+  const body = document.getElementById('smart-setup-body');
+  const footer = document.getElementById('smart-setup-footer');
+  if (!body || !footer) return;
+
+  const step = runtime.setupStep;
+  if (prog) prog.style.width = `${Math.round((step / 3) * 100)}%`;
+  if (counter) counter.innerHTML = `<strong>0${step}</strong> / 03`;
+
+  if (step === 1) {
+    const opts = getSpendTierOptions();
+    body.innerHTML = `
+      <div class="space-y-1">
+        <h3 class="text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('setup.step1Title'))}</h3>
+        <p class="text-xs text-muted">${escapeHtml(t('setup.step1Sub'))}</p>
+      </div>
+      <div class="space-y-2">
+        ${opts.map(o => `
+          <button type="button" data-setup-spend="${o.id}" onclick="selectSetupSpend('${o.id}')" class="setup-option-btn ${runtime.setupDraftSpend === o.id ? 'is-active' : ''}">
+            <div class="min-w-0">
+              <strong class="text-sm font-extrabold text-[#EAECEF] block leading-tight">${escapeHtml(o.label)}</strong>
+              <span class="text-[11.5px] text-muted block mt-0.5">${escapeHtml(o.sub)}</span>
+            </div>
+            <span class="mono-num text-xs font-bold text-accent-2 shrink-0">${runtime.setupDraftSpend === o.id ? '✓' : '—'}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    footer.innerHTML = `
+      <button type="button" id="btn-setup-skip" onclick="skipSmartSetup()" class="btn-ghost py-2 px-4 text-xs sm:text-sm font-bold">${escapeHtml(t('setup.skipBtn'))}</button>
+      <button type="button" onclick="setSmartSetupStep(2)" class="btn-molten py-2 px-5 text-xs sm:text-sm">${escapeHtml(t('setup.nextBtn'))}</button>
+    `;
+  } else if (step === 2) {
+    const isStartDate = runtime.setupDraftCycleMode === 'start_date';
+    const ep = isStartDate && runtime.setupDraftStartDate ? computeServerEpochFromStartDate(runtime.setupDraftStartDate) : null;
+    body.innerHTML = `
+      <div class="space-y-1">
+        <h3 class="text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('setup.step2Title'))}</h3>
+        <p class="text-xs text-muted">${escapeHtml(t('setup.step2Sub'))}</p>
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="text-xs font-bold text-[#B4BAC5] block">${escapeHtml(t('modals.obGenLabel'))}</span>
+        <div class="grid grid-cols-3 gap-2">
+          ${HERO_GENERATIONS.map(g => `
+            <button type="button" data-setup-gen="${g.gen}" onclick="selectSetupGen('${g.gen}')" class="gen-pick-btn mono-num ${runtime.setupDraftGen === g.gen ? 'is-active' : ''}">
+              <span class="block">${g.gen}</span>
+              ${g.eraTag ? `<span class="gen-era-sub">${escapeHtml(L(g.eraTag))}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-2 border-t border-white/[0.07]">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="selectSetupCycleMode('day')" class="mode-tab-btn text-xs py-2 ${!isStartDate ? 'is-active' : ''}">${escapeHtml(t('setup.modeDuelDay'))}</button>
+          <button type="button" onclick="selectSetupCycleMode('start_date')" class="mode-tab-btn text-xs py-2 ${isStartDate ? 'is-active' : ''}">${escapeHtml(t('setup.modeStartDate'))}</button>
+        </div>
+
+        ${!isStartDate ? `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            ${DUEL_DAY_OPTIONS.map(opt => {
+              const isSelected = runtime.setupDraftDuelDay === opt.day;
+              const spanClass = opt.day === 0 ? 'col-span-2 sm:col-span-2' : '';
+              return `
+                <button type="button" data-setup-day="${opt.day}" onclick="selectSetupDuelDay(${opt.day})" class="day-pick-btn ${spanClass} ${isSelected ? 'is-active' : ''}">
+                  <span class="block">${escapeHtml(L(opt.short))}</span>
+                  <span class="day-sub">${escapeHtml(L(opt.name))}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="p-3 rounded bg-[#080A0D] border border-white/[0.08] space-y-2">
+            <label for="setup-start-date" class="text-xs font-bold text-[#B4BAC5] block">${escapeHtml(t('setup.startDateLabel'))}</label>
+            <input id="setup-start-date" type="date" dir="ltr" value="${escapeHtml(runtime.setupDraftStartDate)}" onchange="onSetupStartDateChange(this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm text-center" />
+            <p class="text-[11px] text-muted">${escapeHtml(t('setup.startDateHint'))}</p>
+            ${ep ? `<p class="mono-num text-xs font-bold text-accent-2">${escapeHtml(t('decision.serverAgeTag', { days: ep.serverAgeDays }))} • ${escapeHtml(getDuelDayShortLabel(ep.duelDay, runtime.setupDraftGen))}</p>` : ''}
+          </div>
+        `}
+      </div>
+    `;
+    footer.innerHTML = `
+      <button type="button" onclick="setSmartSetupStep(1)" class="btn-ghost py-2 px-4 text-xs sm:text-sm font-bold">${escapeHtml(t('setup.backBtn'))}</button>
+      <button type="button" id="btn-setup-step2-next" onclick="setSmartSetupStep(3)" class="btn-molten py-2 px-5 text-xs sm:text-sm">${escapeHtml(t('setup.nextBtn'))}</button>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="space-y-1">
+        <h3 class="text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('setup.step3Title'))}</h3>
+        <p class="text-xs text-muted">${escapeHtml(t('setup.step3Sub'))}</p>
+      </div>
+      <div class="space-y-2.5">
+        <button type="button" data-setup-role="player" onclick="selectSetupRole('player')" class="setup-option-btn ${runtime.setupDraftRole === 'player' ? 'is-active' : ''}">
+          <div class="min-w-0">
+            <strong class="text-sm font-extrabold text-[#EAECEF] block">${escapeHtml(t('setup.rolePlayer'))}</strong>
+            <span class="text-xs text-muted block mt-0.5">${escapeHtml(t('setup.rolePlayerDesc'))}</span>
+          </div>
+          <span class="mono-num text-xs font-bold text-accent-2 shrink-0">01</span>
+        </button>
+        <button type="button" data-setup-role="leader" onclick="selectSetupRole('leader')" class="setup-option-btn ${runtime.setupDraftRole === 'leader' ? 'is-active' : ''}">
+          <div class="min-w-0">
+            <strong class="text-sm font-extrabold text-[#EAECEF] block">${escapeHtml(t('setup.roleLeader'))}</strong>
+            <span class="text-xs text-muted block mt-0.5">${escapeHtml(t('setup.roleLeaderDesc'))}</span>
+          </div>
+          <span class="mono-num text-xs font-bold text-accent-2 shrink-0">R4/R5</span>
+        </button>
+      </div>
+    `;
+    footer.innerHTML = `
+      <button type="button" onclick="setSmartSetupStep(2)" class="btn-ghost py-2 px-4 text-xs sm:text-sm font-bold">${escapeHtml(t('setup.backBtn'))}</button>
+      <button type="button" id="btn-setup-finish" onclick="finishSmartSetup()" class="btn-molten py-2 px-5 text-xs sm:text-sm">${escapeHtml(t('setup.finishBtn'))}</button>
+    `;
+  }
+}
+
+// ---------------------------------------------------------------------
+// 12C. RECURRING ALLIANCE DUEL CALENDAR EXPORT (.ics + OPTIONAL TRAP)
+// ---------------------------------------------------------------------
+function populateIcsWeekdaySelect() {
+  const sel = document.getElementById('ics-trap-day');
+  if (!sel) return;
+  const days = t('ics.weekdays');
+  if (!Array.isArray(days)) return;
+  sel.innerHTML = days.map((name, idx) => `<option value="${idx}" ${weeklyPlanPrefs.icsTrapDay === idx ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+}
+
+function openIcsModal() {
+  populateIcsWeekdaySelect();
+  const chk = document.getElementById('ics-trap-enabled');
+  const fields = document.getElementById('ics-trap-fields');
+  const timeEl = document.getElementById('ics-trap-time');
+  const nameEl = document.getElementById('ics-trap-name');
+
+  if (chk) chk.checked = Boolean(weeklyPlanPrefs.icsTrapEnabled);
+  if (fields) fields.classList.toggle('hidden', !weeklyPlanPrefs.icsTrapEnabled);
+  if (timeEl) timeEl.value = weeklyPlanPrefs.icsTrapTime || '20:00';
+  if (nameEl) nameEl.value = weeklyPlanPrefs.icsTrapName || '';
+  openModal('modal-ics-export');
+}
+
+function onIcsTrapToggle(checked) {
+  weeklyPlanPrefs.icsTrapEnabled = Boolean(checked);
+  saveWeeklyPlanPrefs();
+  const fields = document.getElementById('ics-trap-fields');
+  if (fields) fields.classList.toggle('hidden', !weeklyPlanPrefs.icsTrapEnabled);
+}
+
+function fmtIcsUtcStamp(dateObj) {
+  const y = dateObj.getUTCFullYear();
+  const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getUTCDate()).padStart(2, '0');
+  const hh = String(dateObj.getUTCHours()).padStart(2, '0');
+  const mm = String(dateObj.getUTCMinutes()).padStart(2, '0');
+  const ss = String(dateObj.getUTCSeconds()).padStart(2, '0');
+  return `${y}${m}${d}T${hh}${mm}${ss}Z`;
+}
+
+function escapeIcsText(str) {
+  return String(str ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+function buildDuelCalendarIcs() {
+  const prof = getCurrentServerProfile();
+  const tracked = getCurrentTrackedDuelDay();
+  const stages = getFilteredAllianceDuelStages(prof);
+  const now = new Date();
+  const dtStamp = fmtIcsUtcStamp(now);
+  const todayUtcMs = getUtcDayStartMs(now);
+
+  // Determine UTC start timestamp for Day 1 of the current 7-day cycle
+  let currentDayNum = tracked.configured ? tracked.day : 1;
+  if (currentDayNum === 0) currentDayNum = 7; // Day 0 = 7th day of cycle
+  const day1UtcMs = todayUtcMs - ((currentDayNum - 1) * 86400000);
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//TactikOps//Last Beacon Survival Alliance Duel//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcsText(getLang() === 'en' ? 'TactikOps Alliance Duel' : 'TactikOps — مبارزة التحالف')}`
+  ];
+
+  stages.forEach(st => {
+    const startMs = day1UtcMs + ((st.day - 1) * 86400000);
+    const startDt = new Date(startMs);
+    const endDt = new Date(startMs + 30 * 60000);
+    const dec = getDuelDecisionForDay(st.day);
+    const summary = `TactikOps: ${st.title} — ${dec.short}`;
+    const desc = `${dec.detail}\n${st.tasks}\nhttps://tactikops.pages.dev`;
+
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:tactikops-duel-day${st.day}@tactikops.pages.dev`,
+      `DTSTAMP:${dtStamp}`,
+      `DTSTART:${fmtIcsUtcStamp(startDt)}`,
+      `DTEND:${fmtIcsUtcStamp(endDt)}`,
+      'RRULE:FREQ=WEEKLY',
+      `SUMMARY:${escapeIcsText(summary)}`,
+      `DESCRIPTION:${escapeIcsText(desc)}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT15M',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeIcsText(summary)}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  });
+
+  // Optional Weekly Trap Event
+  const trapEnabled = Boolean(document.getElementById('ics-trap-enabled')?.checked);
+  if (trapEnabled) {
+    const targetDow = Math.max(0, Math.min(6, parseInt(document.getElementById('ics-trap-day')?.value ?? '3', 10) || 0));
+    const timeStr = String(document.getElementById('ics-trap-time')?.value || '20:00');
+    const customTrapName = String(document.getElementById('ics-trap-name')?.value || '').trim();
+    const trapTitle = customTrapName || t('ics.trapNamePh');
+
+    weeklyPlanPrefs.icsTrapEnabled = true;
+    weeklyPlanPrefs.icsTrapDay = targetDow;
+    weeklyPlanPrefs.icsTrapTime = /^\d{2}:\d{2}$/.test(timeStr) ? timeStr : '20:00';
+    weeklyPlanPrefs.icsTrapName = customTrapName;
+    saveWeeklyPlanPrefs();
+
+    const [th, tm] = weeklyPlanPrefs.icsTrapTime.split(':').map(Number);
+    const trapLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate(), th || 20, tm || 0, 0, 0);
+    const deltaDays = (targetDow - trapLocal.getDay() + 7) % 7;
+    trapLocal.setDate(trapLocal.getDate() + deltaDays);
+    const trapEnd = new Date(trapLocal.getTime() + 30 * 60000);
+
+    lines.push(
+      'BEGIN:VEVENT',
+      'UID:tactikops-weekly-trap@tactikops.pages.dev',
+      `DTSTAMP:${dtStamp}`,
+      `DTSTART:${fmtIcsUtcStamp(trapLocal)}`,
+      `DTEND:${fmtIcsUtcStamp(trapEnd)}`,
+      'RRULE:FREQ=WEEKLY',
+      `SUMMARY:${escapeIcsText(`TactikOps: ${trapTitle}`)}`,
+      `DESCRIPTION:${escapeIcsText(`${trapTitle} — https://tactikops.pages.dev`)}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT15M',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeIcsText(trapTitle)}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  }
+
+  lines.push('END:VCALENDAR', '');
+  return lines.join('\r\n');
+}
+
+function downloadDuelCalendarIcs() {
+  const icsContent = buildDuelCalendarIcs();
+  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tactikops-alliance-duel.ics';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  closeModal('modal-ics-export');
+  showToast(t('ics.downloadedToast'), 'success');
+}
+
+// ---------------------------------------------------------------------
+// 12D. ALLIANCE WEEKLY PLAN PNG GENERATOR & 1-CLICK BROADCAST COPY
+// ---------------------------------------------------------------------
+function openWeeklyPlanModal() {
+  const nameEl = document.getElementById('wp-alliance-name');
+  const trapEl = document.getElementById('wp-trap-text');
+  const noteEl = document.getElementById('wp-leader-note');
+
+  if (nameEl) nameEl.value = weeklyPlanPrefs.allianceName || '';
+  if (trapEl) trapEl.value = weeklyPlanPrefs.trapText || '';
+  if (noteEl) noteEl.value = weeklyPlanPrefs.leaderNote || '';
+
+  openModal('modal-alliance-plan');
+  renderWeeklyPlanCanvas();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      const m = document.getElementById('modal-alliance-plan');
+      if (m && !m.classList.contains('hidden')) renderWeeklyPlanCanvas();
+    }).catch(() => {});
+  }
+}
+
+function onWeeklyPlanInput() {
+  weeklyPlanPrefs.allianceName = String(document.getElementById('wp-alliance-name')?.value || '').trim().slice(0, 36);
+  weeklyPlanPrefs.trapText = String(document.getElementById('wp-trap-text')?.value || '').trim().slice(0, 44);
+  weeklyPlanPrefs.leaderNote = String(document.getElementById('wp-leader-note')?.value || '').trim().slice(0, 72);
+  saveWeeklyPlanPrefs();
+  renderWeeklyPlanCanvas();
+}
+
+function truncateCanvasText(ctx, text, maxWidth) {
+  const str = String(text || '');
+  if (ctx.measureText(str).width <= maxWidth) return str;
+  let cut = str;
+  while (cut.length > 3 && ctx.measureText(`${cut}...`).width > maxWidth) {
+    cut = cut.slice(0, -1);
+  }
+  return `${cut}...`;
+}
+
+function renderWeeklyPlanCanvas() {
+  const canvas = document.getElementById('weekly-plan-canvas');
+  if (!canvas || typeof canvas.getContext !== 'function') return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const isAr = getLang() === 'ar';
+  const prof = getCurrentServerProfile();
+  const tracked = getCurrentTrackedDuelDay();
+  const stages = getFilteredAllianceDuelStages(prof);
+
+  const W = 1200;
+  const H = 1360;
+  canvas.width = W;
+  canvas.height = H;
+
+  // 1. Matte Charcoal Base + Subtle Hardware Coordinate Grid (Anti-AI Slop)
+  ctx.fillStyle = '#050608';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.032)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 60) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += 60) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Outer Frame
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, W - 72, H - 72);
+
+  // Top 1% Amber Architectural Bar
+  ctx.fillStyle = '#FF6B1A';
+  ctx.fillRect(36, 36, W - 72, 6);
+
+  // Header Panel
+  ctx.fillStyle = '#0B0D10';
+  ctx.fillRect(56, 62, W - 112, 160);
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(56, 62, W - 112, 160);
+
+  // Sharp 45-degree Chamfer Corner Accent
+  ctx.fillStyle = '#FF6B1A';
+  ctx.beginPath();
+  if (isAr) {
+    ctx.moveTo(56, 62); ctx.lineTo(94, 62); ctx.lineTo(56, 100);
+  } else {
+    ctx.moveTo(W - 56, 62); ctx.lineTo(W - 94, 62); ctx.lineTo(W - 56, 100);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.direction = isAr ? 'rtl' : 'ltr';
+  ctx.textAlign = isAr ? 'right' : 'left';
+  const padX = isAr ? W - 92 : 92;
+  const oppX = isAr ? 92 : W - 92;
+
+  const allianceTitle = weeklyPlanPrefs.allianceName || (isAr ? 'خطة الأسبوع للتحالف' : 'ALLIANCE WEEKLY PLAN');
+  const metaBits = [];
+  if (prof.hasDistrict) metaBits.push(isAr ? `مقاطعة #${prof.districtNum}` : `District #${prof.districtNum}`);
+  if (prof.hasGen) metaBits.push(prof.stageTitle);
+  else metaBits.push(isAr ? 'منارة النجاة' : 'Last Beacon Survival');
+
+  ctx.fillStyle = '#FFB067';
+  ctx.font = '700 22px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(t('weeklyPlan.canvasHeaderSub'), padX, 108);
+
+  ctx.fillStyle = '#EAECEF';
+  ctx.font = '800 44px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, allianceTitle, 760), padX, 162);
+
+  ctx.fillStyle = '#8A919E';
+  ctx.font = '600 22px "IBM Plex Sans Arabic", "JetBrains Mono", sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, metaBits.join('  •  '), 900), padX, 200);
+
+  // Rule Banner Strip
+  ctx.fillStyle = '#12151A';
+  ctx.fillRect(56, 238, W - 112, 54);
+  ctx.strokeStyle = 'rgba(255,107,26,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(56, 238, W - 112, 54);
+
+  ctx.fillStyle = '#FFB067';
+  ctx.textAlign = 'center';
+  ctx.font = '700 21px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, t('weeklyPlan.canvasRuleLine'), W - 140), W / 2, 273);
+
+  // 6 Duel Day Rows
+  let y = 314;
+  const rowH = 128;
+  const gap = 14;
+
+  stages.forEach(st => {
+    const isToday = tracked.configured && !tracked.isRestDay && tracked.day === st.day;
+    const dec = getDuelDecisionForDay(st.day);
+
+    ctx.fillStyle = isToday ? '#161412' : '#0B0D10';
+    ctx.fillRect(56, y, W - 112, rowH);
+    ctx.strokeStyle = isToday ? '#FF6B1A' : 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = isToday ? 2 : 1.5;
+    ctx.strokeRect(56, y, W - 112, rowH);
+
+    // Side Accent Strip by Action Tone
+    const toneColor = dec.tone === 'train' ? '#34D399' : (dec.tone === 'spend' ? '#FF6B1A' : '#F59E0B');
+    ctx.fillStyle = toneColor;
+    if (isAr) {
+      ctx.fillRect(W - 62, y, 6, rowH);
+    } else {
+      ctx.fillRect(56, y, 6, rowH);
+    }
+
+    // Day Index Box (01..06)
+    const boxX = isAr ? W - 152 : 76;
+    ctx.fillStyle = '#12151A';
+    ctx.fillRect(boxX, y + 24, 72, 80);
+    ctx.strokeStyle = isToday ? '#FF6B1A' : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(boxX, y + 24, 72, 80);
+
+    ctx.save();
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isToday ? '#FF6B1A' : '#EAECEF';
+    ctx.font = '700 28px "JetBrains Mono", monospace';
+    ctx.fillText(`0${st.day}`, boxX + 36, y + 73);
+    ctx.restore();
+
+    // Stage Title & Tasks
+    ctx.direction = isAr ? 'rtl' : 'ltr';
+    ctx.textAlign = isAr ? 'right' : 'left';
+    const textX = isAr ? W - 172 : 172;
+
+    ctx.fillStyle = isToday ? '#FFB067' : '#EAECEF';
+    ctx.font = '800 26px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(truncateCanvasText(ctx, st.title, 600), textX, y + 52);
+
+    ctx.fillStyle = '#B4BAC5';
+    ctx.font = '500 20px "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(truncateCanvasText(ctx, st.tasks, 620), textX, y + 92);
+
+    // Action Pill on Opposite End
+    const pillW = 290;
+    const pillH = 44;
+    const pillX = isAr ? 76 : W - 76 - pillW;
+    const pillY = y + 42;
+    ctx.fillStyle = '#12151A';
+    ctx.fillRect(pillX, pillY, pillW, pillH);
+    ctx.strokeStyle = toneColor;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pillX, pillY, pillW, pillH);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = toneColor;
+    ctx.font = '700 18px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+    ctx.fillText(truncateCanvasText(ctx, dec.short, pillW - 18), pillX + pillW / 2, pillY + 29);
+
+    y += rowH + gap;
+  });
+
+  // Optional Trap & Commander Note Footer Box
+  const footerBoxY = y + 6;
+  ctx.fillStyle = '#0B0D10';
+  ctx.fillRect(56, footerBoxY, W - 112, 112);
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(56, footerBoxY, W - 112, 112);
+
+  ctx.direction = isAr ? 'rtl' : 'ltr';
+  ctx.textAlign = isAr ? 'right' : 'left';
+  const trapVal = weeklyPlanPrefs.trapText || (isAr ? 'حسب إعلان التحالف اليومي' : 'Per alliance chat schedule');
+  const noteVal = weeklyPlanPrefs.leaderNote || (isAr ? 'التزم بتوقيت الريسيت وتجنب الياقوت في التسريعات' : 'Sync with 00:00 UTC reset — zero Rubies on training speedups');
+
+  ctx.fillStyle = '#FFB067';
+  ctx.font = '700 20px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, `${t('weeklyPlan.canvasTrapPrefix')}  ${trapVal}`, W - 160), padX, footerBoxY + 44);
+
+  ctx.fillStyle = '#EAECEF';
+  ctx.font = '600 20px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, `${t('weeklyPlan.canvasNotePrefix')}  ${noteVal}`, W - 160), padX, footerBoxY + 86);
+
+  // Small Subtle Site Signature (MASTER_PLAN Branded Export Watermark)
+  ctx.save();
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#8A919E';
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillText('TACTIKOPS  •  tactikops.pages.dev', 60, H - 52);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,176,103,0.75)';
+  ctx.font = '600 16px "JetBrains Mono", monospace';
+  ctx.fillText('ZERO-GUESS UTC • ANTI-SLOP HUD', W - 60, H - 52);
+  ctx.restore();
+}
+
+async function downloadWeeklyPlanPng() {
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+  } catch {}
+  renderWeeklyPlanCanvas();
+  const canvas = document.getElementById('weekly-plan-canvas');
+  if (!canvas) return;
+  const dataUrl = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = 'tactikops-alliance-weekly-plan.png';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast(t('weeklyPlan.pngDownloadedToast'), 'success');
+}
+
+function buildWeeklyPlanBroadcastText() {
+  const isAr = getLang() === 'ar';
+  const prof = getCurrentServerProfile();
+  const stages = getFilteredAllianceDuelStages(prof);
+  const title = weeklyPlanPrefs.allianceName || (isAr ? 'خطة الأسبوع للتحالف — مبارزة التحالف (VS)' : 'Alliance Weekly Plan — Alliance Duel (VS)');
+  const meta = [];
+  if (prof.hasDistrict) meta.push(isAr ? `مقاطعة #${prof.districtNum}` : `District #${prof.districtNum}`);
+  if (prof.hasGen) meta.push(prof.stageTitle);
+
+  const lines = [
+    meta.length ? `${title} (${meta.join(' • ')})` : title,
+    '----------------------------------------'
+  ];
+
+  stages.forEach(st => {
+    const dec = getDuelDecisionForDay(st.day);
+    lines.push(`${st.title}: ${st.tasks}  [${dec.short}]`);
+  });
+
+  lines.push('----------------------------------------');
+  if (weeklyPlanPrefs.trapText) {
+    lines.push(`${t('weeklyPlan.canvasTrapPrefix')} ${weeklyPlanPrefs.trapText}`);
+  }
+  if (weeklyPlanPrefs.leaderNote) {
+    lines.push(`${t('weeklyPlan.canvasNotePrefix')} ${weeklyPlanPrefs.leaderNote}`);
+  }
+  lines.push(t('weeklyPlan.canvasRuleLine'));
+  lines.push('TactikOps | https://tactikops.pages.dev');
+  return lines.join('\n');
+}
+
+function copyWeeklyPlanBroadcast() {
+  copyTextSafe(buildWeeklyPlanBroadcastText(), t('weeklyPlan.broadcastCopiedToast'));
+}
+
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     const ob = document.getElementById('modal-onboarding');
     if (ob && !ob.classList.contains('hidden')) skipServerOnboarding();
-    ['modal-plans', 'modal-about', 'modal-privacy', 'modal-contact'].forEach(closeModal);
+    const ss = document.getElementById('modal-smart-setup');
+    if (ss && !ss.classList.contains('hidden')) skipSmartSetup();
+    ['modal-plans', 'modal-about', 'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'].forEach(closeModal);
   }
 });
 
 // ---------------------------------------------------------------------
-// 13. INITIALIZATION (Zero Auto-Popup Clutter, Immediate Focused Entry)
+// 13. INITIALIZATION (Smart 3-Click First-Visit Setup, Zero Clutter)
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
   applyDocumentLanguage();
@@ -2784,5 +3709,7 @@ window.addEventListener('DOMContentLoaded', () => {
     switchActiveTool('pro');
   } else if (autoOpenQa || window.location.hash === '#topup') {
     switchActiveTool('topup');
+  } else if (!profile.completed && !profile.skipped) {
+    openSmartSetup(false);
   }
 });
