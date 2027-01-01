@@ -2380,11 +2380,24 @@ function applyProBarracksScan(scanData) {
   const batchHours = Math.max(0, Math.min(999, Math.floor(Number(scanData.batchHours) || 0)));
   const batchMins = Math.max(0, Math.min(59, Math.floor(Number(scanData.batchMins) || 0)));
   const batchSecs = Math.max(0, Math.min(59, Math.floor(Number(scanData.batchSecs) || 0)));
-  const speedPct = Math.max(0, Math.min(5000, Number(scanData.trainingSpeedPct) || 0));
 
-  let speedDays = Math.max(0, Math.min(999, Math.floor(Number(scanData.speedDays) || 0)));
-  let speedHours = Math.max(0, Math.min(23, Math.floor(Number(scanData.speedHours) || 0)));
-  let speedMins = Math.max(0, Math.min(59, Math.floor(Number(scanData.speedMins) || 0)));
+  let speedPct = Math.max(0, Math.min(5000, Number(scanData.trainingSpeedPct) || 0));
+  const defSec = Number(scanData.defaultTimeSec) || 0;
+  const actSec = Number(scanData.actualTimeSec) || (batchHours * 3600 + batchMins * 60 + batchSecs);
+  if (defSec > 0 && actSec > 0 && typeof window.TACTIKOPS_DATA?.deduceTrainingSpeed === 'function') {
+    speedPct = window.TACTIKOPS_DATA.deduceTrainingSpeed(defSec, actSec).speedPct;
+  }
+
+  const combined = scanData.trainingPlusGeneral || null;
+  const trainOnly = scanData.trainingOnly || null;
+  let speedDays = Math.max(0, Math.min(999, Math.floor(Number(combined?.days ?? scanData.speedDays) || 0)));
+  let speedHours = Math.max(0, Math.min(23, Math.floor(Number(combined?.hours ?? scanData.speedHours) || 0)));
+  let speedMins = Math.max(0, Math.min(59, Math.floor(Number(combined?.mins ?? scanData.speedMins) || 0)));
+  if (speedDays === 0 && speedHours === 0 && speedMins === 0 && trainOnly && Number(trainOnly.totalSec) > 0) {
+    speedDays = Math.max(0, Math.floor(Number(trainOnly.days) || 0));
+    speedHours = Math.max(0, Math.floor(Number(trainOnly.hours) || 0));
+    speedMins = Math.max(0, Math.floor(Number(trainOnly.mins) || 0));
+  }
   if (speedDays === 0 && speedHours === 0 && speedMins === 0 && Number(scanData.totalSpeedupHours) > 0) {
     const totalMins = Math.round(Number(scanData.totalSpeedupHours) * 60);
     speedDays = Math.floor(totalMins / 1440);
@@ -2408,9 +2421,23 @@ function applyProBarracksScan(scanData) {
     state.speedMins = speedMins;
   }
 
+  const prevCal = state.calibration || createDefaultState().calibration;
+  const nextPointsOverrides = { ...(prevCal.pointsOverrides || {}) };
+  if (scanData.tierPoints && typeof scanData.tierPoints === 'object') {
+    for (const k of TROOP_TIERS) {
+      const v = Number(scanData.tierPoints[k]);
+      if (Number.isFinite(v) && v > 0) nextPointsOverrides[k] = String(v);
+    }
+  }
+  const activePts = Number(scanData.pointsPerTroop);
+  if (Number.isFinite(activePts) && activePts > 0) {
+    nextPointsOverrides[tier] = String(activePts);
+  }
+
   // Activate Barracks Calibration Override automatically for 100% precision
   state.calibration = {
-    ...(state.calibration || createDefaultState().calibration),
+    ...prevCal,
+    pointsOverrides: nextPointsOverrides,
     barracksEnabled: true,
     barracksTimeMode: 'shown',
     barracksBatchSize: String(batchSize),

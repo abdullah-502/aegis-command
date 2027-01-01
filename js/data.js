@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops17';
+  const ASSET_VERSION = 'tactikops18';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
@@ -409,16 +409,20 @@ window.TACTIKOPS_DATA = (() => {
     </svg>`
   };
 
-  // Calibratable default T1-T10 seasonal points table
+  // Verified real game default T1-T10 seasonal points table (calibratable)
+  // Confirmed values: T5=6, T6=9, T7=12, T8=17, T9=22, T10=30
   const VERIFIED_SEASONAL_POINTS = {
-    T1: 5, T2: 7, T3: 10, T4: 15, T5: 22,
-    T6: 32, T7: 46, T8: 64, T9: 88, T10: 118
+    T1: 1, T2: 2, T3: 3, T4: 4, T5: 6,
+    T6: 9, T7: 12, T8: 17, T9: 22, T10: 30
   };
 
-  // Strictly monotonic base training time weights per troop (seconds at 0% speed buff)
+  // Verified T9 base training time at 0% speed buff: 1d 07:41:41 (114,101s) / 871 troops = 131s/troop
+  const T9_VERIFIED_BASE_TIME_SEC = 131;
+
+  // Strictly monotonic base training time weights per troop (seconds at 0% speed buff; T9 verified = 131s)
   const TIER_BASE_TIME_WEIGHT = {
-    T1: 12, T2: 17, T3: 24, T4: 34, T5: 48,
-    T6: 66, T7: 88, T8: 114, T9: 146, T10: 184
+    T1: 11, T2: 16, T3: 22, T4: 31, T5: 44,
+    T6: 60, T7: 80, T8: 103, T9: 131, T10: 166
   };
 
   const TROOP_TIERS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
@@ -488,7 +492,7 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'seasonal',
       title: { ar: 'الموسمية / عصر اللومن', en: 'Seasonal / Lumen Era' },
-      badge: { ar: 'تقديري قابل للمعايرة', en: 'Calibratable' },
+      badge: { ar: 'موثّق قابل للمعايرة', en: 'Verified • Calibratable' },
       verified: true
     },
     {
@@ -590,6 +594,24 @@ window.TACTIKOPS_DATA = (() => {
   }
 
   /**
+   * Automatic Training Speed Deduction from Default (0%-buff) vs Actual (shown) time:
+   *   speedRatio = (defaultTime / actualTime) - 1
+   *   speedPct = speedRatio * 100
+   */
+  function deduceTrainingSpeed(defaultTimeSec, actualTimeSec) {
+    const defSec = clampFinite(defaultTimeSec, 0, 0, 1e12);
+    const actSec = clampFinite(actualTimeSec, 0, 0, 1e12);
+    if (defSec <= 0 || actSec <= 0) {
+      return { speedRatio: 0, speedPct: 0 };
+    }
+    const speedRatio = Math.max(0, (defSec / actSec) - 1);
+    return {
+      speedRatio,
+      speedPct: Number((speedRatio * 100).toFixed(2))
+    };
+  }
+
+  /**
    * Additive Denominator Law (True 4X Training Time Formula):
    *   ActualTime = BaseTime / (1 + currentSpeedBuff + ministryBuff + tempOrderBuff)
    */
@@ -615,7 +637,16 @@ window.TACTIKOPS_DATA = (() => {
     const promo = sanitizePromotionTiers(params.promoteFromTier || 'T8', params.promoteToTier || 'T9');
     const targetTier = troopMode === 'promote' ? promo.toTier : safeTier;
 
-    const currentSpeedBuffPct = clampFinite(params.currentSpeedBuffPct, 0, 0, 5000);
+    const calCfg = params.calibration || {};
+    const autoDefaultSec = parseOptionalPositiveNumber(params.defaultTimeSec ?? calCfg.defaultTimeSec);
+    const autoActualSec = parseOptionalPositiveNumber(params.actualTimeSec ?? calCfg.actualTimeSec);
+    const deducedSpeed = (autoDefaultSec !== null && autoDefaultSec > 0 && autoActualSec !== null && autoActualSec > 0)
+      ? deduceTrainingSpeed(autoDefaultSec, autoActualSec)
+      : null;
+
+    const currentSpeedBuffPct = (params.currentSpeedBuffPct === undefined || params.currentSpeedBuffPct === null || params.autoDeduceSpeed) && deducedSpeed
+      ? deducedSpeed.speedPct
+      : clampFinite(params.currentSpeedBuffPct, 0, 0, 5000);
     const tb = params.tempBuffs || {};
     const ministryActive = Boolean(tb.ministry50 || tb.speed50);
     const ministryBuffPct = ministryActive ? MINISTRY_BUFF_PCT : 0;
@@ -635,7 +666,6 @@ window.TACTIKOPS_DATA = (() => {
     const step3BatchSec = Math.max(60, step3Hours * 3600 + step3Mins * 60);
 
     // Optional Barracks Calibration Override (inside Advanced Settings)
-    const calCfg = params.calibration || {};
     const ovSize = parseOptionalPositiveNumber(calCfg.barracksBatchSize);
     const ovH = parseOptionalPositiveNumber(calCfg.barracksHours) || 0;
     const ovM = parseOptionalPositiveNumber(calCfg.barracksMins) || 0;
@@ -646,8 +676,8 @@ window.TACTIKOPS_DATA = (() => {
     );
     const barracksTimeMode = calCfg.barracksTimeMode === 'base' ? 'base' : 'shown';
 
-    const wFrom = TIER_BASE_TIME_WEIGHT[promo.fromTier] || 114;
-    const wTo = TIER_BASE_TIME_WEIGHT[targetTier] || 146;
+    const wFrom = TIER_BASE_TIME_WEIGHT[promo.fromTier] || 103;
+    const wTo = TIER_BASE_TIME_WEIGHT[targetTier] || T9_VERIFIED_BASE_TIME_SEC;
     const wPromo = Math.max(1, wTo - wFrom);
 
     let baseBatchSize = step3BatchSize;
@@ -1229,6 +1259,7 @@ window.TACTIKOPS_DATA = (() => {
     COUNTRY_FLAGS,
     TACTICAL_SVGS,
     VERIFIED_SEASONAL_POINTS,
+    T9_VERIFIED_BASE_TIME_SEC,
     TIER_BASE_TIME_WEIGHT,
     TROOP_TIERS,
     TROOP_CLASSES,
@@ -1236,6 +1267,7 @@ window.TACTIKOPS_DATA = (() => {
     TROOP_EVENT_PRESETS,
     UPCOMING_TOOLS,
     sanitizePromotionTiers,
+    deduceTrainingSpeed,
     computeAdditiveTime,
     computeRealBuffSavingsPct,
     resolveCalibrationAndSpeed,

@@ -2,20 +2,34 @@
    TactikOps Pro API — Isolated Cloudflare Worker (worker/src/index.js)
    Gate 2: Zero-Retention RAM-Only Vision Scanner, 4 Anti-Sharing Locks,
            Gateway-Agnostic Polar Webhook & Gift Pass Code Engine
-   Version: tactikops14 | Zero Hardcoded Secrets | Zero Image Persistence
+   Version: tactikops18 | Zero Hardcoded Secrets | Zero Image Persistence
    ===================================================================== */
 
-const WORKER_VERSION = 'tactikops14';
+const WORKER_VERSION = 'tactikops18';
 const DEFAULT_MONTHLY_LIMIT = 120;
 const DEFAULT_RATE_LIMIT_PER_MIN = 5;
 const DEFAULT_MAX_DEVICES = 2;
-const DEFAULT_MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB
+const DEFAULT_MAX_IMAGES = 3;
+const DEFAULT_MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB per image
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 const WEBHOOK_TOLERANCE_SECONDS = 300; // 5 minutes replay window
 const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const GIFT_CODE_REGEX = /^TACTIK-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const SUB_KEY_REGEX = /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4}(?:-[A-Z0-9]{4})?$/;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+// Verified real game default tier points & T9 base time (1d 07:41:41 / 871 = 131s/troop)
+const VERIFIED_TIER_POINTS = {
+  T1: 1, T2: 2, T3: 3, T4: 4, T5: 6,
+  T6: 9, T7: 12, T8: 17, T9: 22, T10: 30
+};
+const T9_VERIFIED_BASE_TIME_SEC = 131;
+const ALLOWED_RESOURCE_MAP = {
+  food: 'food', meat: 'food', grain: 'food', bread: 'food',
+  wood: 'wood', lumber: 'wood', timber: 'wood',
+  coal: 'coal', fuel: 'coal',
+  iron: 'iron', steel: 'iron', ore: 'iron'
+};
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://tactikops.pages.dev',
@@ -357,25 +371,114 @@ function registerDeviceOnAccount(account, deviceHash, deviceLabel, maxDevices, n
 // ---------------------------------------------------------------------
 // 5. LOCK #4: ZERO-RETENTION VISION ENGINE (SANDBOX + GEMINI FLASH LIVE)
 // ---------------------------------------------------------------------
-function buildSandboxVisionData(scanType, lang) {
+function splitSecondsToDHM(totalSec) {
+  const safe = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const days = Math.floor(safe / 86400);
+  const hours = Math.floor((safe % 86400) / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  return { days, hours, mins, secs, totalSec: safe };
+}
+
+export function computeBarracksProjections({
+  batchSize,
+  defaultTimeSec,
+  actualTimeSec,
+  trainingSpeedupSec,
+  generalSpeedupSec,
+  pointsPerTroop
+}) {
+  const safeBatch = Math.max(1, Math.round(Number(batchSize) || 871));
+  const safeActual = Math.max(1, Math.round(Number(actualTimeSec) || 37484));
+  const safeDefault = Math.max(0, Math.round(Number(defaultTimeSec) || 0));
+  const deducedSpeedRatio = safeDefault > 0 ? Math.max(0, (safeDefault / safeActual) - 1) : 0;
+  const trainingSpeedPct = Number((deducedSpeedRatio * 100).toFixed(2));
+
+  const safeTrainSec = Math.max(0, Math.floor(Number(trainingSpeedupSec) || 0));
+  const safeGenSec = Math.max(0, Math.floor(Number(generalSpeedupSec) || 0));
+  const combinedSec = safeTrainSec + safeGenSec;
+  const pts = Math.max(0, Number(pointsPerTroop) || 0);
+
+  const trainingOnlyTroops = Math.floor((safeTrainSec * safeBatch) / safeActual);
+  const trainingOnlyPoints = Math.round(trainingOnlyTroops * pts);
+  const combinedTroops = Math.floor((combinedSec * safeBatch) / safeActual);
+  const combinedPoints = Math.round(combinedTroops * pts);
+
+  return {
+    secPerTroopActual: Number((safeActual / safeBatch).toFixed(4)),
+    secPerTroopBase: safeDefault > 0 ? Number((safeDefault / safeBatch).toFixed(4)) : null,
+    deducedSpeedRatio: Number(deducedSpeedRatio.toFixed(6)),
+    trainingSpeedPct,
+    trainingOnly: {
+      troops: trainingOnlyTroops,
+      points: trainingOnlyPoints,
+      ...splitSecondsToDHM(safeTrainSec)
+    },
+    trainingPlusGeneral: {
+      troops: combinedTroops,
+      points: combinedPoints,
+      ...splitSecondsToDHM(combinedSec)
+    }
+  };
+}
+
+export function buildSandboxVisionData(scanType, lang, imageCount = 3) {
   const isEn = lang === 'en';
   if (scanType === 'barracks_speedups') {
+    // Verified real game snapshot:
+    // Training speedups: 13h 46m (49,560s) | General speedups: 3d 21h 34m (336,840s)
+    // T9 batch: 871 troops | Default time: 1d 07:41:41 (114,101s => 131s/troop) | Actual: 10:24:44 (37,484s)
+    // Points per T9 troop: 22
+    const trainingSpeedupSec = 13 * 3600 + 46 * 60; // 49,560s
+    const generalSpeedupSec = 3 * 86400 + 21 * 3600 + 34 * 60; // 336,840s
+    const defaultTimeSec = 1 * 86400 + 7 * 3600 + 41 * 60 + 41; // 114,101s
+    const actualTimeSec = 10 * 3600 + 24 * 60 + 44; // 37,484s
+    const batchSize = 871;
+    const pointsPerTroop = VERIFIED_TIER_POINTS.T9; // 22
+
+    const proj = computeBarracksProjections({
+      batchSize,
+      defaultTimeSec,
+      actualTimeSec,
+      trainingSpeedupSec,
+      generalSpeedupSec,
+      pointsPerTroop
+    });
+
+    const combined = proj.trainingPlusGeneral;
     return {
       unitClass: 'shielder',
       tier: 'T9',
-      batchSize: 1250,
-      batchHours: 7,
-      batchMins: 40,
-      batchSecs: 0,
-      trainingSpeedPct: 185,
-      totalSpeedupHours: 168.5,
-      speedDays: 7,
-      speedHours: 0,
-      speedMins: 30,
-      confidence: 0.96,
+      batchSize,
+      batchHours: 10,
+      batchMins: 24,
+      batchSecs: 44,
+      defaultTimeSec,
+      actualTimeSec,
+      defaultTimeText: '1d 07:41:41',
+      actualTimeText: '10:24:44',
+      baseSecPerTroop: T9_VERIFIED_BASE_TIME_SEC,
+      trainingSpeedPct: proj.trainingSpeedPct,
+      pointsPerTroop,
+      tierPoints: { T5: 6, T6: 9, T7: 12, T8: 17, T9: 22, T10: 30 },
+      trainingSpeedupSec,
+      generalSpeedupSec,
+      combinedSpeedupSec: combined.totalSec,
+      totalSpeedupHours: Number((combined.totalSec / 3600).toFixed(2)),
+      speedDays: combined.days,
+      speedHours: combined.hours,
+      speedMins: combined.mins,
+      trainingOnly: proj.trainingOnly,
+      trainingPlusGeneral: proj.trainingPlusGeneral,
+      resources: {
+        status: 'sufficient',
+        missing: []
+      },
+      screenshotsProcessed: Math.max(1, Math.min(DEFAULT_MAX_IMAGES, Number(imageCount) || 1)),
+      confidence: 0.98,
       notes: isEn
-        ? 'Sandbox scan extracted T9 Infantry barracks batch (1,250 / 7h 40m at 185% speed) and 7d 0h 30m total speedups.'
-        : 'تم استخراج بيانات ثكنة مشاة T9 (دفعة 1,250 خلال 7س 40د بسرعة 185%) وإجمالي تسريعات 7ي 0س 30د في وضع التجربة.'
+        ? 'Verified T9 Infantry batch (871 troops, default 1d 07:41:41, actual 10:24:44, 22 pts/troop) + 13h 46m training & 3d 21h 34m general speedups.'
+        : 'تمت قراءة دفعة مشاة T9 (871 جندي، افتراضي 1d 07:41:41، فعلي 10:24:44، 22 نقطة/جندي) + 13س 46د تدريب و3ي 21س 34د عام.'
     };
   }
 
@@ -416,27 +519,43 @@ function buildSandboxVisionData(scanType, lang) {
   };
 }
 
-function buildVisionPrompt(scanType, lang) {
+export function buildVisionPrompt(scanType, lang) {
   const outLang = lang === 'en' ? 'English' : 'Arabic';
+  const notificationGuard = [
+    'STRICT PRIVACY & NOTIFICATION IGNORE RULE:',
+    '- Completely ignore the phone top status bar, system notifications, push notification banners, floating chat heads, Dynamic Island, clock/battery overlays, and any non-game popups.',
+    '- NEVER extract, quote, mention, or return any text, usernames, sender names, phone numbers, or message contents from notifications or the top status bar.'
+  ].join('\n');
+
   if (scanType === 'barracks_speedups') {
     return [
       'You are TactikOps Vision Extractor for Last Beacon Survival (4X mobile strategy game).',
-      'Analyze the provided barracks or speedups screenshot in memory and return STRICT JSON ONLY (no markdown fences, no emojis).',
-      'If the image appears to contain banking, payment, password, or personal identity documents, return {"rejected":true,"reason":"SENSITIVE_CONTENT"}.',
-      `Write the "notes" string in ${outLang}.`,
+      'You will receive 1 to 3 game screenshots in memory (any combination of: Bag speedups, Event Point Sources, and Barracks training screen).',
+      'Merge values cleanly across the provided screenshots and return STRICT JSON ONLY (no markdown fences, no emojis).',
+      notificationGuard,
+      'If any image contains banking, payment, password, or personal identity documents, return {"rejected":true,"reason":"SENSITIVE_CONTENT"}.',
+      'Extract:',
+      '- From Bag screenshot: training speedup total (trainingSpeedupSec) AND general speedup total (generalSpeedupSec).',
+      '- From Event Point Sources screenshot: troop points per tier (tierPoints for T1..T10 and pointsPerTroop for active tier). Default verified fallback if absent: T5=6, T6=9, T7=12, T8=17, T9=22, T10=30.',
+      '- From Barracks screenshot: unitClass (shielder/ranger/rider), tier (T1..T10), batchSize, defaultTimeSec (0%-buff struck-through/original time), actualTimeSec (current shown batch time), and resources status (sufficient/insufficient/unknown + missing canonical resource keys: food, wood, coal, iron).',
+      'If both defaultTimeSec and actualTimeSec are visible, deduce trainingSpeedPct = max(0, ((defaultTimeSec / actualTimeSec) - 1) * 100).',
+      `Write the short "notes" string in ${outLang} (game metrics only, zero external text or sender names).`,
       'Required JSON schema:',
       '{',
       '  "unitClass": "shielder" | "ranger" | "rider",',
       '  "tier": "T1".."T10",',
       '  "batchSize": integer (>=1),',
+      '  "defaultTimeSec": integer (>=0),',
+      '  "actualTimeSec": integer (>=1),',
       '  "batchHours": integer (>=0),',
       '  "batchMins": integer (0..59),',
       '  "batchSecs": integer (0..59),',
       '  "trainingSpeedPct": number (>=0),',
-      '  "totalSpeedupHours": number (>=0),',
-      '  "speedDays": integer (>=0),',
-      '  "speedHours": integer (0..23),',
-      '  "speedMins": integer (0..59),',
+      '  "pointsPerTroop": number (>=0),',
+      '  "tierPoints": { "T5": 6, "T6": 9, "T7": 12, "T8": 17, "T9": 22, "T10": 30 },',
+      '  "trainingSpeedupSec": integer (>=0),',
+      '  "generalSpeedupSec": integer (>=0),',
+      '  "resources": { "status": "sufficient" | "insufficient" | "unknown", "missing": ["food"|"wood"|"coal"|"iron"] },',
       '  "confidence": number (0..1),',
       '  "notes": string',
       '}'
@@ -445,9 +564,10 @@ function buildVisionPrompt(scanType, lang) {
 
   return [
     'You are TactikOps Tactical Battle Analyst for Last Beacon Survival (4X mobile strategy game).',
-    'Analyze the battle report screenshot in memory and return STRICT JSON ONLY (no markdown fences, no emojis).',
-    'If the image appears to contain banking, payment, password, or personal identity documents, return {"rejected":true,"reason":"SENSITIVE_CONTENT"}.',
-    `Write summary, primaryWeakness, and exactly 3 sharp, direct tactical recommendations in ${outLang} (no fluff, no emojis).`,
+    'Analyze the 1 to 3 battle report screenshots in memory and return STRICT JSON ONLY (no markdown fences, no emojis).',
+    notificationGuard,
+    'If any image contains banking, payment, password, or personal identity documents, return {"rejected":true,"reason":"SENSITIVE_CONTENT"}.',
+    `Write summary, primaryWeakness, and exactly 3 sharp, direct tactical recommendations in ${outLang} (no fluff, no emojis, zero notification text).`,
     'Required JSON schema:',
     '{',
     '  "outcome": "victory" | "defeat",',
@@ -460,45 +580,124 @@ function buildVisionPrompt(scanType, lang) {
   ].join('\n');
 }
 
-function sanitizeBarracksPayload(raw, lang) {
+export function sanitizeBarracksPayload(raw, lang, imageCount = 1) {
   const validUnits = new Set(['shielder', 'ranger', 'rider']);
   const validTiers = new Set(['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10']);
   const unitClass = validUnits.has(raw?.unitClass) ? raw.unitClass : 'shielder';
   const tier = validTiers.has(String(raw?.tier || '').toUpperCase()) ? String(raw.tier).toUpperCase() : 'T9';
-  const batchSize = Math.max(1, Math.min(1000000, Math.round(Number(raw?.batchSize) || 1000)));
-  const batchHours = Math.max(0, Math.min(999, Math.floor(Number(raw?.batchHours) || 0)));
-  const batchMins = Math.max(0, Math.min(59, Math.floor(Number(raw?.batchMins) || 0)));
-  const batchSecs = Math.max(0, Math.min(59, Math.floor(Number(raw?.batchSecs) || 0)));
-  const trainingSpeedPct = Math.max(0, Math.min(5000, Number(raw?.trainingSpeedPct) || 0));
+  const batchSize = Math.max(1, Math.min(1000000, Math.round(Number(raw?.batchSize) || 871)));
 
-  let totalSpeedupHours = Math.max(0, Math.min(100000, Number(raw?.totalSpeedupHours) || 0));
-  let speedDays = Math.max(0, Math.min(999, Math.floor(Number(raw?.speedDays) || 0)));
-  let speedHours = Math.max(0, Math.min(23, Math.floor(Number(raw?.speedHours) || 0)));
-  let speedMins = Math.max(0, Math.min(59, Math.floor(Number(raw?.speedMins) || 0)));
+  let actualTimeSec = Math.max(0, Math.min(10000000, Math.round(Number(raw?.actualTimeSec) || 0)));
+  let batchHours = Math.max(0, Math.min(999, Math.floor(Number(raw?.batchHours) || 0)));
+  let batchMins = Math.max(0, Math.min(59, Math.floor(Number(raw?.batchMins) || 0)));
+  let batchSecs = Math.max(0, Math.min(59, Math.floor(Number(raw?.batchSecs) || 0)));
 
-  if (totalSpeedupHours > 0 && speedDays === 0 && speedHours === 0 && speedMins === 0) {
-    const totalMins = Math.round(totalSpeedupHours * 60);
-    speedDays = Math.floor(totalMins / 1440);
-    speedHours = Math.floor((totalMins % 1440) / 60);
-    speedMins = totalMins % 60;
-  } else if (totalSpeedupHours === 0 && (speedDays > 0 || speedHours > 0 || speedMins > 0)) {
-    totalSpeedupHours = Number((speedDays * 24 + speedHours + speedMins / 60).toFixed(2));
+  if (actualTimeSec > 0) {
+    batchHours = Math.floor(actualTimeSec / 3600);
+    batchMins = Math.floor((actualTimeSec % 3600) / 60);
+    batchSecs = actualTimeSec % 60;
+  } else {
+    actualTimeSec = Math.max(60, batchHours * 3600 + batchMins * 60 + batchSecs);
+    batchHours = Math.floor(actualTimeSec / 3600);
+    batchMins = Math.floor((actualTimeSec % 3600) / 60);
+    batchSecs = actualTimeSec % 60;
   }
 
+  let defaultTimeSec = Math.max(0, Math.min(100000000, Math.round(Number(raw?.defaultTimeSec) || 0)));
+  if (defaultTimeSec === 0 && tier === 'T9') {
+    defaultTimeSec = batchSize * T9_VERIFIED_BASE_TIME_SEC;
+  }
+
+  let trainingSpeedPct = Math.max(0, Math.min(5000, Number(raw?.trainingSpeedPct) || 0));
+  if (defaultTimeSec > 0 && actualTimeSec > 0) {
+    const deduced = Math.max(0, ((defaultTimeSec / actualTimeSec) - 1) * 100);
+    if (trainingSpeedPct === 0 || Math.abs(trainingSpeedPct - deduced) > 0.5) {
+      trainingSpeedPct = Number(deduced.toFixed(2));
+    }
+  }
+
+  // Sanitize tierPoints map and active pointsPerTroop
+  const tierPoints = { ...VERIFIED_TIER_POINTS };
+  if (raw?.tierPoints && typeof raw.tierPoints === 'object') {
+    for (const k of validTiers) {
+      const val = Number(raw.tierPoints[k]);
+      if (Number.isFinite(val) && val > 0 && val <= 100000) {
+        tierPoints[k] = Number(val.toFixed(2));
+      }
+    }
+  }
+  const rawPts = Number(raw?.pointsPerTroop);
+  const pointsPerTroop = (Number.isFinite(rawPts) && rawPts > 0 && rawPts <= 100000)
+    ? Number(rawPts.toFixed(2))
+    : (tierPoints[tier] || VERIFIED_TIER_POINTS.T9);
+
+  // Sanitize training & general speedups
+  let trainingSpeedupSec = Math.max(0, Math.min(500000000, Math.floor(Number(raw?.trainingSpeedupSec) || 0)));
+  let generalSpeedupSec = Math.max(0, Math.min(500000000, Math.floor(Number(raw?.generalSpeedupSec) || 0)));
+
+  if (trainingSpeedupSec === 0 && generalSpeedupSec === 0) {
+    const legacyHours = Math.max(0, Math.min(100000, Number(raw?.totalSpeedupHours) || 0));
+    const legacyDays = Math.max(0, Math.min(999, Math.floor(Number(raw?.speedDays) || 0)));
+    const legacyH = Math.max(0, Math.min(23, Math.floor(Number(raw?.speedHours) || 0)));
+    const legacyM = Math.max(0, Math.min(59, Math.floor(Number(raw?.speedMins) || 0)));
+    const legacySec = legacyHours > 0
+      ? Math.round(legacyHours * 3600)
+      : (legacyDays * 86400 + legacyH * 3600 + legacyM * 60);
+    trainingSpeedupSec = legacySec;
+  }
+
+  const proj = computeBarracksProjections({
+    batchSize,
+    defaultTimeSec,
+    actualTimeSec,
+    trainingSpeedupSec,
+    generalSpeedupSec,
+    pointsPerTroop
+  });
+
+  // Strictly whitelist resource keys to prevent any external/notification text leakage
+  const rawResStatus = String(raw?.resources?.status || 'unknown').trim().toLowerCase();
+  const resStatus = (rawResStatus === 'sufficient' || rawResStatus === 'insufficient')
+    ? rawResStatus
+    : 'unknown';
+  const missingSet = new Set();
+  if (Array.isArray(raw?.resources?.missing)) {
+    for (const item of raw.resources.missing.slice(0, 8)) {
+      const key = ALLOWED_RESOURCE_MAP[String(item || '').trim().toLowerCase()];
+      if (key) missingSet.add(key);
+    }
+  }
+
+  const combined = proj.trainingPlusGeneral;
   return {
     unitClass,
     tier,
     batchSize,
     batchHours,
-    batchMins: (batchHours === 0 && batchMins === 0 && batchSecs === 0) ? 1 : batchMins,
+    batchMins,
     batchSecs,
-    trainingSpeedPct: Number(trainingSpeedPct.toFixed(1)),
-    totalSpeedupHours: Number(totalSpeedupHours.toFixed(2)),
-    speedDays,
-    speedHours,
-    speedMins,
+    defaultTimeSec,
+    actualTimeSec,
+    baseSecPerTroop: proj.secPerTroopBase || (tier === 'T9' ? T9_VERIFIED_BASE_TIME_SEC : null),
+    trainingSpeedPct: Number(trainingSpeedPct.toFixed(2)),
+    pointsPerTroop,
+    tierPoints,
+    trainingSpeedupSec,
+    generalSpeedupSec,
+    combinedSpeedupSec: combined.totalSec,
+    totalSpeedupHours: Number((combined.totalSec / 3600).toFixed(2)),
+    speedDays: combined.days,
+    speedHours: combined.hours,
+    speedMins: combined.mins,
+    trainingOnly: proj.trainingOnly,
+    trainingPlusGeneral: proj.trainingPlusGeneral,
+    resources: {
+      status: resStatus,
+      missing: Array.from(missingSet)
+    },
+    screenshotsProcessed: Math.max(1, Math.min(DEFAULT_MAX_IMAGES, Number(imageCount) || 1)),
     confidence: Math.max(0, Math.min(1, Number(raw?.confidence) || 0.85)),
-    notes: String(raw?.notes || (lang === 'en' ? 'Extracted from screenshot in memory.' : 'تم استخراج القيم لحظياً في الذاكرة.')).slice(0, 320)
+    notes: String(raw?.notes || (lang === 'en' ? 'Extracted from screenshots in memory.' : 'تم استخراج القيم لحظياً في الذاكرة.')).slice(0, 320)
   };
 }
 
@@ -536,13 +735,21 @@ function sanitizeBattleReportPayload(raw, lang) {
   };
 }
 
-async function runGeminiFlashVision(imageBytes, mimeType, scanType, lang, env) {
+async function runGeminiFlashVision(images, scanType, lang, env) {
   const apiKey = String(env.GEMINI_VISION_API_KEY || '').trim();
   if (!apiKey) throw new Error('GEMINI_VISION_API_KEY_MISSING');
 
   const model = String(env.GEMINI_VISION_MODEL || 'gemini-2.5-flash').trim();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  let base64Image = bytesToBase64(imageBytes);
+  const parts = [{ text: buildVisionPrompt(scanType, lang) }];
+  for (const img of images) {
+    parts.push({
+      inline_data: {
+        mime_type: img.mimeType,
+        data: bytesToBase64(img.bytes)
+      }
+    });
+  }
 
   try {
     const res = await fetch(endpoint, {
@@ -555,15 +762,7 @@ async function runGeminiFlashVision(imageBytes, mimeType, scanType, lang, env) {
         contents: [
           {
             role: 'user',
-            parts: [
-              { text: buildVisionPrompt(scanType, lang) },
-              {
-                inline_data: {
-                  mime_type: mimeType,
-                  data: base64Image
-                }
-              }
-            ]
+            parts
           }
         ],
         generationConfig: {
@@ -588,11 +787,14 @@ async function runGeminiFlashVision(imageBytes, mimeType, scanType, lang, env) {
     }
 
     return scanType === 'barracks_speedups'
-      ? sanitizeBarracksPayload(parsed, lang)
+      ? sanitizeBarracksPayload(parsed, lang, images.length)
       : sanitizeBattleReportPayload(parsed, lang);
   } finally {
-    // Explicit RAM drop — Zero-Retention guarantee
-    base64Image = null;
+    // Explicit RAM drop — Zero-Retention guarantee for all screenshots
+    for (const part of parts) {
+      if (part && part.inline_data) part.inline_data.data = null;
+    }
+    parts.length = 0;
   }
 }
 
@@ -669,6 +871,7 @@ async function handleHealth(origin, env) {
       maxActiveDevices: parsePositiveInt(env.MAX_ACTIVE_DEVICES, DEFAULT_MAX_DEVICES),
       monthlyScans: parsePositiveInt(env.MONTHLY_SCAN_LIMIT, DEFAULT_MONTHLY_LIMIT),
       perMinuteRateLimit: parsePositiveInt(env.PER_MINUTE_RATE_LIMIT, DEFAULT_RATE_LIMIT_PER_MIN),
+      maxImagesPerRequest: DEFAULT_MAX_IMAGES,
       maxImageBytes: parsePositiveInt(env.MAX_IMAGE_BYTES, DEFAULT_MAX_IMAGE_BYTES),
       allowedImageTypes: Array.from(ALLOWED_MIME_TYPES)
     },
@@ -886,7 +1089,15 @@ async function handleSessionStatus(request, origin, env) {
   }, 200, origin, env);
 }
 
-async function extractScanInput(request, maxBytes) {
+function clearImageArray(list) {
+  if (!Array.isArray(list)) return;
+  for (const item of list) {
+    if (item && typeof item === 'object') item.bytes = null;
+  }
+  list.length = 0;
+}
+
+export async function extractScanInput(request, maxBytes, maxImages = DEFAULT_MAX_IMAGES) {
   const contentType = String(request.headers.get('Content-Type') || '').toLowerCase();
 
   if (contentType.includes('multipart/form-data')) {
@@ -898,15 +1109,46 @@ async function extractScanInput(request, maxBytes) {
     }
     const scanType = String(form.get('scanType') || 'barracks_speedups').trim();
     const lang = String(form.get('lang') || 'ar').trim().toLowerCase() === 'en' ? 'en' : 'ar';
-    const file = form.get('image');
-    if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
+
+    const rawEntries = [
+      ...form.getAll('images'),
+      ...form.getAll('image'),
+      ...form.getAll('image1'),
+      ...form.getAll('image2'),
+      ...form.getAll('image3')
+    ].filter(entry => entry && typeof entry !== 'string' && typeof entry.arrayBuffer === 'function');
+
+    if (rawEntries.length === 0) {
       return { ok: false, status: 415, error: 'UNSUPPORTED_MEDIA_TYPE' };
     }
-    if (typeof file.size === 'number' && file.size > maxBytes) {
-      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', maxBytes, receivedBytes: file.size };
+    if (rawEntries.length > maxImages) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'TOO_MANY_IMAGES',
+        maxImages,
+        receivedImages: rawEntries.length
+      };
     }
-    const buf = new Uint8Array(await file.arrayBuffer());
-    return { ok: true, scanType, lang, imageBytes: buf, declaredMime: file.type || '' };
+
+    const images = [];
+    for (let i = 0; i < rawEntries.length; i++) {
+      const file = rawEntries[i];
+      if (typeof file.size === 'number' && file.size > maxBytes) {
+        clearImageArray(images);
+        return {
+          ok: false,
+          status: 413,
+          error: 'FILE_TOO_LARGE',
+          maxBytes,
+          receivedBytes: file.size,
+          imageIndex: i
+        };
+      }
+      const buf = new Uint8Array(await file.arrayBuffer());
+      images.push({ bytes: buf, declaredMime: file.type || '' });
+    }
+    return { ok: true, scanType, lang, images };
   }
 
   if (contentType.includes('application/json')) {
@@ -918,29 +1160,57 @@ async function extractScanInput(request, maxBytes) {
     }
     const scanType = String(body?.scanType || 'barracks_speedups').trim();
     const lang = String(body?.lang || 'ar').trim().toLowerCase() === 'en' ? 'en' : 'ar';
-    const rawB64 = String(body?.imageBase64 || '').trim();
-    if (!rawB64) {
+
+    let rawItems = [];
+    if (Array.isArray(body?.images)) {
+      rawItems = body.images;
+    } else if (body?.imageBase64) {
+      rawItems = [{ imageBase64: body.imageBase64, mimeType: body.mimeType || '' }];
+    }
+
+    if (rawItems.length === 0) {
       return { ok: false, status: 415, error: 'UNSUPPORTED_MEDIA_TYPE' };
     }
-    let declaredMime = String(body?.mimeType || '').trim().toLowerCase();
-    let pureB64 = rawB64;
-    const dataUriMatch = rawB64.match(/^data:([^;]+);base64,(.+)$/i);
-    if (dataUriMatch) {
-      declaredMime = declaredMime || dataUriMatch[1].toLowerCase();
-      pureB64 = dataUriMatch[2];
+    if (rawItems.length > maxImages) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'TOO_MANY_IMAGES',
+        maxImages,
+        receivedImages: rawItems.length
+      };
     }
-    // Fast pre-decode size guard to avoid unnecessary RAM allocation on oversized payloads
-    const estimatedBytes = Math.floor((pureB64.length * 3) / 4);
-    if (estimatedBytes > maxBytes + 64) {
-      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', maxBytes, receivedBytes: estimatedBytes };
+
+    const images = [];
+    for (let i = 0; i < rawItems.length; i++) {
+      const item = rawItems[i];
+      const rawB64 = String(typeof item === 'string' ? item : (item?.imageBase64 || '')).trim();
+      if (!rawB64) {
+        clearImageArray(images);
+        return { ok: false, status: 415, error: 'UNSUPPORTED_MEDIA_TYPE', imageIndex: i };
+      }
+      let declaredMime = String(typeof item === 'object' && item ? (item.mimeType || '') : '').trim().toLowerCase();
+      let pureB64 = rawB64;
+      const dataUriMatch = rawB64.match(/^data:([^;]+);base64,(.+)$/i);
+      if (dataUriMatch) {
+        declaredMime = declaredMime || dataUriMatch[1].toLowerCase();
+        pureB64 = dataUriMatch[2];
+      }
+      const estimatedBytes = Math.floor((pureB64.length * 3) / 4);
+      if (estimatedBytes > maxBytes + 64) {
+        clearImageArray(images);
+        return { ok: false, status: 413, error: 'FILE_TOO_LARGE', maxBytes, receivedBytes: estimatedBytes, imageIndex: i };
+      }
+      let bytes;
+      try {
+        bytes = base64ToBytes(pureB64);
+      } catch {
+        clearImageArray(images);
+        return { ok: false, status: 415, error: 'UNSUPPORTED_MEDIA_TYPE', imageIndex: i };
+      }
+      images.push({ bytes, declaredMime });
     }
-    let bytes;
-    try {
-      bytes = base64ToBytes(pureB64);
-    } catch {
-      return { ok: false, status: 415, error: 'UNSUPPORTED_MEDIA_TYPE' };
-    }
-    return { ok: true, scanType, lang, imageBytes: bytes, declaredMime };
+    return { ok: true, scanType, lang, images };
   }
 
   return { ok: false, status: 415, error: 'UNSUPPORTED_CONTENT_TYPE' };
@@ -957,6 +1227,7 @@ async function handleVisionScan(request, origin, env) {
   const monthlyLimit = parsePositiveInt(auth.account.monthlyLimit, parsePositiveInt(env.MONTHLY_SCAN_LIMIT, DEFAULT_MONTHLY_LIMIT));
   const perMinLimit = parsePositiveInt(env.PER_MINUTE_RATE_LIMIT, DEFAULT_RATE_LIMIT_PER_MIN);
   const maxImageBytes = parsePositiveInt(env.MAX_IMAGE_BYTES, DEFAULT_MAX_IMAGE_BYTES);
+  const maxImages = DEFAULT_MAX_IMAGES;
 
   // Lock #2A: Per-minute rate limit (5 req/min per user)
   const minuteBucket = getMinuteBucket(nowMs);
@@ -992,45 +1263,62 @@ async function handleVisionScan(request, origin, env) {
     }, 429, origin, env);
   }
 
-  // Lock #3: Extract and strictly validate image (<= 4MB, PNG/JPEG/WebP magic bytes only)
-  const extracted = await extractScanInput(request, maxImageBytes);
+  // Lock #3: Extract and strictly validate 1-3 images (<= 4MB each, PNG/JPEG/WebP magic bytes each)
+  const extracted = await extractScanInput(request, maxImageBytes, maxImages);
   if (!extracted.ok) {
     return jsonResponse(
-      { ok: false, error: extracted.error, maxBytes: extracted.maxBytes },
+      {
+        ok: false,
+        error: extracted.error,
+        maxBytes: extracted.maxBytes,
+        maxImages: extracted.maxImages,
+        receivedImages: extracted.receivedImages,
+        imageIndex: extracted.imageIndex
+      },
       extracted.status,
       origin,
       env
     );
   }
 
-  let { imageBytes, scanType, lang, declaredMime } = extracted;
+  let { images, scanType, lang } = extracted;
   if (scanType !== 'barracks_speedups' && scanType !== 'battle_report') {
-    imageBytes = null;
+    clearImageArray(images);
     return jsonResponse({ ok: false, error: 'INVALID_SCAN_TYPE' }, 400, origin, env);
   }
 
-  const imgCheck = validateImageBuffer(imageBytes, declaredMime, maxImageBytes);
-  if (!imgCheck.ok) {
-    imageBytes = null;
-    return jsonResponse(
-      { ok: false, error: imgCheck.error, maxBytes: imgCheck.maxBytes },
-      imgCheck.status,
-      origin,
-      env
-    );
+  const validatedImages = [];
+  for (let i = 0; i < images.length; i++) {
+    const imgCheck = validateImageBuffer(images[i].bytes, images[i].declaredMime, maxImageBytes);
+    if (!imgCheck.ok) {
+      clearImageArray(images);
+      clearImageArray(validatedImages);
+      return jsonResponse(
+        { ok: false, error: imgCheck.error, maxBytes: imgCheck.maxBytes, imageIndex: i },
+        imgCheck.status,
+        origin,
+        env
+      );
+    }
+    validatedImages.push({
+      bytes: images[i].bytes,
+      mimeType: imgCheck.mimeType,
+      sizeBytes: imgCheck.sizeBytes
+    });
   }
 
   // Record per-minute rate limit hit before calling Vision engine
   await kvPutJson(env.PRO_STORE, rlKey, { count: rlRec.count + 1 }, { expirationTtl: 120 });
 
-  // Lock #4: Zero-Retention RAM-Only Processing (imageBytes dropped immediately after inference)
+  // Lock #4: Zero-Retention RAM-Only Processing (all image buffers dropped immediately after inference)
   const sandbox = isSandboxMode(env);
   let resultData;
+  const imageCount = validatedImages.length;
   try {
     if (sandbox) {
-      resultData = buildSandboxVisionData(scanType, lang);
+      resultData = buildSandboxVisionData(scanType, lang, imageCount);
     } else {
-      resultData = await runGeminiFlashVision(imageBytes, imgCheck.mimeType, scanType, lang, env);
+      resultData = await runGeminiFlashVision(validatedImages, scanType, lang, env);
     }
   } catch (err) {
     if (err && err.code === 'SENSITIVE_CONTENT_REJECTED') {
@@ -1038,8 +1326,10 @@ async function handleVisionScan(request, origin, env) {
     }
     return jsonResponse({ ok: false, error: 'VISION_PROCESSING_FAILED' }, 502, origin, env);
   } finally {
-    // Drop image byte buffer reference immediately — NEVER write to KV/R2/Logs
-    imageBytes = null;
+    // Drop every image byte buffer reference immediately — NEVER write to KV/R2/Logs
+    clearImageArray(validatedImages);
+    clearImageArray(images);
+    images = null;
   }
 
   // Increment monthly usage counter in KV (metadata only — zero image bytes)
@@ -1056,6 +1346,7 @@ async function handleVisionScan(request, origin, env) {
     mode: sandbox ? 'sandbox' : 'live',
     scanType,
     lang,
+    imageCount,
     zeroRetention: true,
     data: resultData,
     quota: {

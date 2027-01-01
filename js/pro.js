@@ -9,7 +9,8 @@
 window.TACTIKOPS_PRO = (() => {
   const QA_SESSION_KEY = 'tactikops_qa_pro_v1';
   const PRO_STATE_KEY = 'tactikops_pro_session_v1';
-  const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB
+  const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB per image
+  const MAX_IMAGES = 3;
   const MONTHLY_LIMIT = 120;
   const MAX_DEVICES = 2;
   const GIFT_CODE_REGEX = /^TACTIK-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
@@ -87,7 +88,7 @@ window.TACTIKOPS_PRO = (() => {
     try {
       sessionStorage.removeItem(QA_SESSION_KEY);
     } catch {}
-    clearTransientImage();
+    clearTransientImages();
     try {
       const url = new URL(window.location.href);
       let changed = false;
@@ -182,8 +183,7 @@ window.TACTIKOPS_PRO = (() => {
   const mem = {
     scanType: 'barracks_speedups',
     codeDraft: '',
-    fileMeta: null,       // { name, sizeBytes, mimeType }
-    imageBytes: null,     // Uint8Array held in RAM ONLY until scan completes
+    files: [],            // Array of { name, sizeBytes, mimeType, bytes: Uint8Array } in RAM ONLY
     scanning: false,
     activating: false,
     controlsOpen: false,
@@ -196,11 +196,22 @@ window.TACTIKOPS_PRO = (() => {
     mem.controlsOpen = Boolean(isOpen);
   }
 
-  function clearTransientImage() {
-    mem.imageBytes = null;
-    mem.fileMeta = null;
+  function clearTransientImages() {
+    for (const item of mem.files) {
+      if (item && typeof item === 'object') item.bytes = null;
+    }
+    mem.files = [];
     const input = document.getElementById('pro-file-input');
     if (input) input.value = '';
+  }
+
+  function removeQueuedImage(index) {
+    const idx = Number(index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= mem.files.length) return;
+    if (mem.files[idx]) mem.files[idx].bytes = null;
+    mem.files.splice(idx, 1);
+    mem.errorMsg = '';
+    render();
   }
 
   // -------------------------------------------------------------------
@@ -233,46 +244,96 @@ window.TACTIKOPS_PRO = (() => {
     return `${n} B`;
   }
 
-  async function ingestFile(file) {
+  async function ingestFiles(fileList) {
     mem.errorMsg = '';
-    if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      clearTransientImage();
-      mem.errorMsg = t('pro.errFileTooLarge');
+    const incoming = Array.from(fileList || []).filter(Boolean);
+    if (incoming.length === 0) return;
+
+    if (mem.files.length + incoming.length > MAX_IMAGES) {
+      mem.errorMsg = t('pro.errTooManyImages');
+      const input = document.getElementById('pro-file-input');
+      if (input) input.value = '';
       render();
       return;
     }
-    try {
-      const buf = new Uint8Array(await file.arrayBuffer());
-      const detected = detectImageMime(buf);
-      if (!detected) {
-        clearTransientImage();
-        mem.errorMsg = t('pro.errUnsupportedType');
+
+    const accepted = [];
+    for (const file of incoming) {
+      if (file.size > MAX_IMAGE_BYTES) {
+        for (const a of accepted) a.bytes = null;
+        mem.errorMsg = t('pro.errFileTooLarge');
+        const input = document.getElementById('pro-file-input');
+        if (input) input.value = '';
         render();
         return;
       }
-      mem.imageBytes = buf;
-      mem.fileMeta = {
-        name: String(file.name || 'screenshot.png').slice(0, 80),
-        sizeBytes: buf.length,
-        mimeType: detected
-      };
-      render();
-    } catch {
-      clearTransientImage();
-      mem.errorMsg = t('pro.errReadFailed');
-      render();
+      try {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const detected = detectImageMime(buf);
+        if (!detected) {
+          for (const a of accepted) a.bytes = null;
+          mem.errorMsg = t('pro.errUnsupportedType');
+          const input = document.getElementById('pro-file-input');
+          if (input) input.value = '';
+          render();
+          return;
+        }
+        accepted.push({
+          name: String(file.name || 'screenshot.png').slice(0, 80),
+          sizeBytes: buf.length,
+          mimeType: detected,
+          bytes: buf
+        });
+      } catch {
+        for (const a of accepted) a.bytes = null;
+        mem.errorMsg = t('pro.errReadFailed');
+        const input = document.getElementById('pro-file-input');
+        if (input) input.value = '';
+        render();
+        return;
+      }
     }
+
+    mem.files = [...mem.files, ...accepted].slice(0, MAX_IMAGES);
+    const input = document.getElementById('pro-file-input');
+    if (input) input.value = '';
+    render();
   }
 
   function loadSandboxTestImage() {
+    clearTransientImages();
     mem.errorMsg = '';
-    mem.imageBytes = new Uint8Array(SAMPLE_PNG_BYTES);
-    mem.fileMeta = {
-      name: mem.scanType === 'battle_report' ? 'sample-battle-report.png' : 'sample-barracks-t9.png',
-      sizeBytes: SAMPLE_PNG_BYTES.length,
-      mimeType: 'image/png'
-    };
+    if (mem.scanType === 'battle_report') {
+      mem.files = [
+        {
+          name: 'sample-battle-report.png',
+          sizeBytes: SAMPLE_PNG_BYTES.length,
+          mimeType: 'image/png',
+          bytes: new Uint8Array(SAMPLE_PNG_BYTES)
+        }
+      ];
+    } else {
+      mem.files = [
+        {
+          name: 'sample-bag-speedups.png',
+          sizeBytes: SAMPLE_PNG_BYTES.length,
+          mimeType: 'image/png',
+          bytes: new Uint8Array(SAMPLE_PNG_BYTES)
+        },
+        {
+          name: 'sample-event-points.png',
+          sizeBytes: SAMPLE_PNG_BYTES.length,
+          mimeType: 'image/png',
+          bytes: new Uint8Array(SAMPLE_PNG_BYTES)
+        },
+        {
+          name: 'sample-barracks-t9.png',
+          sizeBytes: SAMPLE_PNG_BYTES.length,
+          mimeType: 'image/png',
+          bytes: new Uint8Array(SAMPLE_PNG_BYTES)
+        }
+      ];
+    }
     render();
     if (typeof window.showToast === 'function') {
       window.showToast(t('pro.sampleLoadedToast'), 'info');
@@ -403,7 +464,7 @@ window.TACTIKOPS_PRO = (() => {
     };
     mem.lastScan = null;
     mem.errorMsg = '';
-    clearTransientImage();
+    clearTransientImages();
     persistSession();
     render();
   }
@@ -411,25 +472,93 @@ window.TACTIKOPS_PRO = (() => {
   // -------------------------------------------------------------------
   // 5. ZERO-RETENTION SCAN EXECUTION (RAM-Only Byte Drop in finally)
   // -------------------------------------------------------------------
-  function buildSandboxResult(scanType, lang) {
+  function splitSeconds(totalSec) {
+    const safe = Math.max(0, Math.floor(Number(totalSec) || 0));
+    return {
+      days: Math.floor(safe / 86400),
+      hours: Math.floor((safe % 86400) / 3600),
+      mins: Math.floor((safe % 3600) / 60),
+      secs: safe % 60,
+      totalSec: safe
+    };
+  }
+
+  function formatDurationCompact(dhm, lang) {
+    const isEn = lang === 'en';
+    const d = Math.max(0, Math.floor(Number(dhm?.days) || 0));
+    const h = Math.max(0, Math.floor(Number(dhm?.hours) || 0));
+    const m = Math.max(0, Math.floor(Number(dhm?.mins) || 0));
+    const parts = [];
+    if (d > 0) parts.push(isEn ? `${d}d` : `${d}ي`);
+    if (h > 0 || d > 0) parts.push(isEn ? `${h}h` : `${h}س`);
+    parts.push(isEn ? `${m}m` : `${m}د`);
+    return parts.join(' ');
+  }
+
+  function buildSandboxResult(scanType, lang, imageCount = 3) {
     const isEn = lang === 'en';
     if (scanType === 'barracks_speedups') {
+      // Verified real game snapshot:
+      // Training: 13h 46m (49,560s) | General: 3d 21h 34m (336,840s) | Combined: 4d 11h 20m (386,400s)
+      // T9 Infantry, 871 troops | Default: 1d 07:41:41 (114,101s -> 131s/troop) | Actual: 10:24:44 (37,484s)
+      // Points: 22/troop => Training Only: 1,151 troops / 25,322 pts | Training + General: 8,978 troops / 197,516 pts
+      const trainingSpeedupSec = 13 * 3600 + 46 * 60; // 49,560s
+      const generalSpeedupSec = 3 * 86400 + 21 * 3600 + 34 * 60; // 336,840s
+      const combinedSec = trainingSpeedupSec + generalSpeedupSec; // 386,400s
+      const defaultTimeSec = 1 * 86400 + 7 * 3600 + 41 * 60 + 41; // 114,101s
+      const actualTimeSec = 10 * 3600 + 24 * 60 + 44; // 37,484s
+      const batchSize = 871;
+      const pointsPerTroop = 22;
+
+      const trainingSpeedPct = (window.TACTIKOPS_DATA && typeof window.TACTIKOPS_DATA.deduceTrainingSpeed === 'function')
+        ? window.TACTIKOPS_DATA.deduceTrainingSpeed(defaultTimeSec, actualTimeSec).speedPct
+        : Number((((defaultTimeSec / actualTimeSec) - 1) * 100).toFixed(2));
+
+      const trainTroops = Math.floor((trainingSpeedupSec * batchSize) / actualTimeSec); // 1,151
+      const trainPoints = Math.round(trainTroops * pointsPerTroop); // 25,322
+      const combTroops = Math.floor((combinedSec * batchSize) / actualTimeSec); // 8,978
+      const combPoints = Math.round(combTroops * pointsPerTroop); // 197,516
+      const combSplit = splitSeconds(combinedSec);
+
       return {
         unitClass: 'shielder',
         tier: 'T9',
-        batchSize: 1250,
-        batchHours: 7,
-        batchMins: 40,
-        batchSecs: 0,
-        trainingSpeedPct: 185,
-        totalSpeedupHours: 168.5,
-        speedDays: 7,
-        speedHours: 0,
-        speedMins: 30,
-        confidence: 0.96,
+        batchSize,
+        batchHours: 10,
+        batchMins: 24,
+        batchSecs: 44,
+        defaultTimeSec,
+        actualTimeSec,
+        baseSecPerTroop: 131,
+        trainingSpeedPct,
+        pointsPerTroop,
+        tierPoints: { T5: 6, T6: 9, T7: 12, T8: 17, T9: 22, T10: 30 },
+        trainingSpeedupSec,
+        generalSpeedupSec,
+        combinedSpeedupSec: combinedSec,
+        totalSpeedupHours: Number((combinedSec / 3600).toFixed(2)),
+        speedDays: combSplit.days,
+        speedHours: combSplit.hours,
+        speedMins: combSplit.mins,
+        trainingOnly: {
+          troops: trainTroops,
+          points: trainPoints,
+          ...splitSeconds(trainingSpeedupSec)
+        },
+        trainingPlusGeneral: {
+          troops: combTroops,
+          points: combPoints,
+          ...combSplit
+        },
+        resources: {
+          status: 'sufficient',
+          missing: []
+        },
+        screenshotsProcessed: Math.max(1, Math.min(MAX_IMAGES, Number(imageCount) || 1)),
+        confidence: 0.98,
         notes: isEn
-          ? 'Extracted T9 Infantry batch (1,250 troops / 7h 40m at 185% speed) + 7d 0h 30m total speedups.'
-          : 'تم استخراج دفعة مشاة T9 (1,250 جندي / 7س 40د بسرعة 185%) + إجمالي تسريعات 7ي 0س 30د.'
+          ? 'Verified T9 Infantry batch (871 / 10:24:44, default 1d 07:41:41, 22 pts/troop) + 13h 46m training & 3d 21h 34m general speedups.'
+          : 'دفعة مشاة T9 موثّقة (871 / 10:24:44، افتراضي 1d 07:41:41، 22 نقطة/جندي) + 13س 46د تدريب و3ي 21س 34د عام.'
       };
     }
 
@@ -479,6 +608,7 @@ window.TACTIKOPS_PRO = (() => {
       MONTHLY_QUOTA_EXCEEDED: t('pro.errQuotaExceeded'),
       RATE_LIMIT_EXCEEDED: t('pro.errRateLimited'),
       FILE_TOO_LARGE: t('pro.errFileTooLarge'),
+      TOO_MANY_IMAGES: t('pro.errTooManyImages'),
       UNSUPPORTED_MEDIA_TYPE: t('pro.errUnsupportedType'),
       SENSITIVE_CONTENT_REJECTED: t('pro.errSensitiveContent')
     };
@@ -495,8 +625,13 @@ window.TACTIKOPS_PRO = (() => {
       render();
       return;
     }
-    if (!mem.imageBytes || !mem.fileMeta) {
+    if (!Array.isArray(mem.files) || mem.files.length === 0) {
       mem.errorMsg = t('pro.errNeedImage');
+      render();
+      return;
+    }
+    if (mem.files.length > MAX_IMAGES) {
+      mem.errorMsg = t('pro.errTooManyImages');
       render();
       return;
     }
@@ -509,14 +644,17 @@ window.TACTIKOPS_PRO = (() => {
     const lang = getLang();
     const scanType = mem.scanType;
     const apiBase = resolveApiBase();
+    const count = mem.files.length;
     mem.scanning = true;
     render();
 
     try {
       if (apiBase && session.mode === 'api' && session.token) {
         const form = new FormData();
-        const blob = new Blob([mem.imageBytes], { type: mem.fileMeta.mimeType });
-        form.append('image', blob, mem.fileMeta.name);
+        for (const item of mem.files) {
+          const blob = new Blob([item.bytes], { type: item.mimeType });
+          form.append('images', blob, item.name);
+        }
         form.append('scanType', scanType);
         form.append('lang', lang);
 
@@ -551,7 +689,7 @@ window.TACTIKOPS_PRO = (() => {
         };
       } else {
         // Strict validation already passed; process in RAM and immediately drop bytes
-        const data = buildSandboxResult(scanType, lang);
+        const data = buildSandboxResult(scanType, lang, count);
         session.used = Math.min(session.limit, session.used + 1);
         persistSession();
         mem.lastScan = {
@@ -568,8 +706,8 @@ window.TACTIKOPS_PRO = (() => {
     } catch {
       mem.errorMsg = t('pro.errNetwork');
     } finally {
-      // Zero-Retention: Drop image bytes immediately from RAM after scan
-      clearTransientImage();
+      // Zero-Retention: Drop all image bytes immediately from RAM after scan
+      clearTransientImages();
       mem.scanning = false;
       render();
     }
@@ -650,57 +788,93 @@ window.TACTIKOPS_PRO = (() => {
     return unitId;
   }
 
+  function formatResourceLabel(key) {
+    const map = {
+      food: t('pro.resFood'),
+      wood: t('pro.resWood'),
+      coal: t('pro.resCoal'),
+      iron: t('pro.resIron')
+    };
+    return map[key] || key;
+  }
+
   function renderResultPanel() {
     if (!mem.lastScan || !mem.lastScan.data) return '';
 
+    const lang = getLang();
     // Re-localize sandbox result cleanly if language was switched after scan
     let activeData = mem.lastScan.data;
-    if (mem.lastScan.mode === 'sandbox' && mem.lastScan.lang !== getLang()) {
-      activeData = buildSandboxResult(mem.lastScan.scanType, getLang());
+    if (mem.lastScan.mode === 'sandbox' && mem.lastScan.lang !== lang) {
+      activeData = buildSandboxResult(mem.lastScan.scanType, lang, activeData.screenshotsProcessed || 3);
       mem.lastScan.data = activeData;
-      mem.lastScan.lang = getLang();
+      mem.lastScan.lang = lang;
     }
 
     if (mem.lastScan.scanType === 'barracks_speedups') {
       const d = activeData;
-      const confPct = Math.round((Number(d.confidence) || 0.9) * 100);
+      const tOnly = d.trainingOnly || { troops: 0, points: 0, days: 0, hours: 0, mins: 0 };
+      const tComb = d.trainingPlusGeneral || { troops: 0, points: 0, days: d.speedDays || 0, hours: d.speedHours || 0, mins: d.speedMins || 0 };
+      const resInfo = d.resources || { status: 'unknown', missing: [] };
+
+      let resClass = '';
+      let resText = t('pro.resourcesUnknown');
+      if (resInfo.status === 'sufficient') {
+        resClass = 'is-ok';
+        resText = t('pro.resourcesSufficient');
+      } else if (resInfo.status === 'insufficient') {
+        resClass = 'is-missing';
+        const missingList = Array.isArray(resInfo.missing) && resInfo.missing.length > 0
+          ? resInfo.missing.map(formatResourceLabel).join(' / ')
+          : '—';
+        resText = t('pro.resourcesInsufficient', { missing: missingList });
+      }
+
       return `
-        <section id="pro-result-barracks" class="result-hero-chamfer space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="mono-num text-[11px] font-bold text-accent-2 uppercase tracking-wider block">${esc(t('pro.barracksResultTag'))}</span>
-              <h3 class="font-display text-base sm:text-lg font-extrabold text-[#EAECEF]">${esc(t('pro.barracksResultTitle'))}</h3>
+        <section id="pro-result-barracks" class="pro-instant-card space-y-3.5" aria-live="polite">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="mono-num text-xs font-extrabold text-accent-2">${esc(d.tier || 'T9')}</span>
+              <span class="text-xs font-bold text-[#EAECEF] truncate">${esc(getUnitLabel(d.unitClass))}</span>
             </div>
-            <div class="flex items-center gap-1.5">
-              <span class="cal-status-badge is-calibrated">${esc(t('pro.zeroRetentionBadge'))}</span>
-              <span class="cal-status-badge mono-num" dir="ltr">${confPct}%</span>
+            <span class="cal-status-badge is-calibrated">${esc(t('pro.zeroRetentionBadge'))}</span>
+          </div>
+
+          <div class="pro-instant-rows">
+            <!-- Row 1: Training Speedups Only -->
+            <div id="pro-row-training-only" class="pro-instant-row">
+              <div class="pro-instant-row-head">
+                <span class="text-xs font-bold text-[#B4BAC5]">${esc(t('pro.rowTrainingOnly'))}</span>
+                <span class="mono-num text-xs text-muted">${esc(formatDurationCompact(tOnly, lang))}</span>
+              </div>
+              <div class="pro-instant-row-metrics">
+                <strong class="mono-num text-lg sm:text-xl font-extrabold text-[#EAECEF]">${fmtNum(tOnly.troops)} <span class="text-xs font-semibold text-muted">${esc(t('pro.troopsSuffix'))}</span></strong>
+                <strong class="mono-num text-sm sm:text-base font-bold text-[#B4BAC5]">${fmtNum(tOnly.points)} <span class="text-[11px] font-semibold text-muted">${esc(t('pro.pointsSuffix'))}</span></strong>
+              </div>
+            </div>
+
+            <!-- Row 2: Training + General Speedups -->
+            <div id="pro-row-training-general" class="pro-instant-row is-primary">
+              <div class="pro-instant-row-head">
+                <span class="text-xs font-extrabold text-[#EAECEF]">${esc(t('pro.rowTrainingGeneral'))}</span>
+                <span class="mono-num text-xs text-accent-2">${esc(formatDurationCompact(tComb, lang))}</span>
+              </div>
+              <div class="pro-instant-row-metrics">
+                <strong class="mono-num text-xl sm:text-2xl font-extrabold text-[#EAECEF]">${fmtNum(tComb.troops)} <span class="text-xs font-semibold text-muted">${esc(t('pro.troopsSuffix'))}</span></strong>
+                <strong class="mono-num text-base sm:text-lg font-extrabold text-accent-2">${fmtNum(tComb.points)} <span class="text-[11px] font-semibold text-muted">${esc(t('pro.pointsSuffix'))}</span></strong>
+              </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div class="pro-metric-cell">
-              <span class="pro-metric-label">${esc(t('pro.metricUnitTier'))}</span>
-              <strong class="pro-metric-val">${esc(getUnitLabel(d.unitClass))} <span class="mono-num text-accent-2">${esc(d.tier)}</span></strong>
-            </div>
-            <div class="pro-metric-cell">
-              <span class="pro-metric-label">${esc(t('pro.metricBatch'))}</span>
-              <strong class="pro-metric-val mono-num" dir="ltr">${fmtNum(d.batchSize)} / ${d.batchHours}h ${String(d.batchMins).padStart(2, '0')}m</strong>
-            </div>
-            <div class="pro-metric-cell">
-              <span class="pro-metric-label">${esc(t('pro.metricSpeedPct'))}</span>
-              <strong class="pro-metric-val mono-num text-accent-2" dir="ltr">${d.trainingSpeedPct}%</strong>
-            </div>
-            <div class="pro-metric-cell">
-              <span class="pro-metric-label">${esc(t('pro.metricSpeedups'))}</span>
-              <strong class="pro-metric-val mono-num" dir="ltr">${d.speedDays}d ${d.speedHours}h ${d.speedMins}m</strong>
-              <span class="mono-num text-[11px] text-muted" dir="ltr">(${d.totalSpeedupHours}h)</span>
-            </div>
+          <!-- Resource Status Line -->
+          <div id="pro-resource-status" class="pro-resource-line ${resClass}">
+            <span class="pro-resource-dot" aria-hidden="true"></span>
+            <span class="font-bold text-[#EAECEF]">${esc(t('pro.resourcesLabel'))}</span>
+            <span>${esc(resText)}</span>
           </div>
 
-          <p class="text-xs text-[#B4BAC5] leading-relaxed">${esc(d.notes)}</p>
-
-          <button type="button" id="btn-pro-apply-barracks" onclick="window.TACTIKOPS_PRO.applyBarracksToCalculator()" class="btn-molten w-full py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
-            <span>${esc(t('pro.applyToCalcBtn'))}</span>
+          <!-- Single Secondary Button: Apply & Open in Training Calculator -->
+          <button type="button" id="btn-pro-apply-barracks" onclick="window.TACTIKOPS_PRO.applyBarracksToCalculator()" class="pro-secondary-btn">
+            ${esc(t('pro.applyToCalcBtn'))}
           </button>
         </section>
       `;
@@ -824,6 +998,9 @@ window.TACTIKOPS_PRO = (() => {
           <span class="cal-status-badge ${session.activated ? 'is-calibrated' : ''}">${esc(planLabel)}</span>
         </div>
 
+        <!-- Instant Result Card Displayed FIRST Upon Scan Completion -->
+        ${renderResultPanel()}
+
         <!-- Visual Scan Mode Switcher -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" id="pro-mode-barracks" onclick="window.TACTIKOPS_PRO.setScanType('barracks_speedups')" class="mode-tab-btn ${mem.scanType === 'barracks_speedups' ? 'is-active' : ''}" aria-pressed="${mem.scanType === 'barracks_speedups'}">
@@ -834,10 +1011,10 @@ window.TACTIKOPS_PRO = (() => {
           </button>
         </div>
 
-        <!-- Drag & Drop / File Picker Zone -->
+        <!-- Drag & Drop / Multi-File Picker Zone (1-3 Screenshots) -->
         <div
           id="pro-dropzone"
-          class="pro-dropzone ${mem.fileMeta ? 'has-file' : ''}"
+          class="pro-dropzone ${mem.files.length > 0 ? 'has-file' : ''}"
           ondragover="event.preventDefault(); this.classList.add('is-dragover');"
           ondragleave="this.classList.remove('is-dragover');"
           ondrop="event.preventDefault(); this.classList.remove('is-dragover'); window.TACTIKOPS_PRO.handleDrop(event);"
@@ -850,6 +1027,7 @@ window.TACTIKOPS_PRO = (() => {
             id="pro-file-input"
             type="file"
             accept="image/png,image/jpeg,image/webp"
+            multiple
             class="hidden"
             onchange="window.TACTIKOPS_PRO.handleFileSelect(this.files)"
           />
@@ -858,10 +1036,10 @@ window.TACTIKOPS_PRO = (() => {
             <path d="M8 14l3-3 3 3 3-4 4 4" stroke-linecap="square" stroke-linejoin="miter" />
             <rect x="7" y="7" width="2" height="2" fill="currentColor" stroke="none" />
           </svg>
-          ${mem.fileMeta ? `
+          ${mem.files.length > 0 ? `
             <div class="space-y-0.5 text-center">
-              <strong class="text-xs sm:text-sm text-[#EAECEF] block break-all">${esc(mem.fileMeta.name)}</strong>
-              <span class="mono-num text-[11px] text-[#34D399]" dir="ltr">${esc(mem.fileMeta.mimeType.replace('image/', '').toUpperCase())} • ${esc(formatBytes(mem.fileMeta.sizeBytes))} • RAM READY</span>
+              <strong class="text-xs sm:text-sm text-[#EAECEF] block">${esc(t('pro.dropCounter', { count: mem.files.length }))}</strong>
+              <span class="text-[11px] text-muted block">${esc(t('pro.dropSub'))}</span>
             </div>
           ` : `
             <div class="space-y-0.5 text-center">
@@ -870,6 +1048,21 @@ window.TACTIKOPS_PRO = (() => {
             </div>
           `}
         </div>
+
+        ${mem.files.length > 0 ? `
+          <div id="pro-file-list" class="pro-file-list">
+            ${mem.files.map((f, idx) => `
+              <div class="pro-file-chip">
+                <div class="min-w-0 flex items-center gap-2">
+                  <span class="mono-num text-[11px] font-bold text-accent-2" dir="ltr">${idx + 1}/3</span>
+                  <span class="text-xs text-[#EAECEF] truncate">${esc(f.name)}</span>
+                  <span class="mono-num text-[10px] text-[#34D399] shrink-0" dir="ltr">${esc(f.mimeType.replace('image/', '').toUpperCase())} • ${esc(formatBytes(f.sizeBytes))}</span>
+                </div>
+                <button type="button" onclick="window.TACTIKOPS_PRO.removeQueuedImage(${idx})" class="pro-file-remove" aria-label="${esc(t('pro.removeOneLabel'))}">&times;</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
 
         ${mem.errorMsg ? `
           <div id="pro-error-banner" role="alert" class="pro-error-banner">
@@ -887,8 +1080,6 @@ window.TACTIKOPS_PRO = (() => {
         >
           <span>${esc(mem.scanning ? t('pro.scanningBtn') : t('pro.scanBtn'))}</span>
         </button>
-
-        ${renderResultPanel()}
 
         <!-- Progressive Disclosure Drawer: Telemetry, Pass Activation, Privacy & Sample Controls -->
         <details id="pro-controls-drawer" class="adv-drawer controls-drawer" ${mem.controlsOpen ? 'open' : ''} ontoggle="window.TACTIKOPS_PRO.onToggleControls(this.open)">
@@ -973,13 +1164,13 @@ window.TACTIKOPS_PRO = (() => {
                 <button type="button" id="btn-pro-sample-img" onclick="window.TACTIKOPS_PRO.loadSandboxTestImage()" class="quick-chip">
                   ${esc(t('pro.loadSampleBtn'))}
                 </button>
-                ${mem.fileMeta ? `
+                ${mem.files.length > 0 ? `
                   <button type="button" onclick="window.TACTIKOPS_PRO.clearImage()" class="quick-chip quick-chip-clear">
                     ${esc(t('pro.clearFileBtn'))}
                   </button>
                 ` : ''}
               </div>
-              <span class="mono-num text-[11px] text-muted" dir="ltr">PNG / JPEG / WebP • MAX 4MB</span>
+              <span class="mono-num text-[11px] text-muted" dir="ltr">1–3 • PNG / JPEG / WebP • MAX 4MB</span>
             </div>
 
             <div class="pro-privacy-line" role="note">
@@ -996,16 +1187,16 @@ window.TACTIKOPS_PRO = (() => {
   }
 
   function handleFileSelect(files) {
-    if (files && files[0]) ingestFile(files[0]);
+    if (files && files.length > 0) ingestFiles(files);
   }
 
   function handleDrop(event) {
-    const file = event?.dataTransfer?.files?.[0];
-    if (file) ingestFile(file);
+    const files = event?.dataTransfer?.files;
+    if (files && files.length > 0) ingestFiles(files);
   }
 
   function clearImage() {
-    clearTransientImage();
+    clearTransientImages();
     mem.errorMsg = '';
     render();
   }
@@ -1024,6 +1215,7 @@ window.TACTIKOPS_PRO = (() => {
     handleFileSelect,
     handleDrop,
     loadSandboxTestImage,
+    removeQueuedImage,
     clearImage,
     onToggleControls,
     runVisionScan,
