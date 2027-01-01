@@ -19,6 +19,9 @@ const {
   STUDIO_UNITS,
   STUDIO_CHAPTERS,
   OFFICIAL_EVENTS,
+  GLOBAL_EVENT_RULES,
+  SERVER_COHORT_PRESETS,
+  ALLIANCE_TIMERS,
   DEFAULT_DUEL_START_WEEKDAY,
   EVENT_SCORING_PROFILES,
   NON_WEEKLY_EVENTS,
@@ -51,7 +54,13 @@ const {
   getFilteredAllianceDuelStages,
   computeServerEpochFromStartDate,
   getVerificationBadge,
+  formatOffsetLabel,
+  getServerClockInfo,
+  computeAllianceLeviathanTrap,
+  computeNextPirateSiege,
+  resolveCohortDuelSchedule,
   getDuelRealStatus,
+  getSafeDuelDecision,
   getDuelDecisionForDay,
   computeT9Breakeven,
   evaluateLeviathanJoiners,
@@ -118,36 +127,58 @@ function getSafeLastTool() {
   return 'troops';
 }
 
+function isShowcaseUrlParam() {
+  try {
+    return new URLSearchParams(window.location.search).get('view') === 'showcase';
+  } catch {
+    return false;
+  }
+}
+
+function updateShowcaseUrlParam(isShowcase) {
+  try {
+    const url = new URL(window.location.href);
+    if (isShowcase) {
+      if (url.searchParams.get('view') === 'showcase') return;
+      url.searchParams.set('view', 'showcase');
+    } else {
+      if (!url.searchParams.has('view')) return;
+      url.searchParams.delete('view');
+    }
+    const qs = url.searchParams.toString();
+    const clean = url.pathname + (qs ? `?${qs}` : '') + url.hash;
+    window.history.replaceState(null, '', clean);
+  } catch {}
+}
+
 function syncQuickModeBtnUi() {
-  const on = isQuickModeEnabled();
+  const isShowcase = runtime.viewMode === 'lobby';
   const btn = document.getElementById('header-quick-mode-btn');
+  const lbl = document.getElementById('header-showcase-label');
   if (btn) {
-    btn.classList.toggle('is-active', on);
-    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('is-active', isShowcase);
+    btn.setAttribute('aria-pressed', String(isShowcase));
+  }
+  if (lbl) {
+    lbl.textContent = isShowcase ? t('header.backToHubBtn') : t('header.showcaseBtn');
+  }
+}
+
+function toggleShowcaseView() {
+  playUiCue('click');
+  if (runtime.viewMode === 'lobby') {
+    returnToCommandHub();
+  } else {
+    openShowcaseView(true);
   }
 }
 
 function toggleQuickMode() {
-  const next = !isQuickModeEnabled();
-  try {
-    localStorage.setItem(STORAGE_QUICK_MODE, next ? '1' : '0');
-  } catch {}
-  syncQuickModeBtnUi();
-  playUiCue('click');
-  showToast(next ? t('header.quickModeOnToast') : t('header.quickModeOffToast'), next ? 'success' : 'info');
-  if (next) {
-    openBentoQuickHud();
-  } else {
-    returnToSpatialLobby(true);
-  }
+  toggleShowcaseView();
 }
 
 function exitBentoQuickHud() {
-  try {
-    localStorage.setItem(STORAGE_QUICK_MODE, '0');
-  } catch {}
-  syncQuickModeBtnUi();
-  returnToSpatialLobby(true);
+  openShowcaseView(true);
 }
 
 function createDefaultProfile() {
@@ -219,10 +250,30 @@ function createDefaultState() {
     batchHours: 8,
     batchMins: 0,
     currentSpeedBuffPct: 150,
-    stateNum: '',
+    stateNum: '41',
     heroGen: '',
     serverAgeDays: '',
     serverStartDate: '',
+    serverCohortId: 'cohort_41',
+    serverOffsetHours: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.serverOffsetHours : 0,
+    confirmedEvents: {},
+    allianceTimers: {
+      allianceTag: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.allianceTag : '[RIP]',
+      serverLabel: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.serverLabel : '#41',
+      leviathanTrap: {
+        anchorDate: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.leviathanTrap.anchorDate : '2027-01-02',
+        serverTime: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.leviathanTrap.serverTime : '19:00:00',
+        cadenceCalendarDays: 2,
+        durationMin: 30,
+        verification: 'verified'
+      },
+      pirateSiege: {
+        weekday: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.pirateSiege.weekday : 3,
+        serverTime: ALLIANCE_TIMERS ? ALLIANCE_TIMERS.pirateSiege.serverTime : '20:00:00',
+        waves: 20,
+        verification: 'needs_confirm'
+      }
+    },
     duelStartWeekday: DEFAULT_DUEL_START_WEEKDAY,
     duelDayAnchorValue: null,
     duelDayAnchorUtc: null,
@@ -331,9 +382,45 @@ function loadPersistedState() {
 
     merged.batchConfigured = Boolean(merged.batchConfigured);
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
-    merged.stateNum = String(merged.stateNum || '').replace(/\D/g, '').slice(0, 8);
+    merged.stateNum = String(merged.stateNum ?? '').replace(/\D/g, '').slice(0, 8);
     if (!['', 'G1', 'G2', 'G3', 'G4'].includes(merged.heroGen)) merged.heroGen = '';
     merged.serverAgeDays = String(merged.serverAgeDays || '').replace(/\D/g, '').slice(0, 4);
+    const validCohorts = (SERVER_COHORT_PRESETS || []).map(c => c.id);
+    if (!validCohorts.includes(merged.serverCohortId)) merged.serverCohortId = 'cohort_41';
+    const parsedOffset = Number(merged.serverOffsetHours);
+    merged.serverOffsetHours = Number.isFinite(parsedOffset)
+      ? Math.max(-12, Math.min(14, Math.round(parsedOffset * 2) / 2))
+      : 0;
+    const cleanConfirmed = {};
+    if (p.confirmedEvents && typeof p.confirmedEvents === 'object') {
+      for (const k of Object.keys(p.confirmedEvents)) {
+        if (/^[a-z0-9_]{2,40}$/i.test(k) && p.confirmedEvents[k]) {
+          cleanConfirmed[k] = String(p.confirmedEvents[k]).slice(0, 40);
+        }
+      }
+    }
+    merged.confirmedEvents = cleanConfirmed;
+    const rawAt = (p.allianceTimers && typeof p.allianceTimers === 'object') ? p.allianceTimers : {};
+    const defAt = defaults.allianceTimers;
+    const rawLt = (rawAt.leviathanTrap && typeof rawAt.leviathanTrap === 'object') ? rawAt.leviathanTrap : {};
+    const rawPs = (rawAt.pirateSiege && typeof rawAt.pirateSiege === 'object') ? rawAt.pirateSiege : {};
+    merged.allianceTimers = {
+      allianceTag: String(rawAt.allianceTag ?? defAt.allianceTag).trim().slice(0, 16) || defAt.allianceTag,
+      serverLabel: String(rawAt.serverLabel ?? defAt.serverLabel).trim().slice(0, 12) || defAt.serverLabel,
+      leviathanTrap: {
+        anchorDate: /^\d{4}-\d{2}-\d{2}$/.test(String(rawLt.anchorDate || '')) ? String(rawLt.anchorDate) : defAt.leviathanTrap.anchorDate,
+        serverTime: /^\d{1,2}:\d{2}(?::\d{2})?$/.test(String(rawLt.serverTime || '')) ? String(rawLt.serverTime) : defAt.leviathanTrap.serverTime,
+        cadenceCalendarDays: Math.max(1, Math.min(7, parseInt(rawLt.cadenceCalendarDays, 10) || 2)),
+        durationMin: Math.max(5, Math.min(180, parseInt(rawLt.durationMin, 10) || 30)),
+        verification: ['verified', 'expected', 'needs_confirm'].includes(rawLt.verification) ? rawLt.verification : 'verified'
+      },
+      pirateSiege: {
+        weekday: Number.isInteger(Number(rawPs.weekday)) ? (((Number(rawPs.weekday) % 7) + 7) % 7) : defAt.pirateSiege.weekday,
+        serverTime: /^\d{1,2}:\d{2}(?::\d{2})?$/.test(String(rawPs.serverTime || '')) ? String(rawPs.serverTime) : defAt.pirateSiege.serverTime,
+        waves: 20,
+        verification: ['verified', 'expected', 'needs_confirm'].includes(rawPs.verification) ? rawPs.verification : 'needs_confirm'
+      }
+    };
     const parsedStartDow = Number(merged.duelStartWeekday);
     merged.duelStartWeekday = Number.isInteger(parsedStartDow) && parsedStartDow >= 0 && parsedStartDow <= 6
       ? parsedStartDow
@@ -445,7 +532,8 @@ let savedPlans = loadSavedPlans();
 let votedTools = loadVotes();
 
 const runtime = {
-  viewMode: 'lobby', // 'lobby' | 'workspace'
+  viewMode: 'bento', // 'bento' (default /) | 'lobby' (?view=showcase) | 'workspace'
+  bentoTimersEditOpen: false,
   currentStep: 1,
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   spatialRafId: null,
@@ -558,6 +646,7 @@ function rerenderAllDynamicViews() {
   if (runtime.viewMode === 'bento') {
     renderBentoHud();
   }
+  syncQuickModeBtnUi();
   syncAudioStudioUi();
   if (runtime.megaMenuOpen) {
     renderMegaMenu();
@@ -693,9 +782,129 @@ function playUiCue(kind) {
   else aud.playClick();
 }
 
+function getCohortDuelContext(nowDate = new Date()) {
+  const tracked = getCurrentTrackedDuelDay();
+  const realStatus = resolveCohortDuelSchedule(
+    state.serverCohortId || 'cohort_41',
+    {
+      tracked,
+      startWeekday: state.duelStartWeekday,
+      serverOffsetHours: state.serverOffsetHours,
+      confirmedEvents: state.confirmedEvents
+    },
+    nowDate,
+    getLang()
+  );
+  const effectiveDay = tracked.configured
+    ? tracked.day
+    : (realStatus.isActive && realStatus.day !== null ? realStatus.day : 0);
+  const decision = getSafeDuelDecision(effectiveDay, realStatus.verification, getLang());
+  return { tracked, realStatus, decision };
+}
+
+function getEffectiveEventVerification(eventId, baseVerification) {
+  if (state.confirmedEvents && state.confirmedEvents[eventId]) {
+    return 'verified';
+  }
+  return baseVerification || 'needs_confirm';
+}
+
+function confirmEventLocal(eventId) {
+  if (!eventId) return;
+  playUiCue('click');
+  if (!state.confirmedEvents || typeof state.confirmedEvents !== 'object') {
+    state.confirmedEvents = {};
+  }
+  state.confirmedEvents[eventId] = new Date().toISOString();
+  autoSave();
+  renderServerTacticalStrip();
+  renderOpsChapter();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+  showToast(t('v24.confirmToast'), 'success');
+}
+
+function unconfirmEventLocal(eventId) {
+  if (!eventId || !state.confirmedEvents) return;
+  playUiCue('click');
+  delete state.confirmedEvents[eventId];
+  autoSave();
+  renderServerTacticalStrip();
+  renderOpsChapter();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+  showToast(t('v24.unconfirmToast'), 'info');
+}
+
+function setServerCohort(cohortId) {
+  const preset = (SERVER_COHORT_PRESETS || []).find(p => p.id === cohortId);
+  if (!preset) return;
+  playUiCue('click');
+  state.serverCohortId = preset.id;
+  if (preset.id === 'cohort_41') {
+    if (!state.stateNum) state.stateNum = '41';
+    if (state.allianceTimers && !state.allianceTimers.serverLabel) {
+      state.allianceTimers.serverLabel = '#41';
+    }
+  }
+  autoSave();
+  renderServerTacticalStrip();
+  renderOpsChapter();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function setServerOffsetHours(rawVal) {
+  const n = Number(rawVal);
+  if (!Number.isFinite(n)) return;
+  state.serverOffsetHours = Math.max(-12, Math.min(14, Math.round(n * 2) / 2));
+  autoSave();
+  updateUtcResetCountdown();
+  renderServerTacticalStrip();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function toggleBentoTimerEditor() {
+  playUiCue('click');
+  runtime.bentoTimersEditOpen = !runtime.bentoTimersEditOpen;
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function updateAllianceTimerField(section, field, rawVal) {
+  if (!state.allianceTimers) state.allianceTimers = createDefaultState().allianceTimers;
+  if (section === 'meta') {
+    if (field === 'allianceTag') {
+      state.allianceTimers.allianceTag = String(rawVal || '').trim().slice(0, 16) || '[RIP]';
+    } else if (field === 'serverLabel') {
+      state.allianceTimers.serverLabel = String(rawVal || '').trim().slice(0, 12) || '#41';
+      const digits = state.allianceTimers.serverLabel.replace(/\D/g, '').slice(0, 8);
+      if (digits) state.stateNum = digits;
+    }
+  } else if (section === 'trap') {
+    if (field === 'anchorDate' && /^\d{4}-\d{2}-\d{2}$/.test(String(rawVal || ''))) {
+      state.allianceTimers.leviathanTrap.anchorDate = String(rawVal);
+    } else if (field === 'serverTime') {
+      const clean = String(rawVal || '').trim();
+      if (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(clean)) {
+        state.allianceTimers.leviathanTrap.serverTime = clean.length === 5 ? `${clean}:00` : clean;
+      }
+    }
+  } else if (section === 'pirates') {
+    if (field === 'weekday') {
+      const d = parseInt(rawVal, 10);
+      if (Number.isInteger(d) && d >= 0 && d <= 6) {
+        state.allianceTimers.pirateSiege.weekday = d;
+      }
+    } else if (field === 'serverTime') {
+      const clean = String(rawVal || '').trim();
+      if (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(clean)) {
+        state.allianceTimers.pirateSiege.serverTime = clean.length === 5 ? `${clean}:00` : clean;
+      }
+    }
+  }
+  autoSave();
+  updateUtcResetCountdown();
+}
+
 function initHeroMediaSlot() {
-  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.init === 'function') {
-    window.TACTIKOPS_STAGE.init();
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.onChapterChange === 'function') {
     window.TACTIKOPS_STAGE.onChapterChange(idx => {
       syncChapterRail(idx);
     });
@@ -722,7 +931,7 @@ function scrollToStudioChapter(idx) {
   playUiCue('whoosh');
 
   if (runtime.viewMode !== 'lobby') {
-    returnToSpatialLobby(false);
+    openShowcaseView(false, true);
   }
 
   if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setChapter === 'function') {
@@ -737,7 +946,7 @@ function scrollToStudioChapter(idx) {
   }
 }
 
-function openBentoQuickHud() {
+function openBentoQuickHud(updateUrl = true) {
   toggleMegaMenu(false);
   runtime.viewMode = 'bento';
   const chaptersView = document.getElementById('studio-chapters-view');
@@ -751,13 +960,21 @@ function openBentoQuickHud() {
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
     window.TACTIKOPS_WAR.setActive(false);
   }
-  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setLockedChapter === 'function') {
-    window.TACTIKOPS_STAGE.setLockedChapter(0);
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setCalmDashboardMode === 'function') {
+    window.TACTIKOPS_STAGE.setCalmDashboardMode();
+  }
+  if (updateUrl) {
+    updateShowcaseUrlParam(false);
   }
   syncQuickModeBtnUi();
   renderBentoHud();
   updateUtcResetCountdown();
   window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+}
+
+function returnToCommandHub(updateUrl = true) {
+  playUiCue('click');
+  openBentoQuickHud(updateUrl);
 }
 
 function enterToolFromDiorama(tool) {
@@ -772,11 +989,16 @@ function enterToolFromDiorama(tool) {
   if (rail) rail.classList.add('hidden');
   if (bento) bento.classList.add('hidden');
   if (ws) ws.classList.remove('hidden');
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setCalmDashboardMode === 'function') {
+    window.TACTIKOPS_STAGE.setCalmDashboardMode();
+  }
+  syncQuickModeBtnUi();
   switchActiveTool(tool || 'troops');
 }
 
-function returnToSpatialLobby(scrollTop = true) {
-  playUiCue('click');
+function openShowcaseView(scrollTop = true, updateUrl = true) {
+  playUiCue('whoosh');
+  toggleMegaMenu(false);
   runtime.viewMode = 'lobby';
   const chaptersView = document.getElementById('studio-chapters-view');
   const rail = document.getElementById('studio-chapter-rail');
@@ -789,9 +1011,14 @@ function returnToSpatialLobby(scrollTop = true) {
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
     window.TACTIKOPS_WAR.setActive(false);
   }
-  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setLockedChapter === 'function') {
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.enableShowcaseStage === 'function') {
+    window.TACTIKOPS_STAGE.enableShowcaseStage();
     window.TACTIKOPS_STAGE.setLockedChapter(null);
   }
+  if (updateUrl) {
+    updateShowcaseUrlParam(true);
+  }
+  syncQuickModeBtnUi();
   syncSpatialHotspotsStatus();
   renderServerTacticalStrip();
   renderLiveStudioCalc();
@@ -800,6 +1027,10 @@ function returnToSpatialLobby(scrollTop = true) {
   if (scrollTop) {
     window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
   }
+}
+
+function returnToSpatialLobby(scrollTop = true) {
+  openShowcaseView(scrollTop, true);
 }
 
 function onWarHotspotClick() {
@@ -1148,7 +1379,14 @@ function renderOpsNonWeeklyAndCombat() {
 
   if (detail && Array.isArray(NON_WEEKLY_EVENTS)) {
     const cur = NON_WEEKLY_EVENTS.find(e => e.id === state.activeNonWeeklyEvent) || NON_WEEKLY_EVENTS[0];
-    const badge = getVerificationBadge(cur.verification);
+    const effVer = getEffectiveEventVerification(cur.id, cur.verification);
+    const badge = getVerificationBadge(effVer);
+    const isLocallyConfirmed = Boolean(state.confirmedEvents && state.confirmedEvents[cur.id]);
+    const confirmChipHtml = effVer === 'needs_confirm'
+      ? `<button type="button" onclick="confirmEventLocal('${cur.id}')" class="bento-confirm-chip">${escapeHtml(t('v24.confirmNowChip'))}</button>`
+      : (isLocallyConfirmed
+          ? `<button type="button" onclick="unconfirmEventLocal('${cur.id}')" class="bento-confirm-chip is-confirmed">${escapeHtml(t('v24.confirmedChip'))}</button>`
+          : '');
     const be = computeT9Breakeven(state.currentSpeedBuffPct);
 
     if (cur.id === 'supreme_sea_king') {
@@ -1170,7 +1408,10 @@ function renderOpsNonWeeklyAndCombat() {
             <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(L(cur.name))}</strong>
             <span class="mono-num text-[10.5px] text-accent-2">${escapeHtml(L(cur.tag))}</span>
           </div>
-          <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+            ${confirmChipHtml}
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
@@ -1199,9 +1440,13 @@ function renderOpsNonWeeklyAndCombat() {
             <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(L(cur.name))}</strong>
             <span class="mono-num text-[10.5px] text-accent-2">${escapeHtml(L(cur.tag))}</span>
           </div>
-          <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+            ${confirmChipHtml}
+          </div>
         </div>
         <p class="text-xs text-[#C7CDD8] leading-relaxed">${escapeHtml(L(cur.rule))}</p>
+        ${effVer === 'needs_confirm' ? `<p class="text-[11px] text-[#FCA5A5] font-semibold">${escapeHtml(t('v24.confirmGuardNote'))}</p>` : ''}
       `;
     }
   }
@@ -1498,24 +1743,28 @@ function renderOpsChapter() {
 
   if (eventsHost && Array.isArray(OFFICIAL_EVENTS)) {
     const nowUtc = new Date();
-    const utcDay = nowUtc.getUTCDay();
-    const tracked = getCurrentTrackedDuelDay();
-    const duelReal = getDuelRealStatus(tracked, nowUtc, getLang(), state.duelStartWeekday);
+    const clk = getServerClockInfo(nowUtc, state.serverOffsetHours);
+    const { realStatus: duelReal } = getCohortDuelContext(nowUtc);
     const weekdays = getLang() === 'en' ? WEEKDAYS_EN : WEEKDAYS_AR;
 
     eventsHost.innerHTML = OFFICIAL_EVENTS.map(ev => {
-      let isActive = Array.isArray(ev.activeWeekdays) && ev.activeWeekdays.includes(utcDay);
+      let effVer = getEffectiveEventVerification(ev.id, ev.verification);
+      let isActive = Array.isArray(ev.activeWeekdays) && ev.activeWeekdays.includes(clk.serverWeekday);
       let statusLine = isActive
         ? (getLang() === 'en' ? 'Active' : 'نشط الآن')
         : (getLang() === 'en'
-            ? `Inactive — starts ${weekdays[ev.nextStartWeekday ?? 1]}`
-            : `غير نشط الآن — يبدأ ${weekdays[ev.nextStartWeekday ?? 1]}`);
-      let badge = getVerificationBadge(ev.verification);
+            ? `Inactive — next ${weekdays[ev.nextStartWeekday ?? 1]}`
+            : `غير نشط الآن — القادم ${weekdays[ev.nextStartWeekday ?? 1]}`);
+      let badge = getVerificationBadge(effVer);
       if (ev.id === 'alliance_duel') {
         isActive = duelReal.isActive;
         statusLine = duelReal.statusText;
+        effVer = duelReal.verification;
         badge = duelReal.badge;
       }
+      const confirmBtn = effVer === 'needs_confirm'
+        ? `<button type="button" onclick="confirmEventLocal('${ev.id}')" class="bento-confirm-chip">${escapeHtml(t('v24.confirmNowChip'))}</button>`
+        : '';
       return `
         <div class="ops-duel-row ${isActive ? 'is-today' : ''}">
           <div class="min-w-0 space-y-0.5">
@@ -1525,7 +1774,10 @@ function renderOpsChapter() {
             </div>
             <p class="text-[11px] ${isActive ? 'text-accent-2 font-bold' : 'text-muted'}">${escapeHtml(statusLine)}</p>
           </div>
-          <span class="verify-chip ${badge.cls} shrink-0">${escapeHtml(badge.label)}</span>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+            ${confirmBtn}
+          </div>
         </div>
       `;
     }).join('');
@@ -1557,7 +1809,7 @@ function renderOpsChapter() {
     const topupQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
     const warQa = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
     const proQa = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
-    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops23';
+    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops24';
 
     const cards = [
       {
@@ -3516,6 +3768,7 @@ function voteUpcomingTool(toolId) {
   votedTools[`${cid}:${toolId}`] = true;
   saveVotes(votedTools);
   renderUpcomingTools();
+  if (runtime.viewMode === 'bento') renderBentoBottomRow();
 
   const toolObj = UPCOMING_TOOLS.find(item => item.id === toolId);
   showToast(t('toasts.voteSaved'), 'success');
@@ -3723,9 +3976,7 @@ function renderServerTacticalStrip() {
   const headerProfileDot = document.getElementById('header-profile-dot');
 
   const prof = getCurrentServerProfile();
-  const tracked = getCurrentTrackedDuelDay();
-  const realStatus = getDuelRealStatus(tracked, new Date(), getLang(), state.duelStartWeekday);
-  const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : (realStatus.isActive ? null : 0));
+  const { tracked, realStatus, decision } = getCohortDuelContext(new Date());
 
   populateStartDaySelect('ch01-start-day-select');
   populateStartDaySelect('strip-start-day-select');
@@ -3849,50 +4100,69 @@ function updateUtcResetCountdown() {
   const wsClock = document.getElementById('workspace-reset-clock');
   const opsClock = document.getElementById('ops-reset-clock');
   const bentoReset = document.getElementById('bento-reset-clock');
+  const bentoResetLocal = document.getElementById('bento-reset-local');
+  const bentoServerClock = document.getElementById('bento-server-clock');
+  const bentoLocalClock = document.getElementById('bento-local-clock');
+  const bentoOffsetChip = document.getElementById('bento-offset-chip');
+  const bentoTopServerLabel = document.getElementById('bento-top-server-label');
+  const headerServerTag = document.getElementById('header-server-tag');
+  const headerServerTime = document.getElementById('header-server-time');
   const bentoTrap = document.getElementById('bento-trap-clock');
   const bentoTrapState = document.getElementById('bento-trap-state');
+  const bentoTrapLocal = document.getElementById('bento-trap-local');
+  const bentoPirate = document.getElementById('bento-pirate-clock');
   const localClockEl = document.getElementById('local-reset-clock');
-  if (!el && !spatialClock && !wsClock && !opsClock && !bentoReset && !bentoTrap) return;
+
   const now = new Date();
-  const utcDateKey = `${now.getUTCFullYear()}-${now.getUTCMonth()}-${now.getUTCDate()}`;
-  if (runtime.lastUtcDateKey !== null && runtime.lastUtcDateKey !== utcDateKey) {
-    runtime.lastUtcDateKey = utcDateKey;
+  const clk = getServerClockInfo(now, state.serverOffsetHours);
+  const serverLabel = state.stateNum ? `#${state.stateNum}` : (state.allianceTimers?.serverLabel || '#41');
+
+  if (runtime.lastUtcDateKey !== null && runtime.lastUtcDateKey !== clk.serverDateKey) {
+    runtime.lastUtcDateKey = clk.serverDateKey;
     renderServerTacticalStrip();
     renderAllianceDuelReminder();
     renderOpsChapter();
     if (runtime.viewMode === 'bento') renderBentoHud();
     if (runtime.currentStep === 3) renderStep3DistrictPickers();
   } else {
-    runtime.lastUtcDateKey = utcDateKey;
+    runtime.lastUtcDateKey = clk.serverDateKey;
   }
-  const nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
-  if (localClockEl) {
-    const resetLocalDate = new Date(nextUtc);
-    const lhh = String(resetLocalDate.getHours()).padStart(2, '0');
-    const lmm = String(resetLocalDate.getMinutes()).padStart(2, '0');
-    localClockEl.textContent = `${lhh}:${lmm}`;
-  }
-  const diffSec = Math.max(0, Math.floor((nextUtc - now.getTime()) / 1000));
-  const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
-  const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
-  const ss = String(diffSec % 60).padStart(2, '0');
-  const clockStr = `${hh}:${mm}:${ss}`;
+
+  if (headerServerTag) headerServerTag.textContent = serverLabel;
+  if (headerServerTime) headerServerTime.textContent = clk.serverTimeStr;
+  if (bentoTopServerLabel) bentoTopServerLabel.textContent = serverLabel;
+  if (bentoServerClock) bentoServerClock.textContent = clk.serverTimeStr;
+  if (bentoLocalClock) bentoLocalClock.textContent = clk.localTimeStr;
+  if (bentoOffsetChip) bentoOffsetChip.textContent = clk.offsetLabel;
+  if (localClockEl) localClockEl.textContent = clk.resetLocalStr;
+  if (bentoResetLocal) bentoResetLocal.textContent = clk.resetLocalStr;
+
+  const clockStr = clk.resetCountdownStr;
   if (el) el.textContent = clockStr;
   if (spatialClock) spatialClock.textContent = clockStr;
   if (wsClock) wsClock.textContent = clockStr;
   if (opsClock) opsClock.textContent = clockStr;
   if (bentoReset) bentoReset.textContent = clockStr;
 
-  if (bentoTrap && typeof computeNextLeviathanTrap === 'function') {
-    const trap = computeNextLeviathanTrap(now, state.bentoTrapAnchorUtc);
-    const th = String(Math.floor(trap.remainingSec / 3600)).padStart(2, '0');
-    const tm = String(Math.floor((trap.remainingSec % 3600) / 60)).padStart(2, '0');
-    const ts = String(trap.remainingSec % 60).padStart(2, '0');
-    bentoTrap.textContent = `${th}:${tm}:${ts}`;
+  if (bentoTrap && typeof computeAllianceLeviathanTrap === 'function') {
+    const trapCfg = state.allianceTimers?.leviathanTrap || ALLIANCE_TIMERS.leviathanTrap;
+    const trap = computeAllianceLeviathanTrap(now, trapCfg, state.serverOffsetHours);
+    bentoTrap.textContent = trap.countdownStr;
     if (bentoTrapState) {
-      bentoTrapState.textContent = trap.isActiveWindow ? t('v23.bentoTrapLive') : t('v23.bentoTrapLabel');
+      bentoTrapState.textContent = trap.isActiveWindow
+        ? t('v24.trapLiveWindow')
+        : `${state.allianceTimers?.allianceTag || '[RIP]'} • ${trap.serverTimeStr} (${trap.nextServerDateDash})`;
       bentoTrapState.classList.toggle('text-accent-2', trap.isActiveWindow);
     }
+    if (bentoTrapLocal) {
+      bentoTrapLocal.textContent = `${trap.nextLocalTimeStr} (${trap.nextLocalDateDash})`;
+    }
+  }
+
+  if (bentoPirate && typeof computeNextPirateSiege === 'function') {
+    const pirateCfg = state.allianceTimers?.pirateSiege || ALLIANCE_TIMERS.pirateSiege;
+    const ps = computeNextPirateSiege(now, pirateCfg, state.serverOffsetHours);
+    bentoPirate.textContent = `${ps.serverTimeStr.slice(0, 5)} → ${ps.nextLocalTimeStr}`;
   }
 }
 
@@ -5765,6 +6035,48 @@ function highlightBentoMapSeat(seatIndex) {
   }
 }
 
+function renderBentoBottomRow() {
+  const host = document.getElementById('bento-bottom-row');
+  if (!host) return;
+
+  const proUnlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+  const units = Array.isArray(STUDIO_UNITS) ? STUDIO_UNITS : [];
+  const proAction = proUnlocked ? "enterToolFromDiorama('pro')" : "voteUpcomingTool('pro_vision_scan')";
+
+  host.innerHTML = `
+    <section class="bento-pro-strip">
+      <div class="min-w-0 space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <strong class="font-display text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('v24.proStripTitle'))}</strong>
+          <span class="status-chip ${proUnlocked ? 'is-qa' : 'is-soon'} ltr-num" dir="ltr">${escapeHtml(proUnlocked ? t('v24.proStripQa') : t('v24.proStripSoon'))}</span>
+        </div>
+        <p class="text-[11px] text-muted leading-snug">${escapeHtml(t('v24.proStripSub'))}</p>
+      </div>
+      <button type="button" onclick="${proAction}" class="${proUnlocked ? 'btn-molten' : 'btn-ghost'} px-3 py-2 text-xs font-bold shrink-0">
+        <span>${escapeHtml(proUnlocked ? t('studio.openLabBtn') : (hasVotedTool('pro_vision_scan') ? t('upcoming.votedBtn') : t('upcoming.interestBtn')))}</span>
+      </button>
+    </section>
+
+    <section class="bento-units-strip">
+      <div class="flex items-center justify-between gap-2">
+        <strong class="font-display text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('v24.unitsRowTitle'))}</strong>
+        <span class="text-[10.5px] text-muted">${escapeHtml(t('v24.unitsRowSub'))}</span>
+      </div>
+      <div class="bento-units-grid">
+        ${units.map(u => `
+          <button type="button" onclick="openUnitInspector('${u.id}')" class="bento-unit-chip">
+            <img src="${escapeHtml(u.portrait)}" alt="${escapeHtml(L(u.name))}" width="64" height="72" loading="eager" decoding="async" class="bento-unit-thumb" />
+            <div class="min-w-0">
+              <strong class="block text-xs font-extrabold text-[#EAECEF] truncate">${escapeHtml(L(u.name))}</strong>
+              <span class="block mono-num text-[10px] text-accent-2 truncate" dir="ltr">${escapeHtml(u.code)}</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function renderBentoHud() {
   const tankEl = document.getElementById('bento-tank-card');
   const glassEl = document.getElementById('bento-hourglass-card');
@@ -5773,11 +6085,17 @@ function renderBentoHud() {
   if (!tankEl || !glassEl || !mapEl || !decEl) return;
 
   const isEn = getLang() === 'en';
+  const now = new Date();
   const snap = getBentoCalcSnapshot();
   const be = computeT9Breakeven(snap.curSpeed);
-  const tracked = getCurrentTrackedDuelDay();
-  const realStatus = getDuelRealStatus(tracked, new Date(), getLang(), state.duelStartWeekday);
-  const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : (realStatus.isActive ? null : 0));
+  const { realStatus, decision } = getCohortDuelContext(now);
+  const clk = getServerClockInfo(now, state.serverOffsetHours);
+  const trapCfg = state.allianceTimers?.leviathanTrap || ALLIANCE_TIMERS.leviathanTrap;
+  const pirateCfg = state.allianceTimers?.pirateSiege || ALLIANCE_TIMERS.pirateSiege;
+  const trapInfo = computeAllianceLeviathanTrap(now, trapCfg, state.serverOffsetHours);
+  const pirateInfo = computeNextPirateSiege(now, pirateCfg, state.serverOffsetHours);
+  const allianceTag = state.allianceTimers?.allianceTag || '[RIP]';
+  const weekdays = isEn ? WEEKDAYS_EN : WEEKDAYS_AR;
 
   // CARD 1: Speedups & Troops Tank
   const tankBtnLabels = isEn
@@ -5831,34 +6149,73 @@ function renderBentoHud() {
     </p>
   `;
 
-  // CARD 2: Amber Hourglass (UTC Reset + Next Leviathan Trap 30m / 48h)
+  // CARD 2: Tier 1 + Tier 3 Live Server Clock, Reset & Alliance Timers (#41 / [RIP] 19:00:00)
+  const offsetOptions = [-8, -5, -4, -3, 0, 1, 2, 3, 4, 8, 9].map(off =>
+    `<option value="${off}" ${Number(state.serverOffsetHours) === off ? 'selected' : ''}>${escapeHtml(formatOffsetLabel(off))}</option>`
+  ).join('');
+
   glassEl.innerHTML = `
     <div class="flex items-center justify-between gap-2">
       <strong class="font-display text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('v23.bentoHourglassTitle'))}</strong>
-      <span class="mono-num text-[10.5px] text-accent-2 ltr-num" dir="ltr">UTC</span>
-    </div>
-
-    <div class="flex items-center justify-center py-1">
-      <svg class="bento-hourglass-svg" viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="10" y="4" width="44" height="5" fill="#181C24" stroke="#FF6B1A" stroke-width="1.5"/>
-        <rect x="10" y="67" width="44" height="5" fill="#181C24" stroke="#FF6B1A" stroke-width="1.5"/>
-        <path d="M16 9H48L35 36V40L48 67H16L29 40V36L16 9Z" fill="#080A0D" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
-        <polygon points="22,15 42,15 33,33 31,33" fill="#FF6B1A" fill-opacity="0.78"/>
-        <rect x="31.3" y="34" width="1.4" height="19" fill="#FFB067"/>
-        <polygon points="21,63 43,63 36,53 28,53" fill="#FF6B1A"/>
-      </svg>
+      <select id="bento-offset-select" onchange="setServerOffsetHours(this.value)" aria-label="${escapeHtml(t('v24.offsetEstLabel'))}" class="start-day-select mono-num" dir="ltr">${offsetOptions}</select>
     </div>
 
     <div class="space-y-2">
+      <!-- 00:00 Server Reset + Local Equivalent -->
       <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
-        <span class="block text-[10.5px] font-bold text-muted">${escapeHtml(t('v23.bentoResetLabel'))}</span>
-        <strong id="bento-reset-clock" class="mono-num text-xl font-extrabold text-[#EAECEF] ltr-num block mt-0.5" dir="ltr">--:--:--</strong>
+        <div class="flex items-center justify-between gap-1 text-[10.5px]">
+          <span class="font-bold text-muted">${escapeHtml(t('v24.resetLabel'))}</span>
+          <span class="mono-num text-muted ltr-num" dir="ltr">${escapeHtml(t('v24.localTimeLabel'))} <strong id="bento-reset-local" class="text-[#EAECEF]">${escapeHtml(clk.resetLocalStr)}</strong></span>
+        </div>
+        <strong id="bento-reset-clock" class="mono-num text-xl font-extrabold text-[#EAECEF] ltr-num block mt-0.5" dir="ltr">${escapeHtml(clk.resetCountdownStr)}</strong>
       </div>
-      <div class="p-2.5 rounded bg-[#080A0D] border border-[#FF6B1A]/35">
-        <span id="bento-trap-state" class="block text-[10.5px] font-bold text-muted">${escapeHtml(t('v23.bentoTrapLabel'))}</span>
-        <strong id="bento-trap-clock" class="mono-num text-lg font-extrabold text-accent-2 ltr-num block mt-0.5" dir="ltr">--:--:--</strong>
+
+      <!-- Tier 3: Alliance Leviathan Trap (Default editable #41/[RIP] 19:00:00 on 01-02) -->
+      <div class="p-2.5 rounded bg-[#080A0D] border border-[#FF6B1A]/40 space-y-1">
+        <div class="flex items-center justify-between gap-1 text-[10.5px]">
+          <span id="bento-trap-state" class="font-bold ${trapInfo.isActiveWindow ? 'text-accent-2' : 'text-[#C7CDD8]'} truncate">${escapeHtml(trapInfo.isActiveWindow ? t('v24.trapLiveWindow') : `${allianceTag} • ${trapInfo.serverTimeStr} (${trapInfo.nextServerDateDash})`)}</span>
+          <span class="mono-num text-[10px] text-muted shrink-0" dir="ltr">30m/2d</span>
+        </div>
+        <strong id="bento-trap-clock" class="mono-num text-lg font-extrabold text-accent-2 ltr-num block leading-tight" dir="ltr">${escapeHtml(trapInfo.countdownStr)}</strong>
+        <div class="flex items-center justify-between gap-1 text-[10.5px] text-muted">
+          <span>${escapeHtml(t('v24.localTimeLabel'))}</span>
+          <strong id="bento-trap-local" class="mono-num text-[#EAECEF] ltr-num" dir="ltr">${escapeHtml(trapInfo.nextLocalTimeStr)} (${escapeHtml(trapInfo.nextLocalDateDash)})</strong>
+        </div>
+      </div>
+
+      <!-- Tier 3: Pirate Siege Compact Row -->
+      <div class="px-2.5 py-1.5 rounded bg-[#080A0D] border border-white/[0.08] flex items-center justify-between gap-2 text-[11px]">
+        <span class="font-bold text-muted truncate">${escapeHtml(isEn ? 'Pirates' : 'القراصنة')} • ${escapeHtml(weekdays[pirateInfo.weekday])}</span>
+        <strong id="bento-pirate-clock" class="mono-num text-xs text-[#EAECEF] ltr-num shrink-0" dir="ltr">${escapeHtml(pirateInfo.serverTimeStr.slice(0, 5))} → ${escapeHtml(pirateInfo.nextLocalTimeStr)}</strong>
       </div>
     </div>
+
+    <!-- Collapsible Inline Alliance Timers Editor -->
+    ${runtime.bentoTimersEditOpen ? `
+      <div class="bento-timer-editor space-y-2 text-[11px]">
+        <p class="text-[10px] text-muted">${escapeHtml(t('v24.offsetEstLabel'))}</p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="block text-muted">${escapeHtml(t('v24.allianceTagLabel'))}
+            <input type="text" maxlength="16" dir="ltr" value="${escapeHtml(allianceTag)}" onchange="updateAllianceTimerField('meta','allianceTag',this.value); renderBentoHud();" class="tactik-input w-full mt-0.5 px-2 py-1 mono-num text-xs text-center" />
+          </label>
+          <label class="block text-muted">${escapeHtml(t('v24.trapTimeLabel'))}
+            <input type="text" maxlength="8" dir="ltr" value="${escapeHtml(trapCfg.serverTime)}" placeholder="19:00:00" onchange="updateAllianceTimerField('trap','serverTime',this.value); renderBentoHud();" class="tactik-input w-full mt-0.5 px-2 py-1 mono-num text-xs text-center" />
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="block text-muted">${escapeHtml(t('v24.trapDateLabel'))}
+            <input type="date" dir="ltr" value="${escapeHtml(trapCfg.anchorDate)}" onchange="updateAllianceTimerField('trap','anchorDate',this.value); renderBentoHud();" class="tactik-input w-full mt-0.5 px-1.5 py-1 mono-num text-[11px]" />
+          </label>
+          <label class="block text-muted">${escapeHtml(t('v24.pirateTimeLabel'))}
+            <input type="text" maxlength="8" dir="ltr" value="${escapeHtml(pirateCfg.serverTime)}" placeholder="20:00:00" onchange="updateAllianceTimerField('pirates','serverTime',this.value); renderBentoHud();" class="tactik-input w-full mt-0.5 px-2 py-1 mono-num text-xs text-center" />
+          </label>
+        </div>
+      </div>
+    ` : ''}
+
+    <button type="button" id="bento-edit-timers-btn" onclick="toggleBentoTimerEditor()" class="btn-ghost w-full py-1.5 px-2.5 text-[11px] font-bold">
+      <span>${escapeHtml(runtime.bentoTimersEditOpen ? t('v24.hideTimersBtn') : t('v24.editTimersBtn'))}</span>
+    </button>
   `;
 
   // CARD 3: Interactive Mini Leviathan Trap Map (12 Inner Seats + 100 Members)
@@ -5907,22 +6264,47 @@ function renderBentoHud() {
     </button>
   `;
 
-  // CARD 4: Compact Daily Decision + Non-Weekly Switcher
+  // CARD 4: Tier 2 Cohort Schedule + Safety-Guarded Daily Decision + Non-Weekly Switcher + D1 Note
   const activeNw = (NON_WEEKLY_EVENTS || []).find(e => e.id === state.activeNonWeeklyEvent) || NON_WEEKLY_EVENTS[0];
+  const activeNwVer = getEffectiveEventVerification(activeNw.id, activeNw.verification);
+  const activeNwBadge = getVerificationBadge(activeNwVer);
+  const isDuelLocallyConfirmed = Boolean(state.confirmedEvents && state.confirmedEvents.alliance_duel);
+
+  const duelConfirmChip = realStatus.verification === 'needs_confirm'
+    ? `<button type="button" id="bento-confirm-duel-btn" onclick="confirmEventLocal('alliance_duel')" class="bento-confirm-chip">${escapeHtml(t('v24.confirmNowChip'))}</button>`
+    : (isDuelLocallyConfirmed
+        ? `<button type="button" id="bento-unconfirm-duel-btn" onclick="unconfirmEventLocal('alliance_duel')" class="bento-confirm-chip is-confirmed">${escapeHtml(t('v24.confirmedChip'))}</button>`
+        : '');
+
+  const nwConfirmChip = activeNwVer === 'needs_confirm'
+    ? `<button type="button" onclick="confirmEventLocal('${activeNw.id}')" class="bento-confirm-chip">${escapeHtml(t('v24.confirmNowChip'))}</button>`
+    : '';
+
+  const cohortOptions = (SERVER_COHORT_PRESETS || []).map(c =>
+    `<option value="${c.id}" ${state.serverCohortId === c.id ? 'selected' : ''}>${escapeHtml(L(c.name))}</option>`
+  ).join('');
+
   decEl.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="hotspot-decision-word is-${decision.tone}">${escapeHtml(decision.word)}</span>
-        <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(decision.detail)}</strong>
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span id="bento-decision-word" class="hotspot-decision-word is-${decision.tone}">${escapeHtml(decision.word)}</span>
+        <strong id="bento-decision-detail" class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(decision.detail)}</strong>
         <span class="text-white/15 hidden sm:inline">|</span>
-        <span class="text-xs font-bold text-[#C7CDD8]">${escapeHtml(realStatus.statusText)}</span>
-        <span class="verify-chip ${realStatus.badge.cls}">${escapeHtml(realStatus.badge.label)}</span>
+        <span id="bento-duel-status" class="text-xs font-bold text-[#C7CDD8]">${escapeHtml(realStatus.statusText)}</span>
+        <span id="bento-duel-badge" class="verify-chip ${realStatus.badge.cls}">${escapeHtml(realStatus.badge.label)}</span>
+        ${duelConfirmChip}
       </div>
-      <div class="flex items-center gap-2">
-        <select id="bento-start-day-select" onchange="setDuelStartWeekday(this.value)" aria-label="يوم بداية مبارزة التحالف" class="start-day-select mono-num"></select>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="bento-cohort-select" onchange="setServerCohort(this.value)" aria-label="${escapeHtml(t('v24.cohortLabel'))}" class="start-day-select">${cohortOptions}</select>
+        <select id="bento-start-day-select" onchange="setDuelStartWeekday(this.value)" aria-label="${escapeHtml(t('decision.startDayLabel'))}" class="start-day-select mono-num"></select>
         <button type="button" onclick="openDecisionDrawerModal()" class="decision-action-btn">${escapeHtml(t('decision.icsBtn'))}</button>
       </div>
     </div>
+
+    ${decision.blockedAssertiveSpend ? `
+      <p class="text-[11px] text-[#FCA5A5] font-semibold">${escapeHtml(t('v24.confirmGuardNote'))}</p>
+    ` : ''}
 
     <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/[0.07]">
       ${NON_WEEKLY_EVENTS.map(ev => `
@@ -5930,7 +6312,16 @@ function renderBentoHud() {
           ${escapeHtml(L(ev.name))}
         </button>
       `).join('')}
-      <span class="text-[11px] text-muted ms-auto">${escapeHtml(L(activeNw.rule))}</span>
+      <div class="flex items-center gap-1.5 flex-wrap ms-auto">
+        <span class="verify-chip ${activeNwBadge.cls}">${escapeHtml(activeNwBadge.label)}</span>
+        ${nwConfirmChip}
+        <span class="text-[11px] text-muted">${escapeHtml(L(activeNw.rule))}</span>
+      </div>
+    </div>
+
+    <div class="bento-d1-note flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+      <span class="text-[#94A3B8]"><strong class="text-accent-2">${escapeHtml(t('v24.tier1Label'))}:</strong> ${escapeHtml(t('v24.tier1Summary'))}</span>
+      <span>${escapeHtml(t('v24.d1SyncNote'))}</span>
     </div>
   `;
 
@@ -5938,11 +6329,21 @@ function renderBentoHud() {
   if (typeof runtime.bentoSeatIndex === 'number') {
     highlightBentoMapSeat(runtime.bentoSeatIndex);
   }
+  renderBentoBottomRow();
   updateUtcResetCountdown();
 }
 
 window.exitBentoQuickHud = exitBentoQuickHud;
 window.openBentoQuickHud = openBentoQuickHud;
+window.returnToCommandHub = returnToCommandHub;
+window.openShowcaseView = openShowcaseView;
+window.toggleShowcaseView = toggleShowcaseView;
+window.confirmEventLocal = confirmEventLocal;
+window.unconfirmEventLocal = unconfirmEventLocal;
+window.setServerCohort = setServerCohort;
+window.setServerOffsetHours = setServerOffsetHours;
+window.toggleBentoTimerEditor = toggleBentoTimerEditor;
+window.updateAllianceTimerField = updateAllianceTimerField;
 window.runBentoQuickCommand = runBentoQuickCommand;
 window.submitBentoQuickCommand = submitBentoQuickCommand;
 window.adjustBentoTankHours = adjustBentoTankHours;
@@ -5978,7 +6379,7 @@ window.addEventListener('paste', e => {
 });
 
 // ---------------------------------------------------------------------
-// 13. INITIALIZATION (Spatial Command Table Lobby + Isolated Lab Deep-Links)
+// 13. INITIALIZATION (Dashboard-First / + Optional /?view=showcase + Isolated Labs)
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
   if (window.TACTIKOPS_MOTION && typeof window.TACTIKOPS_MOTION.init === 'function') {
@@ -6026,9 +6427,9 @@ window.addEventListener('DOMContentLoaded', () => {
     enterToolFromDiorama('pro');
   } else if (autoOpenQa || window.location.hash === '#topup') {
     enterToolFromDiorama('topup');
-  } else if (isQuickModeEnabled()) {
-    openBentoQuickHud();
+  } else if (isShowcaseUrlParam()) {
+    openShowcaseView(false, false);
   } else {
-    returnToSpatialLobby();
+    openBentoQuickHud(false);
   }
 });

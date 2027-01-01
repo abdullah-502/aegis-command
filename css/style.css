@@ -4513,3 +4513,176 @@ html[dir="rtl"] .studio-chapter-title {
 .war-heat-legend.is-l2 { background-color: #252B36; }
 .war-heat-legend.is-l3 { background-color: #7A3912; }
 .war-heat-legend.is-l4 { background-color: #FF6B1A; }
+
+/* =====================================================================
+   v24 ADDITIONS: DASHBOARD-FIRST CALM BACKDROP, 3-TIER SCHEDULE UI,
+   1-CLICK CONFIRMATION CHIPS, SHOWCASE RETURN BANNER & BOTTOM UNITS/PRO ROW
+   STRICT MATTE CHARCOAL / AMBER 90/9/1 • ZERO NEON / GLASSMORPHISM
+   ===================================================================== */
+.stage-backdrop.is-calm-dashboard .stage-css-layer.is-calm-dashboard {
+  opacity: 0.34;
+  filter: brightness(0.62) saturate(0.72) contrast(1.06);
+  transition: none;
+}
+.stage-backdrop.is-calm-dashboard .stage-global-scrim {
+  background:
+    linear-gradient(180deg, rgba(5, 6, 8, 0.88) 0%, rgba(5, 6, 8, 0.72) 45%, rgba(5, 6, 8, 0.94) 100%);
+}
+
+.header-server-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms var(--ease-mech), background-color 140ms var(--ease-mech);
+}
+.header-server-chip:hover {
+  border-color: var(--accent);
+  background-color: #12151A;
+}
+
+.showcase-return-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background-color: rgba(11, 13, 16, 0.95);
+  border: 1px solid var(--hairline-strong);
+  border-inline-start: 2px solid var(--accent);
+}
+
+.decision-dot.is-confirm {
+  background-color: #F87171;
+}
+.hotspot-decision-word.is-confirm {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #FCA5A5;
+  background-color: rgba(248, 113, 113, 0.12);
+}
+
+.bento-confirm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background-color: #1D120B;
+  border: 1px solid var(--accent);
+  color: var(--accent-hi);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease-mech), color 120ms var(--ease-mech);
+}
+.bento-confirm-chip:hover {
+  background-color: var(--accent);
+  color: #050608;
+}
+.bento-confirm-chip.is-confirmed {
+  background-color: rgba(52, 211, 153, 0.10);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #34D399;
+}
+.bento-confirm-chip.is-confirmed:hover {
+  background-color: rgba(52, 211, 153, 0.20);
+  color: #6EE7B7;
+}
+
+.bento-timer-editor {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+}
+
+.bento-d1-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
+.bento-bottom-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .bento-bottom-row {
+    grid-template-columns: 5fr 7fr;
+    align-items: stretch;
+  }
+}
+
+.bento-pro-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline-strong);
+}
+
+.bento-units-strip {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline-strong);
+}
+
+.bento-units-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .bento-units-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.bento-unit-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background-color: #080A0D;
+  border: 1px solid var(--hairline);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 120ms var(--ease-mech), background-color 120ms var(--ease-mech);
+}
+.bento-unit-chip:hover {
+  border-color: var(--accent);
+  background-color: #13110E;
+}
+.bento-unit-thumb {
+  width: 32px;
+  height: 36px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 2px;
+  border: 1px solid var(--hairline-strong);
+  background-color: #12151A;
+  flex-shrink: 0;
+}

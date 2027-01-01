@@ -76,9 +76,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops23" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops23" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-barracks.webp?v=tactikops23" />
+  <link rel="manifest" href="manifest.json?v=tactikops24" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops24" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -100,16 +99,18 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops23" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops24" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
   <!-- =====================================================================
-       FULL-BLEED VANILLA WEBGL CINEMATIC STAGE (+ CSS WEBP FALLBACK & SLOT)
+       MATTE CALM BACKDROP (Default on /) + OPTIONAL WEBGL STAGE (?view=showcase)
        ===================================================================== -->
-  <div id="stage-backdrop" class="stage-backdrop" aria-hidden="true">
-    <canvas id="tactikops-webgl-stage" class="stage-webgl-canvas"></canvas>
-    <div id="stage-css-fallback" class="stage-css-fallback hidden"></div>
+  <div id="stage-backdrop" class="stage-backdrop is-calm-dashboard" aria-hidden="true">
+    <canvas id="tactikops-webgl-stage" class="stage-webgl-canvas hidden"></canvas>
+    <div id="stage-css-fallback" class="stage-css-fallback">
+      <div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('assets/art/vista-command.webp?v=tactikops24')"></div>
+    </div>
     <div id="hero-media-slot" class="stage-media-slot hidden"></div>
     <div class="stage-global-scrim"></div>
   </div>
@@ -123,19 +124,44 @@
        ===================================================================== -->
   <header class="fixed top-0 inset-x-0 z-50 h-14 tac-header">
     <div class="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
-      <a href="#top" onclick="returnToSpatialLobby(); return false;" class="flex items-center gap-2 min-w-0 focus:outline-none">
+      <a href="#top" onclick="returnToCommandHub(); return false;" class="flex items-center gap-2 min-w-0 focus:outline-none">
         <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polygon points="12,2 21,6.5 21,14 12,22 3,14 3,6.5" />
           <rect x="10.5" y="10" width="3" height="3" fill="currentColor" stroke="none" />
         </svg>
         <span class="brand-tactikops font-bold text-sm sm:text-base whitespace-nowrap">TactikOps</span>
-        <span class="text-white/15 hidden sm:inline">/</span>
-        <span data-i18n="header.gameBadge" class="hidden sm:inline text-xs font-semibold text-muted whitespace-nowrap">منارة النجاة</span>
+        <span class="text-white/15 hidden md:inline">/</span>
+        <span data-i18n="header.gameBadge" class="hidden md:inline text-xs font-semibold text-muted whitespace-nowrap">منارة النجاة</span>
       </a>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <!-- Live Server & Clock Chip (Opens Schedule / Decision Drawer) -->
+        <button type="button" id="header-server-clock-btn" onclick="openDecisionDrawerModal()" class="header-server-chip hidden md:inline-flex" data-i18n-aria="header.serverClockAria" aria-label="توقيت السيرفر الحي وإعدادات المواعيد">
+          <span class="studio-kicker-dot" aria-hidden="true"></span>
+          <span id="header-server-tag" class="mono-num text-[11px] font-bold text-accent-2 ltr-num" dir="ltr">#41</span>
+          <span class="text-white/20">•</span>
+          <span id="header-server-time" class="mono-num text-[11px] font-bold text-[#EAECEF] ltr-num" dir="ltr">--:--:--</span>
+        </button>
+
+        <!-- Toggle Showcase (?view=showcase) <-> Command Hub (/) -->
+        <button type="button" id="header-quick-mode-btn" onclick="toggleShowcaseView()" class="header-quick-btn" data-i18n-title="header.quickModeTitle" data-i18n-aria="header.quickModeTitle" title="التبديل بين اللوحة الرئيسية والعرض الكامل (Showcase)" aria-label="التبديل بين اللوحة الرئيسية والعرض الكامل (Showcase)" aria-pressed="false">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="15" height="10.5" />
+            <path d="M7 16.5H13M10 14V16.5" stroke-linecap="square" />
+          </svg>
+          <span id="header-showcase-label" data-i18n="header.showcaseBtn" class="text-[11px] font-bold hidden sm:inline">العرض الكامل</span>
+        </button>
+
+        <!-- Cross-Device Sync Shortcut (TACTIKSYNC1 — Shown sm+ in header; also in Hub Top Bar & MegaMenu) -->
+        <button type="button" id="header-sync-btn" onclick="openSmartSetup(true, 'sync')" class="header-icon-btn hidden sm:inline-flex" data-i18n-aria="header.syncBtnAria" data-i18n-title="header.syncBtnAria" aria-label="مزامنة الأجهزة (TACTIKSYNC1)" title="مزامنة الأجهزة (TACTIKSYNC1)">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4.5 8.5A6 6 0 0 1 15 6M15.5 11.5A6 6 0 0 1 5 14" stroke-linecap="square" />
+            <path d="M13 3.5L15.5 6L12.5 7.5M7 16.5L4.5 14L7.5 12.5" stroke-linecap="square" />
+          </svg>
+        </button>
+
         <!-- Optional Tactical Audio Studio (Muted & Off by Default • Zero Autoplay) -->
-        <div id="header-audio-wrap" class="header-audio-wrap">
+        <div id="header-audio-wrap" class="header-audio-wrap hidden sm:block">
           <button type="button" id="header-audio-btn" onclick="toggleAudioStudioPopover()" class="header-audio-btn" data-i18n-aria="studio.audioAria" aria-label="استوديو الصوت التكتيكي" aria-expanded="false">
             <svg id="header-audio-icon-off" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="M3 8H6.5L11 4.5V15.5L6.5 12H3V8Z" stroke-linejoin="miter" />
@@ -182,14 +208,6 @@
           </div>
         </div>
 
-        <!-- Quick Mode Toggle (Bypass Stage -> Open Last Tool Directly via localStorage) -->
-        <button type="button" id="header-quick-mode-btn" onclick="toggleQuickMode()" class="header-quick-btn" data-i18n-title="header.quickModeTitle" data-i18n-aria="header.quickModeTitle" title="الوضع السريع (تجاوز مسرح العرض)" aria-label="الوضع السريع (تجاوز مسرح العرض)" aria-pressed="false">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <polygon points="11,2 4,11 10,11 9,18 16,9 10,9" stroke-linejoin="miter" />
-          </svg>
-          <span data-i18n="header.quickModeBtn" class="text-[11px] font-bold hidden sm:inline">سريع</span>
-        </button>
-
         <button type="button" id="header-profile-btn" onclick="openSmartSetup(true)" class="header-icon-btn" data-i18n-aria="header.profileBtnAria" data-i18n-title="header.profileBtnTitle" aria-label="الملف التكتيكي" title="تعديل الملف التكتيكي">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
@@ -222,8 +240,8 @@
     </div>
   </header>
 
-  <!-- Desktop Vertical Chapter Rail (01–04) -->
-  <nav id="studio-chapter-rail" class="studio-chapter-rail" aria-label="Chapters">
+  <!-- Desktop Vertical Chapter Rail (01–04 • Shown Only in ?view=showcase) -->
+  <nav id="studio-chapter-rail" class="studio-chapter-rail hidden" aria-label="Chapters">
     <button type="button" data-rail-ch="0" onclick="scrollToStudioChapter(0)" class="rail-dot-btn is-active" dir="ltr">01</button>
     <button type="button" data-rail-ch="1" onclick="scrollToStudioChapter(1)" class="rail-dot-btn" dir="ltr">02</button>
     <button type="button" data-rail-ch="2" onclick="scrollToStudioChapter(2)" class="rail-dot-btn" dir="ltr">03</button>
@@ -249,15 +267,18 @@
 
         <div id="mega-menu-list" class="space-y-2.5"></div>
 
-        <!-- Mobile Quick Plans & Profile Row inside MegaMenu -->
+        <!-- Quick Hub, Plans, Calendar & Sync Row inside MegaMenu -->
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.08]">
+          <button type="button" onclick="toggleMegaMenu(false); returnToCommandHub();" class="btn-molten px-3.5 py-2 text-xs font-bold">
+            <span data-i18n="v24.megaGoHub">اللوحة الرئيسية (Command Hub)</span>
+          </button>
           <button type="button" onclick="toggleMegaMenu(false); openPlansModal();" class="btn-ghost px-3.5 py-2 text-xs font-bold">
             <span data-i18n="header.plansBtn">خططي</span>
           </button>
           <button type="button" onclick="toggleMegaMenu(false); openDecisionDrawerModal();" class="btn-ghost px-3.5 py-2 text-xs font-bold">
             <span data-i18n="studio.ch01OpenDrawer">تقويم .ics وخطة الأسبوع</span>
           </button>
-          <button type="button" onclick="toggleMegaMenu(false); openSmartSetup(true);" class="btn-ghost px-3.5 py-2 text-xs font-bold">
+          <button type="button" onclick="toggleMegaMenu(false); openSmartSetup(true, 'sync');" class="btn-ghost px-3.5 py-2 text-xs font-bold">
             <span data-i18n="sync.tabSync">مزامنة الأجهزة (PC / جوال)</span>
           </button>
         </div>
@@ -269,16 +290,26 @@
   </div>
 
   <!-- =====================================================================
-       MAIN STUDIO CHAPTERS VIEW (4 Full-Bleed Split-Panel Chapters)
+       OPTIONAL CINEMATIC SHOWCASE VIEW (/?view=showcase • v20 WebGL + 4 Chapters)
        ===================================================================== -->
   <main id="top" class="relative z-10">
-    <div id="studio-chapters-view">
+    <div id="studio-chapters-view" class="hidden">
 
       <!-- =================================================================
            CHAPTER 01: COMMAND PORTAL & LIVE DAILY DECISION (vista-command)
            ================================================================= -->
       <section id="chapter-command" class="studio-chapter" data-chapter-index="0">
-        <div class="studio-chapter-inner">
+        <div class="studio-chapter-inner space-y-5">
+          <!-- Clear Return-to-Dashboard Bar in Showcase Mode -->
+          <div id="showcase-return-bar" class="showcase-return-banner">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="studio-kicker-dot" aria-hidden="true"></span>
+              <span data-i18n="v24.showcaseBannerLabel" class="text-xs font-bold text-[#C7CDD8] truncate">وضع العرض السينمائي الكامل (v20 WebGL)</span>
+            </div>
+            <button type="button" id="showcase-back-to-hub-btn" onclick="returnToCommandHub()" class="btn-molten px-4 py-1.5 text-xs shrink-0">
+              <span data-i18n="v24.backToHubBtn">العودة للوحة الرئيسية</span>
+            </button>
+          </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div class="lg:col-span-7 space-y-5 chapter-copy-scrim">
               <div class="studio-kicker">
@@ -629,38 +660,54 @@
     </div>
 
     <!-- ===================================================================
-         BENTO QUICK-HUD COMMAND DASHBOARD (Quick Mode — Matte 90/9/1)
+         DASHBOARD-FIRST BENTO COMMAND HUB (Default on / • Matte 90/9/1)
+         Zero WebGL on / • Calm vista-command.webp • 4 Live Doors + Bottom Strip
          =================================================================== -->
-    <div id="bento-hud-view" class="hidden max-w-7xl mx-auto px-3.5 sm:px-6 pb-10 space-y-3">
-      <!-- Persistent Top Bar: Return to v20 Cinematic Stage + MegaMenu + Full Calc -->
+    <div id="bento-hud-view" class="max-w-7xl mx-auto px-3.5 sm:px-6 pb-8 space-y-3">
+      <!-- Top Command Bar: Server & Live Clock + Showcase + Sync + Full Calc -->
       <div class="bento-top-bar">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="bento-return-stage-btn" onclick="exitBentoQuickHud()" class="spatial-back-btn">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="studio-kicker-dot" aria-hidden="true"></span>
+          <h1 data-i18n="v24.hubTitle" class="font-display text-sm sm:text-base font-extrabold text-[#EAECEF] whitespace-nowrap">لوحة القيادة الرئيسية</h1>
+          <span class="text-white/15 hidden sm:inline">|</span>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#080A0D] border border-white/[0.10] text-xs">
+            <span id="bento-top-server-label" class="mono-num font-extrabold text-accent-2 ltr-num" dir="ltr">#41</span>
+            <span class="text-white/20">•</span>
+            <span id="bento-server-clock" class="mono-num font-bold text-[#EAECEF] ltr-num" dir="ltr">--:--:--</span>
+            <span id="bento-offset-chip" class="mono-num text-[10px] text-muted ltr-num hidden sm:inline" dir="ltr">UTC+0</span>
+          </div>
+          <span class="mono-num text-[11px] text-muted hidden lg:inline">
+            <span data-i18n="v24.localTimeLabel">جهازك</span>:
+            <strong id="bento-local-clock" class="text-[#C7CDD8] ltr-num" dir="ltr">--:--:--</strong>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="bento-open-showcase-btn" onclick="openShowcaseView()" class="spatial-back-btn">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="15" height="10.5" />
+              <path d="M7 16.5H13M10 14V16.5" stroke-linecap="square" />
             </svg>
-            <span data-i18n="v23.bentoReturnStage">مسرح v20 السينمائي</span>
+            <span data-i18n="v24.showcaseBtn">العرض الكامل / Showcase</span>
           </button>
-          <button type="button" id="bento-open-menu-btn" onclick="toggleMegaMenu(true)" class="btn-ghost px-3 py-1.5 text-xs font-bold">
-            <span data-i18n="v23.bentoOpenMenu">القائمة (M)</span>
+          <button type="button" onclick="openSmartSetup(true, 'sync')" class="btn-ghost px-3 py-1.5 text-xs font-bold">
+            <span data-i18n="v24.syncBtn">مزامنة الأجهزة</span>
           </button>
           <button type="button" onclick="enterToolFromDiorama('troops')" class="btn-ghost px-3 py-1.5 text-xs font-bold">
             <span data-i18n="v23.bentoFullCalc">الحاسبة الكاملة</span>
           </button>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="studio-kicker-dot" aria-hidden="true"></span>
-          <strong data-i18n="v23.bentoTitle" class="font-display text-xs sm:text-sm font-extrabold text-[#EAECEF]">لوحة القيادة السريعة</strong>
-          <span class="status-chip is-qa ltr-num" dir="ltr">HUD</span>
+          <button type="button" id="bento-open-menu-btn" onclick="toggleMegaMenu(true)" class="btn-ghost px-3 py-1.5 text-xs font-bold hidden sm:inline-flex">
+            <span data-i18n="v23.bentoOpenMenu">القائمة (M)</span>
+          </button>
         </div>
       </div>
 
       <!-- Single Quick Command Bar ("T9 871", "+6h", "+1d", "+200%", Ctrl+V) -->
       <form id="bento-cmd-form" onsubmit="submitBentoQuickCommand(event)" class="bento-cmd-bar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div class="relative flex-1 flex items-center">
-            <span class="mono-num text-xs font-bold text-accent-2 px-2.5 select-none" dir="ltr">&gt;_</span>
-            <input id="bento-cmd-input" type="text" autocomplete="off" dir="auto" data-i18n-placeholder="v23.bentoCmdPlaceholder" placeholder='أمر سريع: "T9 871" أو "+6h" أو "+200%" أو لصق Ctrl+V...' class="tactik-input flex-1 px-3 py-2 mono-num text-xs sm:text-sm font-bold" />
+          <div class="relative flex-1 flex items-center min-w-0">
+            <span class="mono-num text-xs font-bold text-accent-2 px-2.5 select-none shrink-0" dir="ltr">&gt;_</span>
+            <input id="bento-cmd-input" type="text" autocomplete="off" dir="auto" data-i18n-placeholder="v23.bentoCmdPlaceholder" placeholder='أمر سريع: "T9 871" أو "+6h" أو "+200%" أو لصق Ctrl+V...' class="tactik-input flex-1 min-w-0 px-3 py-2 mono-num text-xs sm:text-sm font-bold" />
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="runBentoQuickCommand('T9 871')" class="quick-chip mono-num" dir="ltr">T9 871</button>
@@ -672,20 +719,23 @@
         </div>
       </form>
 
-      <!-- 4 Focused Bento Cards (Fits 1 PC Viewport • Stacks Cleanly on Mobile) -->
+      <!-- 4 Focused Live Bento Door Cards (Fits 1 PC Viewport • Stacks Cleanly on Mobile) -->
       <div class="bento-hud-grid">
         <!-- CARD 1: Speedups & Troops Tank -->
         <section id="bento-tank-card" class="bento-card bento-span-5 space-y-3"></section>
 
-        <!-- CARD 2: Amber Hourglass (Reset UTC + Next Leviathan Trap 30m / 48h) -->
-        <section id="bento-hourglass-card" class="bento-card bento-span-3 space-y-3"></section>
+        <!-- CARD 2: Live Server Clock, Reset & Tier 3 Alliance Timers -->
+        <section id="bento-hourglass-card" class="bento-card bento-span-3 space-y-2.5"></section>
 
         <!-- CARD 3: Interactive Mini Leviathan Trap Map (12 Inner Seats + 100 Members) -->
         <section id="bento-map-card" class="bento-card bento-span-4 space-y-3"></section>
 
-        <!-- CARD 4: Compact Daily Decision + Non-Weekly Event Switcher -->
+        <!-- CARD 4: Tier 2 Server Cohort Schedule, Safety-Guarded Decision & Non-Weekly Events -->
         <section id="bento-decision-card" class="bento-card bento-span-12 space-y-2.5"></section>
       </div>
+
+      <!-- Compact Bottom Row: Vision Scanner Pro (SOON) + 4 Unit Inspector Shortcuts -->
+      <div id="bento-bottom-row" class="bento-bottom-row"></div>
     </div>
 
     <!-- ===================================================================
@@ -693,11 +743,11 @@
          =================================================================== -->
     <div id="workspace-view" class="hidden max-w-5xl mx-auto px-3.5 sm:px-6 pb-12 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" id="btn-back-to-table" onclick="returnToSpatialLobby()" class="spatial-back-btn">
+        <button type="button" id="btn-back-to-table" onclick="returnToCommandHub()" class="spatial-back-btn">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
           </svg>
-          <span data-i18n="studio.backToChapters">العودة لفصول الاستوديو</span>
+          <span data-i18n="v24.backToHubBtn">العودة للوحة الرئيسية</span>
         </button>
 
         <button type="button" id="workspace-radar-chip" onclick="openDecisionDrawerModal()" class="spatial-mini-clock">
@@ -995,7 +1045,7 @@
             <a href="refund.html" data-i18n="footer.refund" class="hover:text-[#EAECEF] transition-colors font-semibold">الاسترجاع</a>
             <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-[#EAECEF] transition-colors font-semibold">اقتراح / تواصل</button>
           </div>
-          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v23</span>
+          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v24</span>
         </div>
         <p data-i18n="footer.disclaimer" class="text-[11.5px] text-muted/85 text-center sm:text-start">
           مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. جميع الأيقونات أصلية 100%.
@@ -1321,14 +1371,14 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops23"></script>
-  <script src="js/data.js?v=tactikops23"></script>
-  <script src="js/audio.js?v=tactikops23"></script>
-  <script src="js/stage.js?v=tactikops23"></script>
-  <script src="js/motion.js?v=tactikops23"></script>
-  <script src="js/topup.js?v=tactikops23"></script>
-  <script src="js/pro.js?v=tactikops23"></script>
-  <script src="js/warroom.js?v=tactikops23"></script>
-  <script src="js/app.js?v=tactikops23"></script>
+  <script src="js/i18n.js?v=tactikops24"></script>
+  <script src="js/data.js?v=tactikops24"></script>
+  <script src="js/audio.js?v=tactikops24"></script>
+  <script src="js/stage.js?v=tactikops24"></script>
+  <script src="js/motion.js?v=tactikops24"></script>
+  <script src="js/topup.js?v=tactikops24"></script>
+  <script src="js/pro.js?v=tactikops24"></script>
+  <script src="js/warroom.js?v=tactikops24"></script>
+  <script src="js/app.js?v=tactikops24"></script>
 </body>
 </html>

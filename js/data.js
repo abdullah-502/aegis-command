@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops23';
+  const ASSET_VERSION = 'tactikops24';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
@@ -141,17 +141,146 @@ window.TACTIKOPS_DATA = (() => {
     }
   ];
 
-  // Unified Literal Event Catalog (11 Official Names + Realistic Verification Badges)
-  // Verification values: 'verified' (مؤكَّد بلقطة) | 'expected' (متوقَّع) | 'needs_confirm' (يحتاج تأكيداً)
-  // Default Alliance Duel start day = Monday (1, e.g. 01/04 weekly cycle; Sunday = pause/off-day)
+  // ===================================================================
+  // v24 3-TIER SERVER / COHORT / ALLIANCE SCHEDULE ARCHITECTURE
+  // Tier 1: GLOBAL_EVENT_RULES (Game-wide constants & durations)
+  // Tier 2: SERVER_COHORT_PRESETS (Selectable/editable cohort schedules)
+  // Tier 3: ALLIANCE_TIMERS (Alliance-specific Leviathan Trap & Pirates)
+  // ===================================================================
   const DEFAULT_DUEL_START_WEEKDAY = 1;
 
+  // Tier 1: Unified global mechanics independent of server cohort
+  const GLOBAL_EVENT_RULES = {
+    resetServerTime: {
+      hour: 0,
+      minute: 0,
+      second: 0,
+      timeStr: '00:00:00',
+      label: { ar: 'الريسيت 00:00 بتوقيت السيرفر', en: 'Reset 00:00 Server Time' }
+    },
+    defaultServerOffsetHours: 0, // UTC+0 default — explicitly labeled estimable/editable
+    serverOffsetNote: {
+      ar: 'UTC+0 افتراضياً (تقديري / قابل للتعديل)',
+      en: 'UTC+0 default (estimable / editable)'
+    },
+    leviathanTrap: {
+      durationMin: 30,
+      cadenceCalendarDays: 2,
+      cadenceHours: 48,
+      label: { ar: '30د / كل يومين تقويميين', en: '30m / every 2 calendar days' }
+    },
+    oasisWar: {
+      durationMin: 45,
+      minLegion1Active: 20,
+      label: { ar: '45د / 20+ في الفيلق 1', en: '45m / 20+ in Legion 1' }
+    },
+    goldWar: {
+      windowsServerTime: ['06:00', '18:00'],
+      label: { ar: 'نوافذ 06:00 و 18:00 بتوقيت السيرفر', en: '06:00 & 18:00 Server Time windows' }
+    },
+    trainingTables: {
+      allianceDuel: { T5: 6, T6: 9, T7: 12, T8: 17, T9: 22, T10: 30 },
+      supremeSeaKing: { T5: 10, T6: 17, T7: 24, T8: 35, T9: 45, T10: 58 },
+      t9BaseSec: 131,
+      t9BreakevenPct: 118.3
+    }
+  };
+
+  // Tier 2: Server Cohort Presets (Replaces blanket "Mon–Sat every week" assumption)
+  // Mandatory 3-tier verification: 'verified' (مؤكَّد بلقطة) | 'expected' (متوقَّع) | 'needs_confirm' (يحتاج تأكيداً)
+  const SERVER_COHORT_PRESETS = [
+    {
+      id: 'cohort_41',
+      serverNum: '41',
+      allianceExample: '[RIP]',
+      name: { ar: 'قالب #41 (مسجّل)', en: 'Cohort #41 (Recorded)' },
+      summary: {
+        ar: 'الجمعة 01/01 غير نشطة • البداية المسجّلة الإثنين 01/04 (لا تعميم أسبوعي تلقائي).',
+        en: 'Fri 01/01 inactive • Recorded start Mon 01/04 (no blanket weekly Mon–Sat).'
+      },
+      observedInactiveDates: ['01/01'],
+      recordedStartDate: '01/04',
+      recordedStartIso: '2027-01-04',
+      duelStartWeekday: 1,
+      assumeWeeklyMonSat: false,
+      defaultVerification: 'expected'
+    },
+    {
+      id: 'cohort_generic',
+      serverNum: '',
+      allianceExample: '',
+      name: { ar: 'سيرفر آخر (تأكيد يدوي)', en: 'Other Server (Manual Verify)' },
+      summary: {
+        ar: 'لا يفترض نشاط المبارزة تلقائياً — يحتاج تأكيداً من شاشة الفعاليات.',
+        en: 'Does not assume Duel active — requires in-game confirmation.'
+      },
+      observedInactiveDates: [],
+      recordedStartDate: '',
+      recordedStartIso: '',
+      duelStartWeekday: 1,
+      assumeWeeklyMonSat: false,
+      defaultVerification: 'needs_confirm'
+    },
+    {
+      id: 'cohort_weekly_mon_sat',
+      serverNum: '',
+      allianceExample: '',
+      name: { ar: 'تكرار الإثنين–السبت (يحتاج تأكيداً)', en: 'Weekly Mon–Sat (Needs Confirm)' },
+      summary: {
+        ar: 'خيار اختياري لدورة الإثنين–السبت — يبقى بوسم "يحتاج تأكيداً" حتى تؤكده بنقرة.',
+        en: 'Opt-in Mon–Sat weekly cycle — stays "Needs Confirmation" until 1-click confirmed.'
+      },
+      observedInactiveDates: [],
+      recordedStartDate: '',
+      recordedStartIso: '',
+      duelStartWeekday: 1,
+      assumeWeeklyMonSat: true,
+      defaultVerification: 'needs_confirm'
+    },
+    {
+      id: 'cohort_custom',
+      serverNum: '',
+      allianceExample: '',
+      name: { ar: 'جدول سيرفر مخصّص', en: 'Custom Server Schedule' },
+      summary: {
+        ar: 'حدّد يوم البداية أو اليوم الحالي لسيرفرك مع تأكيد محلي فوري.',
+        en: 'Set your server start weekday or active day with local confirmation.'
+      },
+      observedInactiveDates: [],
+      recordedStartDate: '',
+      recordedStartIso: '',
+      duelStartWeekday: 1,
+      assumeWeeklyMonSat: false,
+      defaultVerification: 'needs_confirm'
+    }
+  ];
+
+  // Tier 3: Alliance-Specific Editable Timers (Default editable example: #41 / [RIP] 19:00:00 Server Time on 01-02)
+  const ALLIANCE_TIMERS = {
+    serverOffsetHours: 0, // UTC+0 default (estimable / configurable)
+    allianceTag: '[RIP]',
+    serverLabel: '#41',
+    leviathanTrap: {
+      anchorDate: '2027-01-02', // 01-02
+      serverTime: '19:00:00',   // 19:00:00 Server Time
+      cadenceCalendarDays: 2,
+      durationMin: 30,
+      verification: 'verified'
+    },
+    pirateSiege: {
+      weekday: 3,               // Wednesday (editable)
+      serverTime: '20:00:00',
+      waves: 20,
+      verification: 'needs_confirm'
+    }
+  };
+
   const OFFICIAL_EVENTS = [
-    { id: 'alliance_duel', name: { ar: 'مبارزة التحالف', en: 'Alliance Duel' }, cadence: { ar: 'الإثنين–السبت + راحة', en: 'Mon–Sat + Off-day' }, verification: 'verified', activeWeekdays: [1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
-    { id: 'leviathan_trap', name: { ar: 'فخ ليفياثان', en: 'Leviathan Trap' }, cadence: { ar: 'كل 48س / 30د', en: 'Every 48h / 30m' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
-    { id: 'mine_battle', name: { ar: 'معركة المناجم', en: 'Mine Battle' }, cadence: { ar: 'دوري', en: 'Scheduled' }, verification: 'expected', activeWeekdays: [2, 4, 6], nextStartWeekday: 2 },
+    { id: 'alliance_duel', name: { ar: 'مبارزة التحالف', en: 'Alliance Duel' }, cadence: { ar: 'حسب قالب السيرفر', en: 'Per server cohort' }, verification: 'expected', activeWeekdays: [], nextStartWeekday: 1 },
+    { id: 'leviathan_trap', name: { ar: 'فخ ليفياثان', en: 'Leviathan Trap' }, cadence: { ar: '30د / كل يومين تقويميين', en: '30m / every 2 calendar days' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
+    { id: 'mine_battle', name: { ar: 'معركة المناجم', en: 'Mine Battle' }, cadence: { ar: 'حرب الذهب 06:00 / 18:00', en: 'Gold War 06:00 / 18:00' }, verification: 'expected', activeWeekdays: [2, 4, 6], nextStartWeekday: 2 },
     { id: 'wandering_beast', name: { ar: 'الوحش الهائم', en: 'Wandering Beast' }, cadence: { ar: 'دوري', en: 'Periodic' }, verification: 'expected', activeWeekdays: [1, 3, 5], nextStartWeekday: 1 },
-    { id: 'alliance_showdown', name: { ar: 'مواجهة التحالف', en: 'Alliance Showdown' }, cadence: { ar: 'موسمي', en: 'Seasonal' }, verification: 'needs_confirm', activeWeekdays: [1, 2, 3, 4, 5], nextStartWeekday: 1 },
+    { id: 'alliance_showdown', name: { ar: 'مواجهة التحالف', en: 'Alliance Showdown' }, cadence: { ar: 'موسمي', en: 'Seasonal' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 1 },
     { id: 'oasis_war', name: { ar: 'حرب الواحة', en: 'Oasis War' }, cadence: { ar: '45د / 20+ في الفيلق 1', en: '45m / 20+ in Legion 1' }, verification: 'expected', activeWeekdays: [6, 0], nextStartWeekday: 6 },
     { id: 'trade_waves', name: { ar: 'أمواج التجارة', en: 'Trade Waves' }, cadence: { ar: 'أيام 1–3', en: 'Days 1–3' }, verification: 'verified', activeWeekdays: [1, 2, 3], nextStartWeekday: 1 },
     { id: 'sea_king', name: { ar: 'ملك البحار الأعظم', en: 'Supreme Sea King' }, cadence: { ar: '7 أيام • تسريع 45/د', en: '7d • Speedups 45/m' }, verification: 'verified', activeWeekdays: [1, 2, 3, 4, 5, 6, 0], nextStartWeekday: 1 },
@@ -230,10 +359,10 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'gold_war',
       name: { ar: 'حرب الذهب', en: 'Gold War' },
-      tag: { ar: 'مناجم ذهب', en: 'Gold Nodes' },
+      tag: { ar: '06:00 / 18:00 سيرفر', en: '06:00 / 18:00 Server' },
       rule: {
-        ar: 'توقيت جمع الذهب قبل التصفير • احتفظ بالتسريعات ليوم 4–6.',
-        en: 'Time gold marches pre-reset • hold speedups for D4–6.'
+        ar: 'نوافذ 06:00 و 18:00 بتوقيت السيرفر • احتفظ بالتسريعات لأيام التدريب/التسريع المؤكّدة.',
+        en: '06:00 & 18:00 Server Time windows • hold speedups for confirmed Training/Speedup days.'
       },
       verification: 'expected'
     },
@@ -1596,68 +1725,389 @@ window.TACTIKOPS_DATA = (() => {
     return `${mm}/${dd}`;
   }
 
+  function formatOffsetLabel(offsetHours = 0) {
+    const off = Math.max(-12, Math.min(14, Number(offsetHours) || 0));
+    const sign = off >= 0 ? '+' : '-';
+    const abs = Math.abs(off);
+    const whole = Math.floor(abs);
+    const mins = Math.round((abs - whole) * 60);
+    return mins > 0
+      ? `UTC${sign}${whole}:${String(mins).padStart(2, '0')}`
+      : `UTC${sign}${whole}`;
+  }
+
   /**
-   * Realistic Alliance Duel Live Status (Monday Reset Default: 01/04 & weekly Monday start)
-   * Supports custom server start weekday override (0..6) + Verification Badge.
-   * Returns: { isActive, statusText, nextStartDay, nextStartWeekday, nextStartDate, verification, badge }
+   * Tier 1 + 3 Live Server Clock & Local Conversion (UTC-Epoch safe — zero DST drift)
    */
-  function getDuelRealStatus(tracked, nowDate = new Date(), lang, startWeekday = DEFAULT_DUEL_START_WEEKDAY) {
+  function getServerClockInfo(nowDate = new Date(), serverOffsetHours = 0) {
+    const offH = Math.max(-12, Math.min(14, Number(serverOffsetHours) || 0));
+    const offMs = Math.round(offH * 3600000);
+    const nowMs = nowDate.getTime();
+    const shifted = new Date(nowMs + offMs);
+
+    const sy = shifted.getUTCFullYear();
+    const sm = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+    const sd = String(shifted.getUTCDate()).padStart(2, '0');
+    const sh = String(shifted.getUTCHours()).padStart(2, '0');
+    const smin = String(shifted.getUTCMinutes()).padStart(2, '0');
+    const ssec = String(shifted.getUTCSeconds()).padStart(2, '0');
+
+    // Next 00:00:00 Server Time in exact UTC epoch ms
+    const nextResetShiftedMs = Date.UTC(sy, shifted.getUTCMonth(), shifted.getUTCDate() + 1, 0, 0, 0, 0);
+    const nextResetUtcMs = nextResetShiftedMs - offMs;
+    const resetRemainingSec = Math.max(0, Math.floor((nextResetUtcMs - nowMs) / 1000));
+
+    const rh = String(Math.floor(resetRemainingSec / 3600)).padStart(2, '0');
+    const rm = String(Math.floor((resetRemainingSec % 3600) / 60)).padStart(2, '0');
+    const rs = String(resetRemainingSec % 60).padStart(2, '0');
+
+    const localNowH = String(nowDate.getHours()).padStart(2, '0');
+    const localNowM = String(nowDate.getMinutes()).padStart(2, '0');
+    const localNowS = String(nowDate.getSeconds()).padStart(2, '0');
+
+    const resetLocalDt = new Date(nextResetUtcMs);
+    const resetLocalStr = `${String(resetLocalDt.getHours()).padStart(2, '0')}:${String(resetLocalDt.getMinutes()).padStart(2, '0')}`;
+
+    return {
+      offsetHours: offH,
+      offsetLabel: formatOffsetLabel(offH),
+      serverDateKey: `${sy}-${sm}-${sd}`,
+      serverDateShort: `${sm}/${sd}`,
+      serverDateDash: `${sm}-${sd}`,
+      serverWeekday: shifted.getUTCDay(),
+      serverTimeStr: `${sh}:${smin}:${ssec}`,
+      localTimeStr: `${localNowH}:${localNowM}:${localNowS}`,
+      nextResetUtcMs,
+      resetRemainingSec,
+      resetCountdownStr: `${rh}:${rm}:${rs}`,
+      resetLocalStr
+    };
+  }
+
+  function formatHmsClock(totalSec) {
+    const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+    const h = String(Math.floor(s / 3600)).padStart(2, '0');
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${h}:${m}:${sec}`;
+  }
+
+  function parseHmsParts(timeStr, fallback = [19, 0, 0]) {
+    const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return fallback;
+    const hh = Math.max(0, Math.min(23, parseInt(m[1], 10) || 0));
+    const mm = Math.max(0, Math.min(59, parseInt(m[2], 10) || 0));
+    const ss = Math.max(0, Math.min(59, parseInt(m[3] || '0', 10) || 0));
+    return [hh, mm, ss];
+  }
+
+  /**
+   * Tier 3: Alliance Leviathan Trap Schedule Calculator
+   * Example: #41/[RIP] 19:00:00 Server Time on 2027-01-02 (01-02), repeating every 2 calendar days, 30m window.
+   */
+  function computeAllianceLeviathanTrap(nowDate = new Date(), timerCfg = null, serverOffsetHours = 0) {
+    const def = ALLIANCE_TIMERS.leviathanTrap;
+    const cfg = timerCfg && typeof timerCfg === 'object' ? { ...def, ...timerCfg } : { ...def };
+    const offH = Math.max(-12, Math.min(14, Number(serverOffsetHours) || 0));
+    const offMs = Math.round(offH * 3600000);
+    const cadenceDays = Math.max(1, Math.min(7, parseInt(cfg.cadenceCalendarDays, 10) || 2));
+    const durationMin = Math.max(5, Math.min(180, parseInt(cfg.durationMin, 10) || 30));
+    const PERIOD_MS = cadenceDays * 86400000;
+    const WINDOW_MS = durationMin * 60000;
+
+    const [hh, mm, ss] = parseHmsParts(cfg.serverTime, [19, 0, 0]);
+    const cleanTimeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+
+    const anchorStr = String(cfg.anchorDate || def.anchorDate).trim();
+    let ay = 2027; let am = 1; let ad = 2;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(anchorStr)) {
+      const parts = anchorStr.split('-').map(Number);
+      ay = parts[0]; am = parts[1]; ad = parts[2];
+    }
+
+    // Exact UTC epoch of anchor occurrence in Server Time
+    const anchorUtcMs = Date.UTC(ay, am - 1, ad, hh, mm, ss, 0) - offMs;
+    const nowMs = nowDate.getTime();
+    const cycles = Math.floor((nowMs - anchorUtcMs) / PERIOD_MS);
+    const currentStartUtcMs = anchorUtcMs + cycles * PERIOD_MS;
+    const isActiveWindow = nowMs >= currentStartUtcMs && nowMs < (currentStartUtcMs + WINDOW_MS);
+    const nextStartUtcMs = isActiveWindow ? currentStartUtcMs : (currentStartUtcMs + PERIOD_MS);
+    const remainingSec = isActiveWindow
+      ? Math.max(0, Math.floor(((currentStartUtcMs + WINDOW_MS) - nowMs) / 1000))
+      : Math.max(0, Math.floor((nextStartUtcMs - nowMs) / 1000));
+
+    const nextServerDt = new Date(nextStartUtcMs + offMs);
+    const nextServerDateDash = `${String(nextServerDt.getUTCMonth() + 1).padStart(2, '0')}-${String(nextServerDt.getUTCDate()).padStart(2, '0')}`;
+    const nextLocalDt = new Date(nextStartUtcMs);
+    const nextLocalTimeStr = `${String(nextLocalDt.getHours()).padStart(2, '0')}:${String(nextLocalDt.getMinutes()).padStart(2, '0')}`;
+    const nextLocalDateDash = `${String(nextLocalDt.getMonth() + 1).padStart(2, '0')}-${String(nextLocalDt.getDate()).padStart(2, '0')}`;
+
+    return {
+      isActiveWindow,
+      remainingSec,
+      countdownStr: formatHmsClock(remainingSec),
+      anchorUtcMs,
+      nextStartUtcMs,
+      serverTimeStr: cleanTimeStr,
+      nextServerDateDash,
+      nextLocalTimeStr,
+      nextLocalDateDash,
+      windowMinutes: durationMin,
+      cadenceCalendarDays: cadenceDays,
+      cadenceHours: cadenceDays * 24,
+      verification: cfg.verification || 'verified'
+    };
+  }
+
+  /**
+   * Tier 3: Alliance Pirate Siege Next Occurrence
+   */
+  function computeNextPirateSiege(nowDate = new Date(), pirateCfg = null, serverOffsetHours = 0) {
+    const def = ALLIANCE_TIMERS.pirateSiege;
+    const cfg = pirateCfg && typeof pirateCfg === 'object' ? { ...def, ...pirateCfg } : { ...def };
+    const offH = Math.max(-12, Math.min(14, Number(serverOffsetHours) || 0));
+    const offMs = Math.round(offH * 3600000);
+    const targetDow = Number.isInteger(Number(cfg.weekday)) ? (((Number(cfg.weekday) % 7) + 7) % 7) : 3;
+    const [hh, mm, ss] = parseHmsParts(cfg.serverTime, [20, 0, 0]);
+    const serverTimeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+
+    const nowMs = nowDate.getTime();
+    const shiftedNow = new Date(nowMs + offMs);
+    const curDow = shiftedNow.getUTCDay();
+    let deltaDays = (targetDow - curDow + 7) % 7;
+
+    let candShiftedMs = Date.UTC(
+      shiftedNow.getUTCFullYear(),
+      shiftedNow.getUTCMonth(),
+      shiftedNow.getUTCDate() + deltaDays,
+      hh, mm, ss, 0
+    );
+    if (candShiftedMs - offMs <= nowMs) {
+      candShiftedMs += 7 * 86400000;
+    }
+    const nextStartUtcMs = candShiftedMs - offMs;
+    const remainingSec = Math.max(0, Math.floor((nextStartUtcMs - nowMs) / 1000));
+    const localDt = new Date(nextStartUtcMs);
+    const nextLocalTimeStr = `${String(localDt.getHours()).padStart(2, '0')}:${String(localDt.getMinutes()).padStart(2, '0')}`;
+
+    return {
+      weekday: targetDow,
+      serverTimeStr,
+      nextStartUtcMs,
+      remainingSec,
+      countdownStr: formatHmsClock(remainingSec),
+      nextLocalTimeStr,
+      waves: cfg.waves || 20,
+      verification: cfg.verification || 'needs_confirm'
+    };
+  }
+
+  /**
+   * Tier 2: Cohort-Aware Alliance Duel Status (Zero Blanket Mon-Sat Assumption)
+   * Supports #41 observed preset (Fri 01/01 inactive, recorded start Mon 01/04),
+   * Generic/Other server (needs_confirm), Opt-in Weekly Mon-Sat (needs_confirm until confirmed),
+   * and Custom server schedules, plus local 1-click confirmation map.
+   */
+  function resolveCohortDuelSchedule(cohortId = 'cohort_41', opts = {}, nowDate = new Date(), lang) {
     const L = activeLang(lang);
     const days = L === 'en' ? WEEKDAYS_EN : WEEKDAYS_AR;
-    const startDay = Number.isInteger(Number(startWeekday))
-      ? (((Number(startWeekday) % 7) + 7) % 7)
-      : DEFAULT_DUEL_START_WEEKDAY;
-    const pauseDay = (startDay + 6) % 7; // Sunday (0) when Monday (1) is start
-    const utcDay = nowDate.getUTCDay();
-    const startName = days[startDay];
-    const nextStartDate = getNextWeekdayDateLabel(startDay, nowDate);
+    const preset = SERVER_COHORT_PRESETS.find(p => p.id === cohortId) || SERVER_COHORT_PRESETS[0];
+    const serverOffsetHours = Number(opts.serverOffsetHours) || 0;
+    const clk = getServerClockInfo(nowDate, serverOffsetHours);
+    const confirmedMap = (opts.confirmedEvents && typeof opts.confirmedEvents === 'object') ? opts.confirmedEvents : {};
+    const duelConfirmed = Boolean(confirmedMap.alliance_duel);
+    const tracked = opts.tracked || null;
 
-    // Configured Rest / Off-Cycle Day (Day 0)
-    if (tracked && tracked.configured && tracked.isRestDay) {
+    const startDay = Number.isInteger(Number(opts.startWeekday))
+      ? (((Number(opts.startWeekday) % 7) + 7) % 7)
+      : preset.duelStartWeekday;
+    const startName = days[startDay];
+    const nextStartDate = getNextWeekdayDateLabel(startDay, new Date(nowDate.getTime() + Math.round(serverOffsetHours * 3600000)));
+
+    // 1. Explicit user-tracked active/rest day (configured via Setup/Calendar)
+    if (tracked && tracked.configured) {
+      if (tracked.isRestDay) {
+        return {
+          cohortId: preset.id,
+          preset,
+          isActive: false,
+          day: 0,
+          nextStartDay: startName,
+          nextStartWeekday: startDay,
+          nextStartDate,
+          statusText: L === 'en'
+            ? `Inactive now — next ${startName} (${nextStartDate})`
+            : `غير نشط الآن — القادم ${startName} (${nextStartDate})`,
+          verification: 'verified',
+          badge: getVerificationBadge('verified', L)
+        };
+      }
+      if (tracked.day >= 1 && tracked.day <= 6) {
+        const ver = duelConfirmed ? 'verified' : (preset.defaultVerification === 'needs_confirm' ? 'needs_confirm' : 'verified');
+        return {
+          cohortId: preset.id,
+          preset,
+          isActive: true,
+          day: tracked.day,
+          nextStartDay: null,
+          nextStartWeekday: startDay,
+          nextStartDate,
+          statusText: L === 'en'
+            ? `Active — ${tracked.shortLabel}`
+            : `نشط — ${tracked.shortLabel}`,
+          verification: ver,
+          badge: getVerificationBadge(ver, L)
+        };
+      }
+    }
+
+    // 2. Cohort #41 Recorded Observations (Fri 01/01 inactive, recorded start Mon 01/04)
+    if (preset.id === 'cohort_41') {
+      const todayMmDd = clk.serverDateShort; // e.g. '01/01' or '01/02'
+      if (preset.observedInactiveDates.includes(todayMmDd)) {
+        return {
+          cohortId: preset.id,
+          preset,
+          isActive: false,
+          day: 0,
+          nextStartDay: startName,
+          nextStartWeekday: startDay,
+          nextStartDate: preset.recordedStartDate || nextStartDate,
+          statusText: L === 'en'
+            ? `Inactive (${todayMmDd}) — recorded start ${startName} (${preset.recordedStartDate})`
+            : `غير نشط (${todayMmDd}) — البداية المسجّلة ${startName} (${preset.recordedStartDate})`,
+          verification: 'verified',
+          badge: getVerificationBadge('verified', L)
+        };
+      }
+
+      // Between 01/01 and recorded start 01/04 -> inactive until Mon 01/04
+      if (clk.serverDateKey < preset.recordedStartIso) {
+        const ver = duelConfirmed ? 'verified' : 'expected';
+        return {
+          cohortId: preset.id,
+          preset,
+          isActive: false,
+          day: 0,
+          nextStartDay: startName,
+          nextStartWeekday: startDay,
+          nextStartDate: preset.recordedStartDate,
+          statusText: L === 'en'
+            ? `Inactive now — recorded start ${startName} (${preset.recordedStartDate})`
+            : `غير نشط الآن — البداية المسجّلة ${startName} (${preset.recordedStartDate})`,
+          verification: ver,
+          badge: getVerificationBadge(ver, L)
+        };
+      }
+
+      // On the exact recorded start week (01/04..01/09) -> expected/verified; subsequent weeks need confirmation (no blanket weekly assumption!)
+      const recStartMs = Date.UTC(2027, 0, 4, 0, 0, 0, 0);
+      const curDayMs = Date.UTC(
+        parseInt(clk.serverDateKey.slice(0, 4), 10),
+        parseInt(clk.serverDateKey.slice(5, 7), 10) - 1,
+        parseInt(clk.serverDateKey.slice(8, 10), 10)
+      );
+      const daysSinceStart = Math.floor((curDayMs - recStartMs) / 86400000);
+      if (daysSinceStart >= 0 && daysSinceStart <= 5) {
+        const duelDay = daysSinceStart + 1;
+        const ver = duelConfirmed ? 'verified' : 'expected';
+        return {
+          cohortId: preset.id,
+          preset,
+          isActive: true,
+          day: duelDay,
+          nextStartDay: null,
+          nextStartWeekday: startDay,
+          nextStartDate,
+          statusText: L === 'en'
+            ? `Recorded cycle — Day ${duelDay}`
+            : `الدورة المسجّلة — اليوم ${duelDay}`,
+          verification: ver,
+          badge: getVerificationBadge(ver, L)
+        };
+      }
+
+      // Later weeks beyond 01/04..01/09: do NOT assume weekly Mon-Sat automatically
+      const ver = duelConfirmed ? 'verified' : 'needs_confirm';
+      const rel = (clk.serverWeekday - startDay + 7) % 7;
+      const isPause = rel === 6;
       return {
-        isActive: false,
+        cohortId: preset.id,
+        preset,
+        isActive: duelConfirmed && !isPause,
+        day: isPause ? 0 : (rel + 1),
         nextStartDay: startName,
         nextStartWeekday: startDay,
         nextStartDate,
-        statusText: L === 'en'
-          ? `Inactive now — starts ${startName} (${nextStartDate})`
-          : `غير نشط الآن — يبدأ ${startName} (${nextStartDate})`,
-        verification: 'verified',
-        badge: getVerificationBadge('verified', L)
+        statusText: duelConfirmed
+          ? (isPause
+              ? (L === 'en' ? `Off-day — next ${startName} (${nextStartDate})` : `يوم راحة — القادم ${startName} (${nextStartDate})`)
+              : (L === 'en' ? `Confirmed active — Day ${rel + 1}` : `مؤكَّد نشط — اليوم ${rel + 1}`))
+          : (L === 'en'
+              ? `Unconfirmed week (#41) — check in-game (next ${startName} ${nextStartDate})`
+              : `أسبوع غير مؤكَّد (#41) — تحقّق داخل اللعبة (القادم ${startName} ${nextStartDate})`),
+        verification: ver,
+        badge: getVerificationBadge(ver, L)
       };
     }
 
-    // Configured Active Duel Day (1..6)
-    if (tracked && tracked.configured && tracked.day >= 1 && tracked.day <= 6) {
+    // 3. Opt-in Weekly Mon–Sat Preset (Strictly 'needs_confirm' until user 1-click confirms)
+    if (preset.id === 'cohort_weekly_mon_sat') {
+      const rel = (clk.serverWeekday - startDay + 7) % 7;
+      const isPause = rel === 6;
+      const ver = duelConfirmed ? 'verified' : 'needs_confirm';
       return {
-        isActive: true,
-        nextStartDay: null,
+        cohortId: preset.id,
+        preset,
+        isActive: !isPause,
+        day: isPause ? 0 : (rel + 1),
+        nextStartDay: startName,
         nextStartWeekday: startDay,
         nextStartDate,
-        statusText: L === 'en'
-          ? `Active now — ${tracked.shortLabel}`
-          : `نشط الآن — ${tracked.shortLabel}`,
-        verification: 'verified',
-        badge: getVerificationBadge('verified', L)
+        statusText: isPause
+          ? (L === 'en' ? `Off-day — next ${startName} (${nextStartDate})` : `يوم راحة — يبدأ ${startName} (${nextStartDate})`)
+          : (L === 'en'
+              ? `Mon–Sat option — Day ${rel + 1}`
+              : `خيار الإثنين–السبت — اليوم ${rel + 1}`),
+        verification: ver,
+        badge: getVerificationBadge(ver, L)
       };
     }
 
-    // Unconfigured default: Monday start (01/04 & weekly equivalent)
-    const verification = (startDay === DEFAULT_DUEL_START_WEEKDAY && utcDay === pauseDay)
-      ? 'verified'
-      : (startDay === DEFAULT_DUEL_START_WEEKDAY ? 'expected' : 'needs_confirm');
-
+    // 4. Generic / Custom Server Preset (Always 'needs_confirm' until confirmed)
+    const ver = duelConfirmed ? 'verified' : 'needs_confirm';
     return {
+      cohortId: preset.id,
+      preset,
       isActive: false,
+      day: null,
       nextStartDay: startName,
       nextStartWeekday: startDay,
       nextStartDate,
-      statusText: L === 'en'
-        ? `Inactive now — starts ${startName} (${nextStartDate})`
-        : `غير نشط الآن — يبدأ ${startName} (${nextStartDate})`,
-      verification,
-      badge: getVerificationBadge(verification, L)
+      statusText: duelConfirmed
+        ? (L === 'en' ? `Confirmed — starts ${startName} (${nextStartDate})` : `مؤكَّد — يبدأ ${startName} (${nextStartDate})`)
+        : (L === 'en' ? `Confirm Duel status in-game (est. ${startName} ${nextStartDate})` : `أكّد حالة المبارزة داخل اللعبة (تقديري ${startName} ${nextStartDate})`),
+      verification: ver,
+      badge: getVerificationBadge(ver, L)
     };
+  }
+
+  /**
+   * Backwards-compatible wrapper used by existing panels
+   */
+  function getDuelRealStatus(tracked, nowDate = new Date(), lang, startWeekday = DEFAULT_DUEL_START_WEEKDAY, cohortOpts = null) {
+    const opts = cohortOpts && typeof cohortOpts === 'object' ? cohortOpts : {};
+    return resolveCohortDuelSchedule(
+      opts.cohortId || 'cohort_41',
+      {
+        tracked,
+        startWeekday,
+        serverOffsetHours: opts.serverOffsetHours || 0,
+        confirmedEvents: opts.confirmedEvents || {}
+      },
+      nowDate,
+      lang
+    );
   }
 
   /**
@@ -1830,32 +2280,64 @@ window.TACTIKOPS_DATA = (() => {
   }
 
   /**
-   * Next Leviathan Trap Countdown (30m active window / every 48h)
+   * Next Leviathan Trap Countdown (Delegates to Tier 3 Alliance Timers when anchor omitted)
    */
   function computeNextLeviathanTrap(nowDate = new Date(), anchorUtcMs = null) {
-    const PERIOD_MS = 48 * 3600 * 1000;
-    const WINDOW_MS = 30 * 60 * 1000;
-    const nowMs = nowDate.getTime();
-    // Default anchor: 2027-01-01 17:00 UTC (20:00 KSA), repeating every 48h
-    const baseAnchor = Number.isFinite(Number(anchorUtcMs)) && Number(anchorUtcMs) > 0
-      ? Number(anchorUtcMs)
-      : Date.UTC(2027, 0, 1, 17, 0, 0, 0);
-
-    const diff = nowMs - baseAnchor;
-    const cycles = Math.floor(diff / PERIOD_MS);
-    const currentStart = baseAnchor + cycles * PERIOD_MS;
-    const isActiveWindow = nowMs >= currentStart && nowMs < (currentStart + WINDOW_MS);
-    const nextStart = isActiveWindow ? currentStart : (currentStart + PERIOD_MS);
-    const remainingSec = isActiveWindow
-      ? Math.max(0, Math.floor(((currentStart + WINDOW_MS) - nowMs) / 1000))
-      : Math.max(0, Math.floor((nextStart - nowMs) / 1000));
-
+    if (Number.isFinite(Number(anchorUtcMs)) && Number(anchorUtcMs) > 0) {
+      const PERIOD_MS = 48 * 3600 * 1000;
+      const WINDOW_MS = 30 * 60 * 1000;
+      const nowMs = nowDate.getTime();
+      const baseAnchor = Number(anchorUtcMs);
+      const diff = nowMs - baseAnchor;
+      const cycles = Math.floor(diff / PERIOD_MS);
+      const currentStart = baseAnchor + cycles * PERIOD_MS;
+      const isActiveWindow = nowMs >= currentStart && nowMs < (currentStart + WINDOW_MS);
+      const nextStart = isActiveWindow ? currentStart : (currentStart + PERIOD_MS);
+      const remainingSec = isActiveWindow
+        ? Math.max(0, Math.floor(((currentStart + WINDOW_MS) - nowMs) / 1000))
+        : Math.max(0, Math.floor((nextStart - nowMs) / 1000));
+      return {
+        isActiveWindow,
+        remainingSec,
+        nextStartMs: nextStart,
+        windowMinutes: 30,
+        cadenceHours: 48
+      };
+    }
+    const res = computeAllianceLeviathanTrap(nowDate, ALLIANCE_TIMERS.leviathanTrap, ALLIANCE_TIMERS.serverOffsetHours);
     return {
-      isActiveWindow,
-      remainingSec,
-      nextStartMs: nextStart,
-      windowMinutes: 30,
-      cadenceHours: 48
+      isActiveWindow: res.isActiveWindow,
+      remainingSec: res.remainingSec,
+      nextStartMs: res.nextStartUtcMs,
+      windowMinutes: res.windowMinutes,
+      cadenceHours: res.cadenceHours
+    };
+  }
+
+  /**
+   * Strict Safety Guard for 3-Tier Reliability:
+   * Any event/schedule tagged 'needs_confirm' MUST NEVER display assertive "اصرف الآن!" / "SPEND" commands.
+   * Instead returns a cautious verification prompt with needsConfirmation=true for 1-click confirmation chip.
+   */
+  function getSafeDuelDecision(day, verification = 'verified', lang) {
+    const L = activeLang(lang);
+    if (verification === 'needs_confirm') {
+      return {
+        tone: 'confirm',
+        blockedAssertiveSpend: true,
+        needsConfirmation: true,
+        word: L === 'en' ? 'VERIFY' : 'تحقّق',
+        short: L === 'en' ? 'Confirm event first' : 'أكّد الفعالية أولاً',
+        detail: L === 'en'
+          ? 'Needs confirmation — verify in-game before spending speedups.'
+          : 'يحتاج تأكيداً — تحقّق داخل اللعبة قبل صرف التسريعات.'
+      };
+    }
+    const base = getDuelDecisionForDay(day, L);
+    return {
+      ...base,
+      blockedAssertiveSpend: false,
+      needsConfirmation: false
     };
   }
 
@@ -1923,6 +2405,9 @@ window.TACTIKOPS_DATA = (() => {
     STUDIO_UNITS,
     STUDIO_CHAPTERS,
     OFFICIAL_EVENTS,
+    GLOBAL_EVENT_RULES,
+    SERVER_COHORT_PRESETS,
+    ALLIANCE_TIMERS,
     DEFAULT_DUEL_START_WEEKDAY,
     EVENT_SCORING_PROFILES,
     NON_WEEKLY_EVENTS,
@@ -1959,7 +2444,13 @@ window.TACTIKOPS_DATA = (() => {
     computeServerEpochFromStartDate,
     getVerificationBadge,
     getNextWeekdayDateLabel,
+    formatOffsetLabel,
+    getServerClockInfo,
+    computeAllianceLeviathanTrap,
+    computeNextPirateSiege,
+    resolveCohortDuelSchedule,
     getDuelRealStatus,
+    getSafeDuelDecision,
     getDuelDecisionForDay,
     computeT9Breakeven,
     evaluateLeviathanJoiners,

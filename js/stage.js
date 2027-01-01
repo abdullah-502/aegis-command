@@ -560,38 +560,78 @@ window.TACTIKOPS_STAGE = (() => {
     }
   }
 
-  function init() {
-    if (state.initialized) return;
-    state.initialized = true;
-    state.startTime = performance.now();
+  function buildCalmDashboardBackdrop(container, primaryUrl) {
+    if (!container) return;
+    const safeUrl = String(primaryUrl || 'assets/art/vista-command.webp?v=tactikops24');
+    container.innerHTML = `<div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('${safeUrl}')"></div>`;
+    state.cssLayers = Array.from(container.querySelectorAll('.stage-css-layer'));
+  }
 
+  function init(options = {}) {
+    const wantWebGL = Boolean(options && options.enableWebGL);
     const data = window.TACTIKOPS_DATA || {};
     const cfg = data.HERO_MEDIA_CONFIG || {};
+    const ver = data.ASSET_VERSION || 'tactikops24';
     const vistas = Array.isArray(cfg.vistas) && cfg.vistas.length >= 4
       ? cfg.vistas
       : [
-          `assets/art/vista-command.webp?v=${data.ASSET_VERSION || 'tactikops23'}`,
-          `assets/art/vista-barracks.webp?v=${data.ASSET_VERSION || 'tactikops23'}`,
-          `assets/art/vista-vault.webp?v=${data.ASSET_VERSION || 'tactikops23'}`,
-          `assets/art/vista-warroom.webp?v=${data.ASSET_VERSION || 'tactikops23'}`
+          `assets/art/vista-command.webp?v=${ver}`,
+          `assets/art/vista-barracks.webp?v=${ver}`,
+          `assets/art/vista-vault.webp?v=${ver}`,
+          `assets/art/vista-warroom.webp?v=${ver}`
         ];
     state.vistas = vistas;
 
+    const backdrop = document.getElementById('stage-backdrop');
     const fallbackEl = document.getElementById('stage-css-fallback');
-    buildCssFallback(fallbackEl, vistas);
+    const canvas = document.getElementById('tactikops-webgl-stage');
+    state.canvas = canvas;
 
-    // Ready for future Blender MP4 / GLB swap via HERO_MEDIA_CONFIG.type
-    if (mountFutureMediaSlot(cfg)) {
-      const canvas = document.getElementById('tactikops-webgl-stage');
+    // Dashboard-First Mode (/): Calm matte vista-command.webp ONLY — ZERO WebGL context, ZERO rAF loop!
+    if (!wantWebGL) {
+      stopLoop();
+      state.webglActive = false;
+      state.mode = 'calm';
+      if (backdrop) backdrop.classList.add('is-calm-dashboard');
       if (canvas) canvas.classList.add('hidden');
-      if (fallbackEl) fallbackEl.classList.add('hidden');
-      bindInputs();
+      if (fallbackEl) {
+        buildCalmDashboardBackdrop(fallbackEl, vistas[0]);
+        fallbackEl.classList.remove('hidden');
+      }
       return;
     }
 
-    const canvas = document.getElementById('tactikops-webgl-stage');
-    state.canvas = canvas;
-    bindInputs();
+    // Showcase Mode (/?view=showcase): Full v20 Vanilla WebGL Cinematic Stage
+    if (backdrop) backdrop.classList.remove('is-calm-dashboard');
+
+    if (state.initialized && state.gl) {
+      state.webglActive = true;
+      state.mode = 'webgl';
+      if (canvas) canvas.classList.remove('hidden');
+      if (fallbackEl) fallbackEl.classList.add('hidden');
+      resizeCanvas();
+      handleScroll();
+      startLoop();
+      return;
+    }
+
+    if (!state.initialized) {
+      state.initialized = true;
+      state.startTime = performance.now();
+      buildCssFallback(fallbackEl, vistas);
+
+      // Ready for future Blender MP4 / GLB swap via HERO_MEDIA_CONFIG.type
+      if (mountFutureMediaSlot(cfg)) {
+        if (canvas) canvas.classList.add('hidden');
+        if (fallbackEl) fallbackEl.classList.add('hidden');
+        bindInputs();
+        return;
+      }
+
+      bindInputs();
+    } else {
+      buildCssFallback(fallbackEl, vistas);
+    }
 
     if (!canvas || isReducedMotion() || !initWebGL(canvas, vistas)) {
       activateCssFallback();
@@ -600,6 +640,28 @@ window.TACTIKOPS_STAGE = (() => {
       if (fallbackEl) fallbackEl.classList.add('hidden');
       handleScroll();
       startLoop();
+    }
+  }
+
+  function enableShowcaseStage() {
+    init({ enableWebGL: true });
+  }
+
+  function setCalmDashboardMode() {
+    stopLoop();
+    state.webglActive = false;
+    state.mode = 'calm';
+    const data = window.TACTIKOPS_DATA || {};
+    const ver = data.ASSET_VERSION || 'tactikops24';
+    const primaryUrl = (state.vistas && state.vistas[0]) || `assets/art/vista-command.webp?v=${ver}`;
+    const backdrop = document.getElementById('stage-backdrop');
+    const canvas = document.getElementById('tactikops-webgl-stage');
+    const fallbackEl = document.getElementById('stage-css-fallback');
+    if (backdrop) backdrop.classList.add('is-calm-dashboard');
+    if (canvas) canvas.classList.add('hidden');
+    if (fallbackEl) {
+      buildCalmDashboardBackdrop(fallbackEl, primaryUrl);
+      fallbackEl.classList.remove('hidden');
     }
   }
 
@@ -634,6 +696,8 @@ window.TACTIKOPS_STAGE = (() => {
 
   return {
     init,
+    enableShowcaseStage,
+    setCalmDashboardMode,
     setChapter,
     setLockedChapter,
     onChapterChange,

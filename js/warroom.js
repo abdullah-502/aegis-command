@@ -148,7 +148,7 @@ window.TACTIKOPS_WAR = (() => {
         shiftFocus: 'all',  // 'all' | '1' | '2'
         viewMode: 'mqs',    // 'mqs' | 'rally' | 'attendance' | 'diff'
         ledgerDecayDays: 14,// 1..90
-        trapSchedule: '48h / 30m',
+        trapSchedule: '30m / 2d',
         trapTimeNote: '',
         allowedJoinerHeroes: ''
       },
@@ -245,7 +245,7 @@ window.TACTIKOPS_WAR = (() => {
       shiftFocus: ['all', '1', '2'].includes(String(cfgRaw.shiftFocus)) ? String(cfgRaw.shiftFocus) : 'all',
       viewMode: ['mqs', 'rally', 'attendance', 'diff'].includes(cfgRaw.viewMode) ? cfgRaw.viewMode : 'mqs',
       ledgerDecayDays: decayDays,
-      trapSchedule: '48h / 30m',
+      trapSchedule: '30m / 2d',
       trapTimeNote: String(cfgRaw.trapTimeNote || '').trim().slice(0, 48),
       allowedJoinerHeroes: String(cfgRaw.allowedJoinerHeroes || '').trim().slice(0, 140)
     };
@@ -1324,8 +1324,8 @@ window.TACTIKOPS_WAR = (() => {
         ? `LEVIATHAN TRAP ORDERS — ${alliance}`
         : `أوامر فخ ليفياثان — ${alliance}`,
       isEn
-        ? `Cadence: Every 48h • Duration: 30m${timeNote ? ` • Next: ${timeNote}` : ''}`
-        : `الموعد: كل 48 ساعة • المدة: 30 دقيقة${timeNote ? ` • القادم: ${timeNote}` : ''}`,
+        ? `Cadence: Every 2 calendar days • Duration: 30m${timeNote ? ` • Next: ${timeNote}` : ''}`
+        : `الموعد: كل يومين تقويميين • المدة: 30 دقيقة${timeNote ? ` • القادم: ${timeNote}` : ''}`,
       isEn
         ? `Grid: 100 Active (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40 Reserve)`
         : `الشبكة: 100 نشط (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40 احتياط)`,
@@ -1482,8 +1482,8 @@ window.TACTIKOPS_WAR = (() => {
     }
 
     const stateObj = createDefaultState();
-    stateObj.allianceName = getLang() === 'en' ? '[OPS] Vanguard' : '[KSA] صقور المنارة';
-    stateObj.config.trapTimeNote = getLang() === 'en' ? '17:00 UTC (48h)' : '20:00 السعودية (48س)';
+    stateObj.allianceName = getLang() === 'en' ? '[RIP] #41 Vanguard' : '[RIP] تحالف #41';
+    stateObj.config.trapTimeNote = getLang() === 'en' ? '19:00:00 Server (01-02 • 2d)' : '19:00:00 سيرفر (01-02 • كل يومين)';
     stateObj.obstacles = {};
     stateObj.purpleFlag = {
       enabled: true,
@@ -2347,8 +2347,8 @@ window.TACTIKOPS_WAR = (() => {
     const alliance = warState.allianceName || (isAr ? 'فخ ليفياثان' : 'LEVIATHAN TRAP');
     const timeNote = String(warState.config.trapTimeNote || '').trim();
     const cadenceStr = isAr
-      ? `كل 48س / 30د${timeNote ? ` • ${timeNote}` : ''} • 100 نشط (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`
-      : `Every 48h / 30m${timeNote ? ` • ${timeNote}` : ''} • 100 Active (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`;
+      ? `كل يومين تقويميين / 30د${timeNote ? ` • ${timeNote}` : ''} • 100 نشط (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`
+      : `Every 2d / 30m${timeNote ? ` • ${timeNote}` : ''} • 100 Active (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`;
 
     ctx.save();
     ctx.direction = isAr ? 'rtl' : 'ltr';
@@ -3863,7 +3863,7 @@ window.TACTIKOPS_WAR = (() => {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('war.title'))}</h2>
-            <span class="status-chip is-qa ltr-num" dir="ltr">48h / 30m</span>
+            <span class="status-chip is-qa ltr-num" dir="ltr">30m / 2d</span>
           </div>
           <div class="flex items-center gap-2 mono-num text-xs">
             <span class="text-muted ltr-num" dir="ltr">${layout.stats.count}/100 (${layout.stats.totalCap})</span>
