@@ -570,10 +570,10 @@ window.TACTIKOPS_STAGE = (() => {
     const vistas = Array.isArray(cfg.vistas) && cfg.vistas.length >= 4
       ? cfg.vistas
       : [
-          `assets/art/vista-command.webp?v=${data.ASSET_VERSION || 'tactikops20'}`,
-          `assets/art/vista-barracks.webp?v=${data.ASSET_VERSION || 'tactikops20'}`,
-          `assets/art/vista-vault.webp?v=${data.ASSET_VERSION || 'tactikops20'}`,
-          `assets/art/vista-warroom.webp?v=${data.ASSET_VERSION || 'tactikops20'}`
+          `assets/art/vista-command.webp?v=${data.ASSET_VERSION || 'tactikops22'}`,
+          `assets/art/vista-barracks.webp?v=${data.ASSET_VERSION || 'tactikops22'}`,
+          `assets/art/vista-vault.webp?v=${data.ASSET_VERSION || 'tactikops22'}`,
+          `assets/art/vista-warroom.webp?v=${data.ASSET_VERSION || 'tactikops22'}`
         ];
     state.vistas = vistas;
 

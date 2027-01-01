@@ -1566,7 +1566,6 @@ window.TACTIKOPS_TOPUP = (() => {
         <div class="space-y-5">
           <div class="space-y-0.5">
             <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step1Title'))}</h2>
-            <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step1Sub'))}</p>
           </div>
 
           <div class="space-y-2.5">
@@ -1699,7 +1698,6 @@ window.TACTIKOPS_TOPUP = (() => {
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-0.5">
               <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step3Title'))}</h2>
-              <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step3Sub'))}</p>
             </div>
             ${renderCurrencyToggleHtml(country)}
           </div>

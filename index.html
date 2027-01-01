@@ -76,9 +76,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops20" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops20" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-barracks.webp?v=tactikops20" />
+  <link rel="manifest" href="manifest.json?v=tactikops22" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops22" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-barracks.webp?v=tactikops22" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -100,7 +100,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops20" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops22" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -182,7 +182,15 @@
           </div>
         </div>
 
-        <button type="button" id="header-profile-btn" onclick="openSmartSetup(true)" class="header-icon-btn" data-i18n-aria="header.profileBtnAria" data-i18n-title="header.profileBtnTitle" aria-label="إعداد الملف التكتيكي" title="تعديل الملف التكتيكي">
+        <!-- Quick Mode Toggle (Bypass Stage -> Open Last Tool Directly via localStorage) -->
+        <button type="button" id="header-quick-mode-btn" onclick="toggleQuickMode()" class="header-quick-btn" data-i18n-title="header.quickModeTitle" data-i18n-aria="header.quickModeTitle" title="الوضع السريع (تجاوز مسرح العرض)" aria-label="الوضع السريع (تجاوز مسرح العرض)" aria-pressed="false">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <polygon points="11,2 4,11 10,11 9,18 16,9 10,9" stroke-linejoin="miter" />
+          </svg>
+          <span data-i18n="header.quickModeBtn" class="text-[11px] font-bold">سريع</span>
+        </button>
+
+        <button type="button" id="header-profile-btn" onclick="openSmartSetup(true)" class="header-icon-btn" data-i18n-aria="header.profileBtnAria" data-i18n-title="header.profileBtnTitle" aria-label="الملف التكتيكي" title="تعديل الملف التكتيكي">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
             <rect x="5.5" y="3.8" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5" />
@@ -279,12 +287,17 @@
               </div>
 
               <h1 data-i18n="studio.ch01Title" class="studio-chapter-title text-3xl sm:text-5xl lg:text-[3.4rem]">
-                تخطيط دقيق. صفر تخمين.
+                قرار فوري. صفر تخمين.
               </h1>
 
-              <p data-i18n="studio.ch01Sub" class="text-sm sm:text-base text-[#C7CDD8] leading-relaxed max-w-2xl">
-                حاسبة الجنود والتسريعات، توقيت الريسيت UTC، وقرار يومي واحد واضح لقادة وأعضاء منارة النجاة.
-              </p>
+              <!-- Explicit Event Real Status + Verification Badge (مؤكّد بلقطة | متوقّع | يحتاج تأكيداً) -->
+              <div id="ch01-event-status-bar" class="event-status-pill-bar">
+                <span id="ch01-event-dot" class="decision-dot is-rest" aria-hidden="true"></span>
+                <span data-i18n="decision.eventStatusLabel" class="text-[11px] font-bold text-muted">مبارزة التحالف</span>
+                <span class="text-white/20">•</span>
+                <strong id="ch01-event-status-text" class="text-xs font-extrabold text-[#EAECEF]">غير نشط الآن — يبدأ السبت</strong>
+                <span id="ch01-event-verify-badge" class="verify-chip is-expected">متوقّع</span>
+              </div>
 
               <!-- Live UTC Reset & Daily Action Dock (SAVE / TRAIN / SPEND) -->
               <div class="hero-decision-dock">
@@ -352,23 +365,19 @@
               </div>
 
               <h2 data-i18n="studio.ch02Title" class="studio-chapter-title text-2xl sm:text-4xl">
-                حاسبة التدريب والتسريعات الفورية
+                التدريب والتسريعات
               </h2>
 
-              <p data-i18n="studio.ch02Sub" class="text-sm sm:text-base text-[#C7CDD8] leading-relaxed">
-                عدّل الفئة وسرعة التدريب والعدد وشاهد الزمن الفعلي والنقاط الموثّقة لحظياً بقانون المقام التراكمي.
-              </p>
-
-              <!-- Single Focused Feature Card -->
-              <div class="p-4 rounded bg-[#080A0D] border border-white/[0.09] space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <strong data-i18n="studio.ch02FeatureTitle" class="text-xs sm:text-sm font-extrabold text-accent-2">قانون المقام التراكمي الحقيقي</strong>
+              <!-- Collapsible Formula Note (Optional Note Tucked Inside Drawer Only) -->
+              <details class="adv-drawer controls-drawer max-w-sm">
+                <summary>
+                  <span data-i18n="studio.ch02FeatureTitle" class="text-xs font-extrabold text-accent-2">المقام التراكمي</span>
                   <span class="mono-num text-[11px] font-bold text-muted ltr-num" dir="ltr">T9 = 131s</span>
+                </summary>
+                <div class="adv-drawer-body">
+                  <p data-i18n="studio.ch02FeatureBody" class="text-xs text-[#B4BAC5]">الوقت الأساسي ÷ (1 + السرعة + الوزارة).</p>
                 </div>
-                <p data-i18n="studio.ch02FeatureBody" class="text-xs text-[#B4BAC5] leading-relaxed">
-                  الوقت الأساسي لـ T9 يساوي 131 ث/جندي؛ كل بوف يُجمع في المقام لحساب التوفير الحقيقي بلا تضخيم.
-                </p>
-              </div>
+              </details>
             </div>
 
             <!-- Opposite Side: Instant Matte Charcoal Live Training Console -->
@@ -485,11 +494,8 @@
                 <span data-i18n="studio.ch03Tag">الفصل 03 • معرض الوحدات</span>
               </div>
               <h2 data-i18n="studio.ch03Title" class="studio-chapter-title text-2xl sm:text-4xl">
-                فحص الوحدات ومحاكي الفئات T5–T10
+                محاكي T5–T10
               </h2>
-              <p data-i18n="studio.ch03Sub" class="text-sm sm:text-base text-[#C7CDD8] leading-relaxed">
-                اختر أي وحدة لفتح نافذة الفحص المنقسمة ومقارنة نقاط الموسمية الموثّقة وزمن الدفعة بسرعة ثكنتك.
-              </p>
             </div>
 
             <div id="unit-filter-bar" class="unit-filter-bar"></div>
@@ -511,12 +517,25 @@
               <span data-i18n="studio.ch04Tag">الفصل 04 • الإمداد وغرفة العمليات</span>
             </div>
             <h2 data-i18n="studio.ch04Title" class="studio-chapter-title text-2xl sm:text-4xl">
-              جدول المبارزة الحي ومختبرات المعايرة
+              الفعاليات الـ 11 والمختبرات
             </h2>
-            <p data-i18n="studio.ch04Sub" class="text-sm sm:text-base text-[#C7CDD8] leading-relaxed max-w-3xl">
-              متابعة مراحل مبارزة التحالف الست بتوقيت UTC مع بوابات المختبرات المحمية للعامة حتى الاعتماد.
-            </p>
           </div>
+
+          <!-- Collapsible 11 Literal Events Status Directory -->
+          <details id="ops-official-events-drawer" class="adv-drawer controls-drawer studio-matte-panel p-4">
+            <summary>
+              <span data-i18n="decision.allEventsTitle" class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">حالة الفعاليات الـ 11</span>
+              <span class="flex items-center gap-2 text-xs text-muted">
+                <span class="mono-num text-[11px] text-accent-2 ltr-num" dir="ltr">11</span>
+                <svg class="w-4 h-4 adv-chevron text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+                </svg>
+              </span>
+            </summary>
+            <div class="adv-drawer-body">
+              <div id="ops-official-events-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+            </div>
+          </details>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- Left/Start Split: Live 6-Phase Alliance Duel + UTC Countdown -->
@@ -872,7 +891,7 @@
             <a href="refund.html" data-i18n="footer.refund" class="hover:text-[#EAECEF] transition-colors font-semibold">الاسترجاع</a>
             <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-[#EAECEF] transition-colors font-semibold">اقتراح / تواصل</button>
           </div>
-          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v20</span>
+          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v22</span>
         </div>
         <p data-i18n="footer.disclaimer" class="text-[11.5px] text-muted/85 text-center sm:text-start">
           مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. جميع الأيقونات أصلية 100%.
@@ -924,6 +943,14 @@
                 <span id="utc-reset-countdown">--:--:--</span>
               </span>
             </div>
+          </div>
+
+          <div id="decision-event-status-row" class="event-status-pill-bar">
+            <span id="strip-event-dot" class="decision-dot is-rest" aria-hidden="true"></span>
+            <span data-i18n="decision.eventStatusLabel" class="text-[11px] font-bold text-muted">مبارزة التحالف</span>
+            <span class="text-white/20">•</span>
+            <strong id="strip-event-status-text" class="text-xs font-extrabold text-[#EAECEF]">غير نشط الآن — يبدأ السبت</strong>
+            <span id="strip-event-verify-badge" class="verify-chip is-expected">متوقّع</span>
           </div>
 
           <div id="decision-duel-timeline" class="duel-timeline-wrap"></div>
@@ -1189,14 +1216,14 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops20"></script>
-  <script src="js/data.js?v=tactikops20"></script>
-  <script src="js/audio.js?v=tactikops20"></script>
-  <script src="js/stage.js?v=tactikops20"></script>
-  <script src="js/motion.js?v=tactikops20"></script>
-  <script src="js/topup.js?v=tactikops20"></script>
-  <script src="js/pro.js?v=tactikops20"></script>
-  <script src="js/warroom.js?v=tactikops20"></script>
-  <script src="js/app.js?v=tactikops20"></script>
+  <script src="js/i18n.js?v=tactikops22"></script>
+  <script src="js/data.js?v=tactikops22"></script>
+  <script src="js/audio.js?v=tactikops22"></script>
+  <script src="js/stage.js?v=tactikops22"></script>
+  <script src="js/motion.js?v=tactikops22"></script>
+  <script src="js/topup.js?v=tactikops22"></script>
+  <script src="js/pro.js?v=tactikops22"></script>
+  <script src="js/warroom.js?v=tactikops22"></script>
+  <script src="js/app.js?v=tactikops22"></script>
 </body>
 </html>

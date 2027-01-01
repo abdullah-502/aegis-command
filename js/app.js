@@ -18,6 +18,7 @@ const {
   STUDIO_AUDIO_CONFIG,
   STUDIO_UNITS,
   STUDIO_CHAPTERS,
+  OFFICIAL_EVENTS,
   MINISTRY_BUFF_PCT,
   HERO_GENERATIONS,
   DUEL_DAY_OPTIONS,
@@ -40,6 +41,8 @@ const {
   getTrackedAllianceDuelDay,
   getFilteredAllianceDuelStages,
   computeServerEpochFromStartDate,
+  getVerificationBadge,
+  getDuelRealStatus,
   getDuelDecisionForDay
 } = window.TACTIKOPS_DATA;
 
@@ -60,7 +63,68 @@ const STORAGE_CLIENT_ID = 'tactikops_client_id_v1';
 const STORAGE_SERVER_ONBOARDING = 'tactikops_server_onboarding_v1';
 const STORAGE_PROFILE = 'tactikops_profile_v1';
 const STORAGE_WEEKLY_PLAN = 'tactikops_weekly_plan_v1';
+const STORAGE_QUICK_MODE = 'tactikops_quick_mode_v1';
+const STORAGE_LAST_TOOL = 'tactikops_last_tool_v1';
 const MAX_SAVED_PLANS = 5;
+
+function isQuickModeEnabled() {
+  try {
+    return localStorage.getItem(STORAGE_QUICK_MODE) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveLastTool(tool) {
+  if (!['troops', 'topup', 'pro', 'war'].includes(tool)) return;
+  try {
+    localStorage.setItem(STORAGE_LAST_TOOL, tool);
+  } catch {}
+}
+
+function getSafeLastTool() {
+  let saved = 'troops';
+  try {
+    const raw = localStorage.getItem(STORAGE_LAST_TOOL);
+    if (['troops', 'topup', 'pro', 'war'].includes(raw)) saved = raw;
+  } catch {}
+  // Strictly respect ?lab=topup/war/pro QA locks when Quick Mode opens last tool
+  if (saved === 'war') {
+    const ok = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+    return ok ? 'war' : 'troops';
+  }
+  if (saved === 'pro') {
+    const ok = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+    return ok ? 'pro' : 'troops';
+  }
+  if (saved === 'topup') {
+    const ok = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
+    return ok ? 'topup' : 'troops';
+  }
+  return 'troops';
+}
+
+function syncQuickModeBtnUi() {
+  const on = isQuickModeEnabled();
+  const btn = document.getElementById('header-quick-mode-btn');
+  if (btn) {
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+}
+
+function toggleQuickMode() {
+  const next = !isQuickModeEnabled();
+  try {
+    localStorage.setItem(STORAGE_QUICK_MODE, next ? '1' : '0');
+  } catch {}
+  syncQuickModeBtnUi();
+  playUiCue('click');
+  showToast(next ? t('header.quickModeOnToast') : t('header.quickModeOffToast'), next ? 'success' : 'info');
+  if (next && runtime.viewMode === 'lobby') {
+    enterToolFromDiorama(getSafeLastTool());
+  }
+}
 
 function createDefaultProfile() {
   return {
@@ -501,6 +565,7 @@ function switchActiveTool(tool) {
     : (tool === 'pro' && proUnlocked)
       ? 'pro'
       : (tool === 'topup' ? 'topup' : 'troops');
+  saveLastTool(activeTool);
   const isTroops = activeTool === 'troops';
   const isTopup = activeTool === 'topup';
   const isPro = activeTool === 'pro';
@@ -1071,7 +1136,45 @@ function renderUnitInspectorModal() {
 function renderOpsChapter() {
   const duelHost = document.getElementById('ops-duel-list');
   const labsHost = document.getElementById('ops-labs-grid');
-  if (!duelHost && !labsHost) return;
+  const eventsHost = document.getElementById('ops-official-events-grid');
+  if (!duelHost && !labsHost && !eventsHost) return;
+
+  if (eventsHost && Array.isArray(OFFICIAL_EVENTS)) {
+    const nowUtc = new Date();
+    const utcDay = nowUtc.getUTCDay();
+    const tracked = getCurrentTrackedDuelDay();
+    const duelReal = getDuelRealStatus(tracked, nowUtc);
+    const weekdays = getLang() === 'en'
+      ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+      : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    eventsHost.innerHTML = OFFICIAL_EVENTS.map(ev => {
+      let isActive = Array.isArray(ev.activeWeekdays) && ev.activeWeekdays.includes(utcDay);
+      let statusLine = isActive
+        ? (getLang() === 'en' ? 'Active' : 'نشط الآن')
+        : (getLang() === 'en'
+            ? `Inactive — starts ${weekdays[ev.nextStartWeekday ?? 6]}`
+            : `غير نشط الآن — يبدأ ${weekdays[ev.nextStartWeekday ?? 6]}`);
+      let badge = getVerificationBadge(ev.verification);
+      if (ev.id === 'alliance_duel') {
+        isActive = duelReal.isActive;
+        statusLine = duelReal.statusText;
+        badge = duelReal.badge;
+      }
+      return `
+        <div class="ops-duel-row ${isActive ? 'is-today' : ''}">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <strong class="text-xs font-extrabold text-[#EAECEF]">${escapeHtml(L(ev.name))}</strong>
+              <span class="mono-num text-[10px] text-muted">${escapeHtml(L(ev.cadence))}</span>
+            </div>
+            <p class="text-[11px] ${isActive ? 'text-accent-2 font-bold' : 'text-muted'}">${escapeHtml(statusLine)}</p>
+          </div>
+          <span class="verify-chip ${badge.cls} shrink-0">${escapeHtml(badge.label)}</span>
+        </div>
+      `;
+    }).join('');
+  }
 
   if (duelHost) {
     const prof = getCurrentServerProfile();
@@ -1099,7 +1202,7 @@ function renderOpsChapter() {
     const topupQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
     const warQa = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
     const proQa = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
-    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops20';
+    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops22';
 
     const cards = [
       {
@@ -3250,7 +3353,30 @@ function renderServerTacticalStrip() {
 
   const prof = getCurrentServerProfile();
   const tracked = getCurrentTrackedDuelDay();
-  const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : null);
+  const realStatus = getDuelRealStatus(tracked);
+  const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : (realStatus.isActive ? null : 0));
+
+  // Sync Realistic Event Status ("غير نشط الآن — يبدأ [اليوم]") + Verification Badge in Chapter 01 & Decision Bar
+  const statusDotCls = `decision-dot ${realStatus.isActive ? 'is-train' : 'is-rest'}`;
+  const ch01Dot = document.getElementById('ch01-event-dot');
+  const ch01Txt = document.getElementById('ch01-event-status-text');
+  const ch01Badge = document.getElementById('ch01-event-verify-badge');
+  if (ch01Dot) ch01Dot.className = statusDotCls;
+  if (ch01Txt) ch01Txt.textContent = realStatus.statusText;
+  if (ch01Badge) {
+    ch01Badge.textContent = realStatus.badge.label;
+    ch01Badge.className = `verify-chip ${realStatus.badge.cls}`;
+  }
+
+  const stripDot = document.getElementById('strip-event-dot');
+  const stripTxt = document.getElementById('strip-event-status-text');
+  const stripBadge = document.getElementById('strip-event-verify-badge');
+  if (stripDot) stripDot.className = statusDotCls;
+  if (stripTxt) stripTxt.textContent = realStatus.statusText;
+  if (stripBadge) {
+    stripBadge.textContent = realStatus.badge.label;
+    stripBadge.className = `verify-chip ${realStatus.badge.cls}`;
+  }
   const isLeader = profile.role === 'leader';
   const isF2p = profile.spendTier === 'f2p';
   const isConfigured = Boolean(profile.spendTier || prof.hasGen || tracked.configured || isLeader);
@@ -4103,6 +4229,10 @@ function buildDeviceSyncObject(mode = 'personal') {
   if (!allianceSafe && topupObj) {
     payload.topup = topupObj;
   }
+  if (!allianceSafe) {
+    payload.quickMode = isQuickModeEnabled();
+    payload.lastTool = getSafeLastTool();
+  }
 
   return allianceSafe ? deepStripPrivacyKeys(payload) : payload;
 }
@@ -4167,6 +4297,14 @@ function applyDeviceSyncObject(parsed) {
   if (parsed.weeklyPlanPrefs && typeof parsed.weeklyPlanPrefs === 'object') {
     try { localStorage.setItem(STORAGE_WEEKLY_PLAN, JSON.stringify(parsed.weeklyPlanPrefs)); } catch {}
     weeklyPlanPrefs = loadWeeklyPlanPrefs();
+  }
+
+  if (parsed.scope !== 'alliance' && typeof parsed.quickMode === 'boolean') {
+    try { localStorage.setItem(STORAGE_QUICK_MODE, parsed.quickMode ? '1' : '0'); } catch {}
+    syncQuickModeBtnUi();
+  }
+  if (parsed.scope !== 'alliance' && typeof parsed.lastTool === 'string') {
+    saveLastTool(parsed.lastTool);
   }
 
   if (parsed.scope !== 'alliance' && parsed.topup && typeof parsed.topup === 'object') {
@@ -5094,6 +5232,7 @@ window.addEventListener('DOMContentLoaded', () => {
   renderLiveStudioCalc();
   renderUnitGallery();
   renderOpsChapter();
+  syncQuickModeBtnUi();
   syncAudioStudioUi();
   if (window.TACTIKOPS_AUDIO && typeof window.TACTIKOPS_AUDIO.subscribe === 'function') {
     window.TACTIKOPS_AUDIO.subscribe(syncAudioStudioUi);
@@ -5110,6 +5249,8 @@ window.addEventListener('DOMContentLoaded', () => {
     enterToolFromDiorama('pro');
   } else if (autoOpenQa || window.location.hash === '#topup') {
     enterToolFromDiorama('topup');
+  } else if (isQuickModeEnabled()) {
+    enterToolFromDiorama(getSafeLastTool());
   } else {
     returnToSpatialLobby();
   }

@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops20';
+  const ASSET_VERSION = 'tactikops22';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
@@ -54,10 +54,10 @@ window.TACTIKOPS_DATA = (() => {
     {
       gen: 'G1',
       eraTag: null,
-      stageTitle: { ar: 'الجيل الأول (G1)', en: 'Generation 1 (G1)' },
+      stageTitle: { ar: 'الجيل G1', en: 'Gen 1 (G1)' },
       tip: {
-        ar: 'احفظ التسريعات لأيام مبارزة التحالف (اليوم 4 جنود / 5–6 تسريعات) بلا هدر.',
-        en: 'Hold speedups for Alliance Duel days (Day 4 troops / Days 5–6 speedups).'
+        ar: 'احفظ التسريعات لأيام 4–6 • بلا هدر.',
+        en: 'Hold speedups for Days 4–6 • zero waste.'
       },
       features: {
         baseSystems: true,
@@ -68,17 +68,17 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: false
       },
       unlocks: {
-        ar: ['أبطال G1', 'الأنظمة الأساسية ومبارزة التحالف'],
-        en: ['G1 Heroes', 'Core Systems & Alliance Duel']
+        ar: ['أبطال G1', 'مبارزة التحالف'],
+        en: ['G1 Heroes', 'Alliance Duel']
       }
     },
     {
       gen: 'G2',
       eraTag: null,
-      stageTitle: { ar: 'الجيل الثاني (G2)', en: 'Generation 2 (G2)' },
+      stageTitle: { ar: 'الجيل G2', en: 'Gen 2 (G2)' },
       tip: {
-        ar: 'نسّق سفن الشحن ومتجر الواحة مع مراحل مبارزة التحالف الستة.',
-        en: 'Align Cargo Ships and Oasis Shop with the 6 Alliance Duel phases.'
+        ar: 'طابق سفن الشحن وحرب الواحة مع المبارزة.',
+        en: 'Sync Cargo Ships & Oasis War with Duel.'
       },
       features: {
         baseSystems: true,
@@ -89,17 +89,17 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: false
       },
       unlocks: {
-        ar: ['أبطال G2', 'سفن الشحن (أيام 1–3)', 'متجر الواحة'],
-        en: ['G2 Heroes', 'Cargo Ships (Days 1–3)', 'Oasis Shop']
+        ar: ['أبطال G2', 'أمواج التجارة', 'حرب الواحة'],
+        en: ['G2 Heroes', 'Trade Waves', 'Oasis War']
       }
     },
     {
       gen: 'G3',
       eraTag: { ar: 'عصر اللومن', en: 'Lumen Era' },
-      stageTitle: { ar: 'الجيل الثالث (G3) — عصر اللومن', en: 'Generation 3 (G3) — Lumen Era' },
+      stageTitle: { ar: 'الجيل G3 — اللومن', en: 'Gen 3 (G3) — Lumen' },
       tip: {
-        ar: 'عصر اللومن: طابق دفعات التدريب والعتاد الحصري مع SvS (إسعاف ساحة المعركة 100%).',
-        en: 'Lumen Era: Sync training batches & Exclusive Gear with SvS (100% Battlefield Relief).'
+        ar: 'طابق الدفعات مع SvS • إسعاف 100%.',
+        en: 'Sync batches with SvS • 100% relief.'
       },
       features: {
         baseSystems: true,
@@ -110,10 +110,26 @@ window.TACTIKOPS_DATA = (() => {
         svsRaid: true
       },
       unlocks: {
-        ar: ['أبطال G3', 'عصر اللومن (Lumen Era)', 'العتاد الحصري', 'يوم الحرب SvS + إسعاف 100%'],
-        en: ['G3 Heroes', 'Lumen Era', 'Exclusive Gear', 'SvS Alliance Raid + 100% Relief']
+        ar: ['أبطال G3', 'اللومن', 'عتاد حصري', 'SvS + إسعاف 100%'],
+        en: ['G3 Heroes', 'Lumen Era', 'Exclusive Gear', 'SvS + 100% Relief']
       }
     }
+  ];
+
+  // Unified Literal Event Catalog (11 Official Names + Realistic Verification Badges)
+  // Verification values: 'verified' (مؤكّد بلقطة) | 'expected' (متوقّع) | 'needs_confirm' (يحتاج تأكيداً)
+  const OFFICIAL_EVENTS = [
+    { id: 'alliance_duel', name: { ar: 'مبارزة التحالف', en: 'Alliance Duel' }, cadence: { ar: '6 أيام + راحة', en: '6d + Off-day' }, verification: 'verified', activeWeekdays: [6, 0, 1, 2, 3, 4], nextStartWeekday: 6 },
+    { id: 'leviathan_trap', name: { ar: 'فخ ليفياثان', en: 'Leviathan Trap' }, cadence: { ar: 'كل 48س / 30د', en: 'Every 48h / 30m' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 6 },
+    { id: 'mine_battle', name: { ar: 'معركة المناجم', en: 'Mine Battle' }, cadence: { ar: 'دوري', en: 'Scheduled' }, verification: 'expected', activeWeekdays: [2, 4, 6], nextStartWeekday: 6 },
+    { id: 'wandering_beast', name: { ar: 'الوحش الهائم', en: 'Wandering Beast' }, cadence: { ar: 'دوري', en: 'Periodic' }, verification: 'expected', activeWeekdays: [1, 3, 5], nextStartWeekday: 6 },
+    { id: 'alliance_showdown', name: { ar: 'مواجهة التحالف', en: 'Alliance Showdown' }, cadence: { ar: 'موسمي', en: 'Seasonal' }, verification: 'needs_confirm', activeWeekdays: [1, 2, 3, 4, 5], nextStartWeekday: 1 },
+    { id: 'oasis_war', name: { ar: 'حرب الواحة', en: 'Oasis War' }, cadence: { ar: 'أسبوعي', en: 'Weekly' }, verification: 'expected', activeWeekdays: [6, 0], nextStartWeekday: 6 },
+    { id: 'trade_waves', name: { ar: 'أمواج التجارة', en: 'Trade Waves' }, cadence: { ar: 'أيام 1–3', en: 'Days 1–3' }, verification: 'verified', activeWeekdays: [6, 0, 1], nextStartWeekday: 6 },
+    { id: 'sea_king', name: { ar: 'ملك البحار', en: 'Sea King' }, cadence: { ar: 'موسمي', en: 'Seasonal' }, verification: 'verified', activeWeekdays: [1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
+    { id: 'interstellar_journey', name: { ar: 'رحلة بين النجوم', en: 'Interstellar Journey' }, cadence: { ar: 'فعالية خاصة', en: 'Special' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 6 },
+    { id: 'undersea_adventure', name: { ar: 'مغامرة تحت البحر', en: 'Undersea Adventure' }, cadence: { ar: 'فعالية خاصة', en: 'Special' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 6 },
+    { id: 'colosseum', name: { ar: 'الكولوسيوم', en: 'Colosseum' }, cadence: { ar: 'يومي', en: 'Daily' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 0 }
   ];
 
   // Late-2026 Last Beacon: Survival v2.8.0 — 6 Alliance Duel Phases + Relief/Rest Day
@@ -482,12 +498,12 @@ window.TACTIKOPS_DATA = (() => {
       role: { ar: 'خط أول • درع باليستي', en: 'Frontline • Ballistic Shield' },
       portrait: `assets/art/unit-infantry.webp?v=${ASSET_VERSION}`,
       summary: {
-        ar: 'يمتص الصدمة الأولى في الدفاع والحشود؛ أولوية الترقية لثبات صف القتال.',
-        en: 'Absorbs opening shock in garrisons and rallies; priority tier for frontline stability.'
+        ar: 'خط أول • درع الدفاع.',
+        en: 'Frontline • shield hold.'
       },
       doctrine: {
-        ar: 'وازن 40–50% من تشكيل الدفاع من المشاة الثقيل، وابدأ الترقية في اليوم 4.',
-        en: 'Keep 40–50% heavy infantry in garrison formations; time promotions for Duel Day 4.'
+        ar: '40–50% دفاع • ترقية اليوم 4.',
+        en: '40–50% garrison • promote Day 4.'
       },
       metrics: { defense: 96, firepower: 72, mobility: 64 }
     },
@@ -500,12 +516,12 @@ window.TACTIKOPS_DATA = (() => {
       role: { ar: 'صف خلفي • ضرر مركز', en: 'Backline • Precision DPS' },
       portrait: `assets/art/unit-archer.webp?v=${ASSET_VERSION}`,
       summary: {
-        ar: 'مصدر الضرر المستمر الأعلى ضد الفخ والحشود حين يكون محمياً بالصف الأول.',
-        en: 'Highest sustained DPS for Trap rallies and sieges when shielded by frontline units.'
+        ar: 'أعلى ضرر ضد فخ ليفياثان.',
+        en: 'Top DPS for Leviathan Trap.'
       },
       doctrine: {
-        ar: 'ارفع فئة الرماة أولاً لتعظيم ضرر الفخ الأسبوعي ونقاط الحشد.',
-        en: 'Prioritize marksman tier upgrades to maximize weekly Trap rally damage.'
+        ar: 'رقِّ الرماة أولاً • أعلى ضرر.',
+        en: 'Upgrade first • peak DPS.'
       },
       metrics: { defense: 62, firepower: 98, mobility: 78 }
     },
@@ -518,12 +534,12 @@ window.TACTIKOPS_DATA = (() => {
       role: { ar: 'اختراق • مناورة خاطفة', en: 'Flank • Rapid Strike' },
       portrait: `assets/art/unit-cavalry.webp?v=${ASSET_VERSION}`,
       summary: {
-        ar: 'وحدة اختراق ومناورة سريعة للالتفاف على الصفوف الخلفية وحسم المواجهات المفتوحة.',
-        en: 'High-tempo flanker engineered to pierce backlines and close open-field engagements.'
+        ar: 'اختراق سريع • مناورة عالية.',
+        en: 'Fast flank • high tempo.'
       },
       doctrine: {
-        ar: 'حافظ على دفعات سريعة جاهزة للترقية لتعويض خسائر الميدان قبل SvS.',
-        en: 'Stage fast promotion batches to replenish field losses ahead of SvS Raid.'
+        ar: 'دفعات ترقية سريعة قبل SvS.',
+        en: 'Fast promotion batches pre-SvS.'
       },
       metrics: { defense: 74, firepower: 88, mobility: 97 }
     },
@@ -536,12 +552,12 @@ window.TACTIKOPS_DATA = (() => {
       role: { ar: 'قيادة الحشد • تخطيط الفخ', en: 'Rally Command • Trap Hive' },
       portrait: `assets/art/unit-commander.webp?v=${ASSET_VERSION}`,
       summary: {
-        ar: 'ينسّق توقيت الريسيت، بوف الوزارة (+50%)، ودرجة جاهزية الأعضاء MQS لخريطة الفخ.',
-        en: 'Coordinates UTC reset timing, Ministry +50% buff windows, and MQS Trap Hive placement.'
+        ar: 'فخ ليفياثان • MQS 0–100.',
+        en: 'Leviathan Trap • MQS 0–100.'
       },
       doctrine: {
-        ar: 'انشر بطاقة أوامر الأسبوع قبل ريسيت اليوم 4 لضبط صرف التسريعات بلا ياقوت.',
-        en: 'Broadcast Weekly Orders ahead of Day 4 reset to lock zero-Ruby speedup discipline.'
+        ar: 'أوامر الأسبوع قبل اليوم 4 • بلا ياقوت.',
+        en: 'Orders pre-Day 4 • no Rubies.'
       },
       metrics: { defense: 88, firepower: 85, mobility: 92 }
     }
@@ -555,11 +571,11 @@ window.TACTIKOPS_DATA = (() => {
       id: 'chapter-command',
       vista: `assets/art/vista-command.webp?v=${ASSET_VERSION}`,
       status: 'LIVE',
-      title: { ar: 'بوابة العمليات والقرار اليومي', en: 'Command Portal & Daily Action' },
-      subtitle: { ar: 'الريسيت الحي UTC • قرار اليوم الفوري', en: 'Live UTC Reset • Instant Daily Directive' },
+      title: { ar: 'بوابة العمليات', en: 'Command Portal' },
+      subtitle: { ar: 'UTC • قرار اليوم • الفعاليات', en: 'UTC • Daily Action • Events' },
       desc: {
-        ar: 'مؤشر الريسيت المباشر بتوقيت جهازك مع قرار يومي واحد واضح (وفّر / درّب / اصرف) وخطة الأسبوع للتحالف.',
-        en: 'Real-time local reset clock paired with one clear daily directive (Save / Train / Spend) and alliance broadcast tools.'
+        ar: 'الريسيت + قرار اليوم + حالة مبارزة التحالف.',
+        en: 'UTC reset + daily directive + Duel status.'
       }
     },
     {
@@ -568,11 +584,11 @@ window.TACTIKOPS_DATA = (() => {
       id: 'chapter-barracks',
       vista: `assets/art/vista-barracks.webp?v=${ASSET_VERSION}`,
       status: 'LIVE',
-      title: { ar: 'حاسبة التدريب والتسريعات', en: 'Training & Speedups Calculator' },
-      subtitle: { ar: 'قانون المقام التراكمي • T5–T10 موثّق', en: 'Additive Denominator Law • Verified T5–T10' },
+      title: { ar: 'حاسبة التدريب', en: 'Training Calc' },
+      subtitle: { ar: 'T5–T10 • المقام التراكمي', en: 'T5–T10 • Additive Law' },
       desc: {
-        ar: 'حساب فوري للتدريب والترقية وبوف الوزارة +50% ومعايرة الثكنة بدقة 100% مع حفظ ومقارنة 5 خطط.',
-        en: 'Real-time fresh & promotion math, +50% Ministry buff modeling, barracks calibration override, and 5-plan comparison.'
+        ar: 'T9 = 131s • نقاط وتسريعات وبوف الوزارة +50%.',
+        en: 'T9 = 131s • points, speedups & +50% Ministry.'
       }
     },
     {
@@ -581,11 +597,11 @@ window.TACTIKOPS_DATA = (() => {
       id: 'chapter-units',
       vista: `assets/art/vista-vault.webp?v=${ASSET_VERSION}`,
       status: 'LIVE',
-      title: { ar: 'معرض الوحدات ومحاكي الفئات', en: 'Unit Gallery & Tier Simulator' },
-      subtitle: { ar: 'مشاة • رماة • فرسان • قائد R4/R5', en: 'Infantry • Marksman • Cavalry • R4/R5' },
+      title: { ar: 'معرض الوحدات', en: 'Unit Gallery' },
+      subtitle: { ar: 'محاكي T5–T10', en: 'T5–T10 Simulator' },
       desc: {
-        ar: 'افحص الوحدات الأربع وحاكِ فئات T5–T10 مباشرة مع نقاط الموسمية الموثّقة وزمن الدفعة بعد بوف سرعتك.',
-        en: 'Inspect all four full-body tactical units with a live T5–T10 simulator showing verified points and buffed batch times.'
+        ar: 'نقاط كل فئة + زمن الدفعة بسرعة ثكنتك.',
+        en: 'Tier points + buffed batch duration.'
       }
     },
     {
@@ -594,11 +610,11 @@ window.TACTIKOPS_DATA = (() => {
       id: 'chapter-ops',
       vista: `assets/art/vista-warroom.webp?v=${ASSET_VERSION}`,
       status: 'LAB',
-      title: { ar: 'الإمداد وغرفة التحالف وPro', en: 'Supply Vault, War Room & Pro' },
-      subtitle: { ar: 'فعاليات المبارزة الـ 6 • مختبرات المعايرة', en: '6 Live Duel Phases • Protected QA Labs' },
+      title: { ar: 'الفعاليات والمختبرات', en: 'Events & Labs' },
+      subtitle: { ar: 'مبارزة التحالف • 11 فعالية • QA', en: 'Alliance Duel • 11 Events • QA' },
       desc: {
-        ar: 'جدول مبارزة التحالف الحي بـ 6 مراحل مع حالة قفل ومعاينة مختبرات الشحن وغرفة التحالف وماسح الصور.',
-        en: 'Live 6-phase Alliance Duel schedule alongside transparent lock/preview status for Top-Up, War Room, and Pro Vision labs.'
+        ar: 'حالة الفعاليات الـ 11 + بوابات الشحن والفخ وPro.',
+        en: '11 literal events + Top-Up, War Room & Pro.'
       }
     }
   ];
@@ -639,30 +655,29 @@ window.TACTIKOPS_DATA = (() => {
     }
   ];
 
-  // Late-2026 Events (v2.8.0 — Alliance Duel, Seasonal/Lumen Era, Supreme Sea King)
   const TROOP_EVENT_PRESETS = [
     {
       id: 'seasonal',
-      title: { ar: 'الموسمية / عصر اللومن', en: 'Seasonal / Lumen Era' },
-      badge: { ar: 'موثّق قابل للمعايرة', en: 'Verified • Calibratable' },
+      title: { ar: 'مواجهة التحالف / اللومن', en: 'Alliance Showdown / Lumen' },
+      badge: { ar: 'مؤكّد بلقطة', en: 'Screenshot Verified' },
       verified: true
     },
     {
       id: 'vs',
-      title: { ar: 'مبارزة التحالف (VS)', en: 'Alliance Duel (VS)' },
-      badge: { ar: 'اليوم 4 جنود / 5–6 تسريعات', en: 'D4 Troops / D5–6 Speedups' },
+      title: { ar: 'مبارزة التحالف', en: 'Alliance Duel' },
+      badge: { ar: 'يوم 4 جنود / 5–6 تسريع', en: 'D4 Troops / D5–6 Speedups' },
       verified: false
     },
     {
       id: 'kots',
-      title: { ar: 'ملك البحار (Supreme Sea King)', en: 'Supreme Sea King' },
+      title: { ar: 'ملك البحار', en: 'Sea King' },
       badge: { ar: 'قابل للمعايرة', en: 'Calibratable' },
       verified: false
     },
     {
       id: 'custom',
       title: { ar: 'فعالية مخصصة', en: 'Custom Event' },
-      badge: { ar: 'إدخال يدوي', en: 'Manual' },
+      badge: { ar: 'يدوي', en: 'Manual' },
       verified: false
     }
   ];
@@ -673,12 +688,12 @@ window.TACTIKOPS_DATA = (() => {
       soonBadge: true,
       interestBtn: true,
       title: {
-        ar: 'غرفة عمليات التحالف — R4/R5',
-        en: 'Alliance War Room — R4/R5'
+        ar: 'فخ ليفياثان — 100 عضو',
+        en: 'Leviathan Trap — 100 Seats'
       },
       subtitle: {
-        ar: 'ملف الأعضاء الحي، درجة الجودة MQS (0–100)، وخريطة الفخ التفاعلية بأقل عدد نقلات.',
-        en: 'Live member roster, MQS (0–100) scoring, and interactive trap hive map with min-teleport diff.'
+        ar: 'MQS 0–100 • خريطة 100/140 • أقل نقلات.',
+        en: 'MQS 0–100 • 100/140 grid • min-teleport.'
       },
       svg: TACTICAL_SVGS.alliance_war_room
     },
@@ -686,21 +701,21 @@ window.TACTIKOPS_DATA = (() => {
       id: 'pro_vision_scan',
       soonBadge: true,
       title: {
-        ar: 'ماسح الصور الفوري — Pro',
-        en: 'Instant Vision Scanner — Pro'
+        ar: 'ماسح الصور — Pro',
+        en: 'Vision Scanner — Pro'
       },
       subtitle: {
-        ar: 'ارفع لقطة الثكنة أو تقرير المعركة للحساب والتحليل التكتيكي خلال ثانيتين — معالجة لحظية بصفر تخزين.',
-        en: 'Upload a barracks or battle report screenshot for 2-second tactical math — instant zero-retention processing.'
+        ar: 'ثانيتان • صفر تخزين (RAM فقط).',
+        en: '2s scan • Zero-Retention (RAM).'
       },
       svg: TACTICAL_SVGS.pro_vision_scan
     },
     {
       id: 'rally_sync',
-      title: { ar: 'تزامن الحشود والمبنى', en: 'Rally Sync Timer' },
+      title: { ar: 'تزامن الحشود', en: 'Rally Sync' },
       subtitle: {
-        ar: 'توقيت وصول الحشود بدقة الثانية.',
-        en: 'Second-accurate multi-rally landing sync.'
+        ar: 'وصول متزامن بدقة الثانية.',
+        en: 'Second-accurate landing sync.'
       },
       svg: TACTICAL_SVGS.rally_sync
     }
@@ -1344,9 +1359,85 @@ window.TACTIKOPS_DATA = (() => {
     };
   }
 
+  const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  function getVerificationBadge(level, lang) {
+    const L = activeLang(lang);
+    if (level === 'verified') {
+      return { id: 'verified', label: L === 'en' ? 'Screenshot Verified' : 'مؤكّد بلقطة', cls: 'is-verified' };
+    }
+    if (level === 'expected') {
+      return { id: 'expected', label: L === 'en' ? 'Expected' : 'متوقّع', cls: 'is-expected' };
+    }
+    return { id: 'needs_confirm', label: L === 'en' ? 'Needs Confirmation' : 'يحتاج تأكيداً', cls: 'is-confirm' };
+  }
+
+  /**
+   * Realistic Alliance Duel Live Status (Explicit Inactive State e.g. Friday / Day 0)
+   * Returns: { isActive, statusText, nextStartDay, verification, badge }
+   */
+  function getDuelRealStatus(tracked, nowDate = new Date(), lang) {
+    const L = activeLang(lang);
+    const days = L === 'en' ? WEEKDAYS_EN : WEEKDAYS_AR;
+    const utcDay = nowDate.getUTCDay(); // 0=Sun .. 5=Fri, 6=Sat
+    const tomorrowName = days[(utcDay + 1) % 7];
+
+    // Configured Rest / Off-Cycle Day (Day 0)
+    if (tracked && tracked.configured && tracked.isRestDay) {
+      return {
+        isActive: false,
+        nextStartDay: tomorrowName,
+        statusText: L === 'en'
+          ? `Inactive now — starts ${tomorrowName}`
+          : `غير نشط الآن — يبدأ ${tomorrowName}`,
+        verification: 'verified',
+        badge: getVerificationBadge('verified', L)
+      };
+    }
+
+    // Configured Active Duel Day (1..6)
+    if (tracked && tracked.configured && tracked.day >= 1 && tracked.day <= 6) {
+      return {
+        isActive: true,
+        nextStartDay: null,
+        statusText: L === 'en'
+          ? `Active now — ${tracked.shortLabel}`
+          : `نشط الآن — ${tracked.shortLabel}`,
+        verification: 'verified',
+        badge: getVerificationBadge('verified', L)
+      };
+    }
+
+    // Unconfigured: Friday (UTC day 5) is Alliance Duel pause day -> starts Saturday
+    if (utcDay === 5) {
+      const satName = days[6];
+      return {
+        isActive: false,
+        nextStartDay: satName,
+        statusText: L === 'en'
+          ? `Inactive now — starts ${satName}`
+          : `غير نشط الآن — يبدأ ${satName}`,
+        verification: 'expected',
+        badge: getVerificationBadge('expected', L)
+      };
+    }
+
+    // Unconfigured on other days -> needs confirmation
+    return {
+      isActive: false,
+      nextStartDay: tomorrowName,
+      statusText: L === 'en'
+        ? `Inactive now — starts ${tomorrowName}`
+        : `غير نشط الآن — يبدأ ${tomorrowName}`,
+      verification: 'needs_confirm',
+      badge: getVerificationBadge('needs_confirm', L)
+    };
+  }
+
   /**
    * Single clear actionable decision for each Alliance Duel day (AR / EN)
-   * 1–3: Save training speedups | 4: Train/finish troops | 5–6: Spend training speedups (no Rubies)
+   * Concise: Action + 2-word reason
    */
   function getDuelDecisionForDay(day, lang) {
     const L = activeLang(lang);
@@ -1354,49 +1445,49 @@ window.TACTIKOPS_DATA = (() => {
       return {
         tone: 'hold',
         word: L === 'en' ? 'SAVE' : 'وفّر',
-        short: L === 'en' ? 'Save training speedups' : 'وفّر تسريعات التدريب',
+        short: L === 'en' ? 'Hold speedups' : 'وفّر التسريعات',
         detail: L === 'en'
-          ? 'Save training speedups — hold until Days 4–6.'
-          : 'وفّر تسريعات التدريب — لا تصرفها قبل اليوم 4–6.'
+          ? 'Hold speedups — wait D4–6.'
+          : 'وفّر التسريعات — انتظر يوم 4–6.'
       };
     }
     if (day === 4) {
       return {
         tone: 'train',
         word: L === 'en' ? 'TRAIN' : 'درّب',
-        short: L === 'en' ? 'Train / finish troops' : 'درّب/خرّج الجنود',
+        short: L === 'en' ? 'Finish troops' : 'خرّج الجنود',
         detail: L === 'en'
-          ? 'Train / finish troops — prime T1–T10 completion window.'
-          : 'درّب/خرّج الجنود — اليوم الذهبي لتخريج وحدات T1–T10.'
+          ? 'Finish troops — D4 troop points.'
+          : 'خرّج الجنود — نقاط التدريب اليوم.'
       };
     }
     if (day === 5 || day === 6) {
       return {
         tone: 'spend',
         word: L === 'en' ? 'SPEND' : 'اصرف',
-        short: L === 'en' ? 'Spend speedups (no Rubies)' : 'اصرف تسريعات التدريب بلا ياقوت',
+        short: L === 'en' ? 'Speedups only (no Rubies)' : 'تسريعات فقط (بلا ياقوت)',
         detail: L === 'en'
-          ? 'Spend training speedups (no Rubies) — speedup items only.'
-          : 'اصرف تسريعات التدريب بلا ياقوت — بطاقات التسريع فقط.'
+          ? 'Spend speedups — zero Rubies.'
+          : 'اصرف التسريعات — بلا ياقوت.'
       };
     }
     if (day === 0) {
       return {
         tone: 'rest',
-        word: L === 'en' ? 'SAVE' : 'وفّر',
-        short: L === 'en' ? 'Relief / Prep pre-start' : 'إسعاف / تجهيز البدء المسبق',
+        word: L === 'en' ? 'WAIT' : 'توقّف',
+        short: L === 'en' ? 'Hold & pre-start' : 'وفّر وجهّز دفعة',
         detail: L === 'en'
-          ? 'Relief / Off-Day — hold speedups and queue a pre-start batch.'
-          : 'يوم إسعاف/راحة — وفّر التسريعات وجهّز دفعة البدء المسبق.'
+          ? 'Duel paused — queue pre-start.'
+          : 'مبارزة متوقفة — جهّز دفعة مسبقة.'
       };
     }
     return {
       tone: 'unset',
       word: L === 'en' ? 'SAVE' : 'وفّر',
-      short: L === 'en' ? 'Set cycle day' : 'ضبط يوم الجولة',
+      short: L === 'en' ? 'Hold speedups' : 'وفّر التسريعات',
       detail: L === 'en'
-        ? 'Set your current duel day or server start date for live daily action.'
-        : 'حدّد يوم المبارزة الحالي أو تاريخ بدء السيرفر لتفعيل القرار الحي.'
+        ? 'Hold speedups — confirm cycle day.'
+        : 'وفّر التسريعات — أكّد يوم الجولة.'
     };
   }
 
@@ -1407,6 +1498,7 @@ window.TACTIKOPS_DATA = (() => {
     STUDIO_AUDIO_CONFIG,
     STUDIO_UNITS,
     STUDIO_CHAPTERS,
+    OFFICIAL_EVENTS,
     MINISTRY_BUFF_PCT,
     HERO_GENERATIONS,
     DUEL_DAY_OPTIONS,
@@ -1433,6 +1525,8 @@ window.TACTIKOPS_DATA = (() => {
     getTrackedAllianceDuelDay,
     getFilteredAllianceDuelStages,
     computeServerEpochFromStartDate,
+    getVerificationBadge,
+    getDuelRealStatus,
     getDuelDecisionForDay
   };
 })();
