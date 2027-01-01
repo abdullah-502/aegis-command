@@ -76,10 +76,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops15" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops15" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops15" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops15" />
+  <link rel="manifest" href="manifest.json?v=tactikops16" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops16" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops16" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops16" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -101,7 +101,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops15" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops16" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -193,6 +193,16 @@
           <path stroke-linecap="square" d="M7 12h10" />
         </svg>
         <span data-i18n="nav.proCalc" class="tool-tab-label">ماسح الصور — Pro</span>
+      </button>
+      <button type="button" id="tool-tab-war" onclick="switchActiveTool('war')" class="tool-tab-btn hidden" aria-pressed="false">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="9" width="6" height="6" />
+          <rect x="3" y="3" width="4" height="4" />
+          <rect x="17" y="3" width="4" height="4" />
+          <rect x="3" y="17" width="4" height="4" />
+          <rect x="17" y="17" width="4" height="4" />
+        </svg>
+        <span data-i18n="nav.warCalc" class="tool-tab-label">غرفة التحالف — R4/R5</span>
       </button>
     </nav>
 
@@ -532,7 +542,14 @@
     </section>
 
     <!-- ===================================================================
-         UPCOMING TOOLS VOTING (2 FLAT MATTE CARDS)
+         TOOL 4: ALLIANCE WAR ROOM (STRICTLY GATED BEHIND ?lab=war)
+         =================================================================== -->
+    <section id="war-shell" class="hidden tac-shell">
+      <div id="war-root"></div>
+    </section>
+
+    <!-- ===================================================================
+         UPCOMING TOOLS VOTING (FLAT MATTE CARDS)
          =================================================================== -->
     <section aria-labelledby="coming-soon-heading" class="pt-4 border-t border-white/[0.07] space-y-3.5">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -541,7 +558,7 @@
         </h2>
         <p data-i18n="upcoming.subtitle" class="text-xs text-muted">صوّت لتحديد الأولوية القادمة.</p>
       </div>
-      <div id="upcoming-tools-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div id="upcoming-tools-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
     </section>
 
     <!-- ===================================================================
@@ -810,10 +827,11 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops15"></script>
-  <script src="js/data.js?v=tactikops15"></script>
-  <script src="js/topup.js?v=tactikops15"></script>
-  <script src="js/pro.js?v=tactikops15"></script>
-  <script src="js/app.js?v=tactikops15"></script>
+  <script src="js/i18n.js?v=tactikops16"></script>
+  <script src="js/data.js?v=tactikops16"></script>
+  <script src="js/topup.js?v=tactikops16"></script>
+  <script src="js/pro.js?v=tactikops16"></script>
+  <script src="js/warroom.js?v=tactikops16"></script>
+  <script src="js/app.js?v=tactikops16"></script>
 </body>
 </html>

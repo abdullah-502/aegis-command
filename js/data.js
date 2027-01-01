@@ -373,6 +373,22 @@ window.TACTIKOPS_DATA = (() => {
     weekly_card: `<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
       <polygon points="3,3 14.5,3 17,5.5 17,17 3,17" stroke="currentColor" stroke-width="1.6" fill="none"/>
       <path d="M6 7.5H14M6 10.5H14M6 13.5H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+    </svg>`,
+
+    alliance_war_room: `<svg viewBox="0 0 320 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="upcoming-svg" aria-hidden="true">
+      <rect width="320" height="96" fill="#080A0D"/>
+      <path d="M0 32H320M0 64H320M64 0V96M128 0V96M192 0V96M256 0V96" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <rect x="148" y="36" width="24" height="24" stroke="#FF6B1A" stroke-width="2" fill="#12151A"/>
+      <rect x="156" y="44" width="8" height="8" fill="#FF6B1A"/>
+      <rect x="152" y="14" width="16" height="16" stroke="#FF6B1A" stroke-width="1.5" fill="#0B0D10"/>
+      <rect x="152" y="66" width="16" height="16" stroke="#FF6B1A" stroke-width="1.5" fill="#0B0D10"/>
+      <rect x="122" y="40" width="16" height="16" stroke="#FF6B1A" stroke-width="1.5" fill="#0B0D10"/>
+      <rect x="182" y="40" width="16" height="16" stroke="#FF6B1A" stroke-width="1.5" fill="#0B0D10"/>
+      <rect x="96" y="18" width="14" height="14" stroke="#8A919E" stroke-width="1.2" fill="#0B0D10"/>
+      <rect x="210" y="18" width="14" height="14" stroke="#8A919E" stroke-width="1.2" fill="#0B0D10"/>
+      <rect x="96" y="64" width="14" height="14" stroke="#8A919E" stroke-width="1.2" fill="#0B0D10"/>
+      <rect x="210" y="64" width="14" height="14" stroke="#8A919E" stroke-width="1.2" fill="#0B0D10"/>
+      <path d="M103 25L148 44M217 25L172 44M103 71L148 52M217 71L172 52" stroke="#8A919E" stroke-width="1.1" stroke-dasharray="3 3"/>
     </svg>`
   };
 
@@ -394,21 +410,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops15',
+      img: 'assets/unit-infantry.webp?v=tactikops16',
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops15',
+      img: 'assets/unit-marksman.webp?v=tactikops16',
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops15',
+      img: 'assets/unit-lancer.webp?v=tactikops16',
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
@@ -479,6 +495,20 @@ window.TACTIKOPS_DATA = (() => {
   ];
 
   const UPCOMING_TOOLS = [
+    {
+      id: 'alliance_war_room',
+      soonBadge: true,
+      interestBtn: true,
+      title: {
+        ar: 'غرفة عمليات التحالف — R4/R5',
+        en: 'Alliance War Room — R4/R5'
+      },
+      subtitle: {
+        ar: 'ملف الأعضاء الحي، درجة الجودة MQS (0–100)، وخريطة الفخ التفاعلية بأقل عدد نقلات.',
+        en: 'Live member roster, MQS (0–100) scoring, and interactive trap hive map with min-teleport diff.'
+      },
+      svg: TACTICAL_SVGS.alliance_war_room
+    },
     {
       id: 'pro_vision_scan',
       soonBadge: true,

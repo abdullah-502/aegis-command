@@ -455,25 +455,37 @@ function rerenderAllDynamicViews() {
   if (window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.rerender === 'function') {
     window.TACTIKOPS_PRO.rerender();
   }
+  if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.rerender === 'function') {
+    window.TACTIKOPS_WAR.rerender();
+  }
 }
 
 function switchActiveTool(tool) {
   const proUnlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
-  const activeTool = (tool === 'pro' && proUnlocked) ? 'pro' : (tool === 'topup' ? 'topup' : 'troops');
+  const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+  const activeTool = (tool === 'war' && warUnlocked)
+    ? 'war'
+    : (tool === 'pro' && proUnlocked)
+      ? 'pro'
+      : (tool === 'topup' ? 'topup' : 'troops');
   const isTroops = activeTool === 'troops';
   const isTopup = activeTool === 'topup';
   const isPro = activeTool === 'pro';
+  const isWar = activeTool === 'war';
 
   const wizardEl = document.getElementById('wizard-shell');
   const topupEl = document.getElementById('topup-shell');
   const proEl = document.getElementById('pro-shell');
+  const warEl = document.getElementById('war-shell');
   const tabTroops = document.getElementById('tool-tab-troops');
   const tabTopup = document.getElementById('tool-tab-topup');
   const tabPro = document.getElementById('tool-tab-pro');
+  const tabWar = document.getElementById('tool-tab-war');
 
   if (wizardEl) wizardEl.classList.toggle('hidden', !isTroops);
   if (topupEl) topupEl.classList.toggle('hidden', !isTopup);
   if (proEl) proEl.classList.toggle('hidden', !isPro);
+  if (warEl) warEl.classList.toggle('hidden', !isWar);
 
   if (tabTroops) {
     tabTroops.classList.toggle('is-active', isTroops);
@@ -487,12 +499,19 @@ function switchActiveTool(tool) {
     tabPro.classList.toggle('is-active', isPro);
     tabPro.setAttribute('aria-pressed', String(isPro));
   }
+  if (tabWar) {
+    tabWar.classList.toggle('is-active', isWar);
+    tabWar.setAttribute('aria-pressed', String(isWar));
+  }
 
   if (isTopup && window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
     window.TACTIKOPS_TOPUP.render();
   }
   if (isPro && window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.render === 'function') {
     window.TACTIKOPS_PRO.render();
+  }
+  if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
+    window.TACTIKOPS_WAR.setActive(isWar);
   }
 
   window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
@@ -1989,14 +2008,32 @@ function syncTopupLockUi() {
   if (nudge) nudge.classList.toggle('hidden', !unlocked);
 }
 
+function syncToolSwitcherCols() {
+  const switcher = document.getElementById('primary-tool-switcher');
+  if (!switcher) return;
+  const proUnlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+  const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+  const totalTabs = 2 + (proUnlocked ? 1 : 0) + (warUnlocked ? 1 : 0);
+  switcher.classList.toggle('has-pro-tab', totalTabs === 3);
+  switcher.classList.toggle('has-4-tabs', totalTabs === 4);
+}
+
 function syncProLockUi() {
   const unlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
-  const switcher = document.getElementById('primary-tool-switcher');
   const tabPro = document.getElementById('tool-tab-pro');
   const proShell = document.getElementById('pro-shell');
   if (tabPro) tabPro.classList.toggle('hidden', !unlocked);
-  if (switcher) switcher.classList.toggle('has-pro-tab', unlocked);
   if (!unlocked && proShell) proShell.classList.add('hidden');
+  syncToolSwitcherCols();
+}
+
+function syncWarLockUi() {
+  const unlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+  const tabWar = document.getElementById('tool-tab-war');
+  const warShell = document.getElementById('war-shell');
+  if (tabWar) tabWar.classList.toggle('hidden', !unlocked);
+  if (!unlocked && warShell) warShell.classList.add('hidden');
+  syncToolSwitcherCols();
 }
 
 function applyProBarracksScan(scanData) {
@@ -2061,6 +2098,7 @@ window.hasVotedTool = hasVotedTool;
 window.voteTopupInterest = voteTopupInterest;
 window.syncTopupLockUi = syncTopupLockUi;
 window.syncProLockUi = syncProLockUi;
+window.syncWarLockUi = syncWarLockUi;
 window.applyProBarracksScan = applyProBarracksScan;
 
 function voteUpcomingTool(toolId) {
@@ -2108,7 +2146,9 @@ function renderUpcomingTools() {
         </div>
         <div class="px-3.5 pb-3.5">
           <button type="button" id="vote-btn-${tool.id}" onclick="voteUpcomingTool('${tool.id}')" ${voted ? 'disabled' : ''} class="vote-btn ${voted ? 'is-voted' : ''}">
-            ${escapeHtml(voted ? t('upcoming.votedBtn') : t('upcoming.voteBtn'))}
+            ${escapeHtml(tool.interestBtn
+              ? (voted ? t('upcoming.interestDoneBtn') : t('upcoming.interestBtn'))
+              : (voted ? t('upcoming.votedBtn') : t('upcoming.voteBtn')))}
           </button>
         </div>
       </article>
@@ -3696,6 +3736,7 @@ window.addEventListener('DOMContentLoaded', () => {
   goToStep(1);
   syncTopupLockUi();
   syncProLockUi();
+  syncWarLockUi();
 
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.render === 'function') {
     window.TACTIKOPS_TOPUP.render();
@@ -3703,9 +3744,15 @@ window.addEventListener('DOMContentLoaded', () => {
   if (window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.render === 'function') {
     window.TACTIKOPS_PRO.render();
   }
+  if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.render === 'function') {
+    window.TACTIKOPS_WAR.render();
+  }
+  const autoOpenWar = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.hasQaUrlParam === 'function' && window.TACTIKOPS_WAR.hasQaUrlParam());
   const autoOpenPro = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.hasQaUrlParam === 'function' && window.TACTIKOPS_PRO.hasQaUrlParam());
   const autoOpenQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.hasQaUrlParam === 'function' && window.TACTIKOPS_TOPUP.hasQaUrlParam());
-  if (autoOpenPro) {
+  if (autoOpenWar) {
+    switchActiveTool('war');
+  } else if (autoOpenPro) {
     switchActiveTool('pro');
   } else if (autoOpenQa || window.location.hash === '#topup') {
     switchActiveTool('topup');
