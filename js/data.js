@@ -7,22 +7,42 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops19';
+  const ASSET_VERSION = 'tactikops20';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
-    type: 'image', // 'image' | 'video' | 'glb'
-    src: `assets/diorama-command-table.webp?v=${ASSET_VERSION}`,
-    poster: `assets/diorama-command-table.webp?v=${ASSET_VERSION}`,
+    type: 'webgl', // 'webgl' | 'image' | 'video' | 'glb'
+    src: `assets/art/vista-command.webp?v=${ASSET_VERSION}`,
+    poster: `assets/art/vista-command.webp?v=${ASSET_VERSION}`,
+    vistas: [
+      `assets/art/vista-command.webp?v=${ASSET_VERSION}`,
+      `assets/art/vista-barracks.webp?v=${ASSET_VERSION}`,
+      `assets/art/vista-vault.webp?v=${ASSET_VERSION}`,
+      `assets/art/vista-warroom.webp?v=${ASSET_VERSION}`
+    ],
     alt: {
-      ar: 'طاولة العمليات التكتيكية — TactikOps',
-      en: 'TactikOps Tactical Command Table Diorama'
+      ar: 'منصة قيادة ومنارة TactikOps الساحلية',
+      en: 'TactikOps Coastal Command Platform & Beacon'
     },
     videoSources: [
       { src: 'assets/hero-room.webm', type: 'video/webm' },
       { src: 'assets/hero-room.mp4', type: 'video/mp4' }
     ],
     glbSrc: 'assets/hero-room.glb'
+  };
+
+  // Optional Tactical Audio Studio — STRICTLY muted & off by default (zero autoplay, zero WebAudio synth)
+  const STUDIO_AUDIO_CONFIG = {
+    defaultMuted: true,
+    sfx: {
+      click: `assets/audio/sfx-click.mp3?v=${ASSET_VERSION}`,
+      whoosh: `assets/audio/sfx-whoosh.mp3?v=${ASSET_VERSION}`,
+      hover: `assets/audio/sfx-hover.mp3?v=${ASSET_VERSION}`
+    },
+    ambient: {
+      enabled: false,
+      src: '' // Optional local MP3 slot — disabled by default so zero 404 requests occur
+    }
   };
 
   function activeLang(lang) {
@@ -431,23 +451,155 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: `assets/unit-infantry.webp?v=${ASSET_VERSION}`,
-      alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
+      img: `assets/art/unit-infantry.webp?v=${ASSET_VERSION}`,
+      alt: { ar: 'مجسم المشاة الثقيل — TactikOps', en: 'Heavy Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: `assets/unit-marksman.webp?v=${ASSET_VERSION}`,
-      alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
+      img: `assets/art/unit-archer.webp?v=${ASSET_VERSION}`,
+      alt: { ar: 'مجسم الرامي التكتيكي — TactikOps', en: 'Tactical Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
-      label: { ar: 'فرسان', en: 'Lancer' },
-      img: `assets/unit-lancer.webp?v=${ASSET_VERSION}`,
-      alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
+      label: { ar: 'فرسان', en: 'Cavalry' },
+      img: `assets/art/unit-cavalry.webp?v=${ASSET_VERSION}`,
+      alt: { ar: 'مجسم الفارس الهجومي — TactikOps', en: 'Assault Cavalry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
+    }
+  ];
+
+  // AAA Tactical Unit Catalog (Full-Body 3:4 Portraits + Live T5–T10 Inspector Simulator)
+  const STUDIO_UNITS = [
+    {
+      id: 'infantry',
+      category: 'infantry',
+      troopClass: 'shielder',
+      code: 'UNIT-01',
+      name: { ar: 'مشاة ثقيل', en: 'Heavy Infantry' },
+      role: { ar: 'خط أول • درع باليستي', en: 'Frontline • Ballistic Shield' },
+      portrait: `assets/art/unit-infantry.webp?v=${ASSET_VERSION}`,
+      summary: {
+        ar: 'يمتص الصدمة الأولى في الدفاع والحشود؛ أولوية الترقية لثبات صف القتال.',
+        en: 'Absorbs opening shock in garrisons and rallies; priority tier for frontline stability.'
+      },
+      doctrine: {
+        ar: 'وازن 40–50% من تشكيل الدفاع من المشاة الثقيل، وابدأ الترقية في اليوم 4.',
+        en: 'Keep 40–50% heavy infantry in garrison formations; time promotions for Duel Day 4.'
+      },
+      metrics: { defense: 96, firepower: 72, mobility: 64 }
+    },
+    {
+      id: 'archer',
+      category: 'archer',
+      troopClass: 'ranger',
+      code: 'UNIT-02',
+      name: { ar: 'رامي تكتيكي', en: 'Tactical Marksman' },
+      role: { ar: 'صف خلفي • ضرر مركز', en: 'Backline • Precision DPS' },
+      portrait: `assets/art/unit-archer.webp?v=${ASSET_VERSION}`,
+      summary: {
+        ar: 'مصدر الضرر المستمر الأعلى ضد الفخ والحشود حين يكون محمياً بالصف الأول.',
+        en: 'Highest sustained DPS for Trap rallies and sieges when shielded by frontline units.'
+      },
+      doctrine: {
+        ar: 'ارفع فئة الرماة أولاً لتعظيم ضرر الفخ الأسبوعي ونقاط الحشد.',
+        en: 'Prioritize marksman tier upgrades to maximize weekly Trap rally damage.'
+      },
+      metrics: { defense: 62, firepower: 98, mobility: 78 }
+    },
+    {
+      id: 'cavalry',
+      category: 'cavalry',
+      troopClass: 'rider',
+      code: 'UNIT-03',
+      name: { ar: 'فارس هجوم سريع', en: 'Assault Cavalry' },
+      role: { ar: 'اختراق • مناورة خاطفة', en: 'Flank • Rapid Strike' },
+      portrait: `assets/art/unit-cavalry.webp?v=${ASSET_VERSION}`,
+      summary: {
+        ar: 'وحدة اختراق ومناورة سريعة للالتفاف على الصفوف الخلفية وحسم المواجهات المفتوحة.',
+        en: 'High-tempo flanker engineered to pierce backlines and close open-field engagements.'
+      },
+      doctrine: {
+        ar: 'حافظ على دفعات سريعة جاهزة للترقية لتعويض خسائر الميدان قبل SvS.',
+        en: 'Stage fast promotion batches to replenish field losses ahead of SvS Raid.'
+      },
+      metrics: { defense: 74, firepower: 88, mobility: 97 }
+    },
+    {
+      id: 'commander',
+      category: 'commander',
+      troopClass: 'shielder',
+      code: 'CMD-R4/R5',
+      name: { ar: 'قائد عمليات R4/R5', en: 'R4/R5 Operations Lead' },
+      role: { ar: 'قيادة الحشد • تخطيط الفخ', en: 'Rally Command • Trap Hive' },
+      portrait: `assets/art/unit-commander.webp?v=${ASSET_VERSION}`,
+      summary: {
+        ar: 'ينسّق توقيت الريسيت، بوف الوزارة (+50%)، ودرجة جاهزية الأعضاء MQS لخريطة الفخ.',
+        en: 'Coordinates UTC reset timing, Ministry +50% buff windows, and MQS Trap Hive placement.'
+      },
+      doctrine: {
+        ar: 'انشر بطاقة أوامر الأسبوع قبل ريسيت اليوم 4 لضبط صرف التسريعات بلا ياقوت.',
+        en: 'Broadcast Weekly Orders ahead of Day 4 reset to lock zero-Ruby speedup discipline.'
+      },
+      metrics: { defense: 88, firepower: 85, mobility: 92 }
+    }
+  ];
+
+  // 4 Editorial Chapters Mapped 1:1 to WebGL Vistas & MegaMenu
+  const STUDIO_CHAPTERS = [
+    {
+      index: 0,
+      num: '01',
+      id: 'chapter-command',
+      vista: `assets/art/vista-command.webp?v=${ASSET_VERSION}`,
+      status: 'LIVE',
+      title: { ar: 'بوابة العمليات والقرار اليومي', en: 'Command Portal & Daily Action' },
+      subtitle: { ar: 'الريسيت الحي UTC • قرار اليوم الفوري', en: 'Live UTC Reset • Instant Daily Directive' },
+      desc: {
+        ar: 'مؤشر الريسيت المباشر بتوقيت جهازك مع قرار يومي واحد واضح (وفّر / درّب / اصرف) وخطة الأسبوع للتحالف.',
+        en: 'Real-time local reset clock paired with one clear daily directive (Save / Train / Spend) and alliance broadcast tools.'
+      }
+    },
+    {
+      index: 1,
+      num: '02',
+      id: 'chapter-barracks',
+      vista: `assets/art/vista-barracks.webp?v=${ASSET_VERSION}`,
+      status: 'LIVE',
+      title: { ar: 'حاسبة التدريب والتسريعات', en: 'Training & Speedups Calculator' },
+      subtitle: { ar: 'قانون المقام التراكمي • T5–T10 موثّق', en: 'Additive Denominator Law • Verified T5–T10' },
+      desc: {
+        ar: 'حساب فوري للتدريب والترقية وبوف الوزارة +50% ومعايرة الثكنة بدقة 100% مع حفظ ومقارنة 5 خطط.',
+        en: 'Real-time fresh & promotion math, +50% Ministry buff modeling, barracks calibration override, and 5-plan comparison.'
+      }
+    },
+    {
+      index: 2,
+      num: '03',
+      id: 'chapter-units',
+      vista: `assets/art/vista-vault.webp?v=${ASSET_VERSION}`,
+      status: 'LIVE',
+      title: { ar: 'معرض الوحدات ومحاكي الفئات', en: 'Unit Gallery & Tier Simulator' },
+      subtitle: { ar: 'مشاة • رماة • فرسان • قائد R4/R5', en: 'Infantry • Marksman • Cavalry • R4/R5' },
+      desc: {
+        ar: 'افحص الوحدات الأربع وحاكِ فئات T5–T10 مباشرة مع نقاط الموسمية الموثّقة وزمن الدفعة بعد بوف سرعتك.',
+        en: 'Inspect all four full-body tactical units with a live T5–T10 simulator showing verified points and buffed batch times.'
+      }
+    },
+    {
+      index: 3,
+      num: '04',
+      id: 'chapter-ops',
+      vista: `assets/art/vista-warroom.webp?v=${ASSET_VERSION}`,
+      status: 'LAB',
+      title: { ar: 'الإمداد وغرفة التحالف وPro', en: 'Supply Vault, War Room & Pro' },
+      subtitle: { ar: 'فعاليات المبارزة الـ 6 • مختبرات المعايرة', en: '6 Live Duel Phases • Protected QA Labs' },
+      desc: {
+        ar: 'جدول مبارزة التحالف الحي بـ 6 مراحل مع حالة قفل ومعاينة مختبرات الشحن وغرفة التحالف وماسح الصور.',
+        en: 'Live 6-phase Alliance Duel schedule alongside transparent lock/preview status for Top-Up, War Room, and Pro Vision labs.'
+      }
     }
   ];
 
@@ -1252,6 +1404,9 @@ window.TACTIKOPS_DATA = (() => {
     PRIVATE_VOTE_ENDPOINT,
     ASSET_VERSION,
     HERO_MEDIA_CONFIG,
+    STUDIO_AUDIO_CONFIG,
+    STUDIO_UNITS,
+    STUDIO_CHAPTERS,
     MINISTRY_BUFF_PCT,
     HERO_GENERATIONS,
     DUEL_DAY_OPTIONS,

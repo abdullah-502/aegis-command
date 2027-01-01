@@ -15,11 +15,15 @@ const {
 const {
   PRIVATE_VOTE_ENDPOINT,
   HERO_MEDIA_CONFIG,
+  STUDIO_AUDIO_CONFIG,
+  STUDIO_UNITS,
+  STUDIO_CHAPTERS,
   MINISTRY_BUFF_PCT,
   HERO_GENERATIONS,
   DUEL_DAY_OPTIONS,
   TACTICAL_SVGS,
   VERIFIED_SEASONAL_POINTS,
+  T9_VERIFIED_BASE_TIME_SEC,
   TIER_BASE_TIME_WEIGHT,
   TROOP_TIERS,
   TROOP_CLASSES,
@@ -27,6 +31,7 @@ const {
   TROOP_EVENT_PRESETS,
   UPCOMING_TOOLS,
   sanitizePromotionTiers,
+  computeAdditiveTime,
   computeTrainingPlan,
   resolveCalibrationAndSpeed,
   resolveEventPoints,
@@ -346,7 +351,13 @@ const runtime = {
   syncPrivacyMode: 'personal', // 'personal' | 'alliance'
   pendingVotes: new Set(),
   submittingSuggestion: false,
-  confirmTimerId: null
+  confirmTimerId: null,
+  unitFilter: 'all',
+  inspectUnitId: null,
+  inspectTier: 'T9',
+  megaMenuOpen: false,
+  megaPreviewIndex: 0,
+  audioPopoverOpen: false
 };
 
 function autoSave() {
@@ -421,6 +432,17 @@ function rerenderAllDynamicViews() {
   renderUpcomingTools();
   renderAllianceDuelReminder();
   updateHeaderPlansBadge();
+  renderLiveStudioCalc();
+  renderUnitGallery();
+  renderOpsChapter();
+  syncAudioStudioUi();
+  if (runtime.megaMenuOpen) {
+    renderMegaMenu();
+  }
+  const inspModal = document.getElementById('modal-unit-inspector');
+  if (inspModal && !inspModal.classList.contains('hidden') && runtime.inspectUnitId) {
+    renderUnitInspectorModal();
+  }
 
   if (runtime.currentStep === 1) renderStep1Cards();
   if (runtime.currentStep === 2) renderStep2All();
@@ -524,6 +546,10 @@ function switchActiveTool(tool) {
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
     window.TACTIKOPS_WAR.setActive(isWar);
   }
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setLockedChapter === 'function') {
+    const toolVistaMap = { troops: 1, topup: 2, pro: 3, war: 3 };
+    window.TACTIKOPS_STAGE.setLockedChapter(toolVistaMap[activeTool] ?? 1);
+  }
   if (window.TACTIKOPS_MOTION) {
     requestAnimationFrame(() => window.TACTIKOPS_MOTION.updateSlidingPill());
   }
@@ -532,300 +558,97 @@ function switchActiveTool(tool) {
 }
 
 // ---------------------------------------------------------------------
-// 1C. SPATIAL LIVING DIORAMA (HERO MEDIA SLOT + 3D PARALLAX + CANVAS)
+// 1C. v20 STUDIO EDITION: WEBGL STAGE, SPLIT-PANEL CHAPTERS,
+//     UNIT INSPECTOR SIMULATOR, EDITORIAL MEGAMENU & AUDIO STUDIO
 // ---------------------------------------------------------------------
-function initHeroMediaSlot() {
-  const slot = document.getElementById('hero-media-slot');
-  if (!slot || !HERO_MEDIA_CONFIG) return;
-  const cfg = HERO_MEDIA_CONFIG;
-  const alt = escapeHtml(L(cfg.alt) || 'TactikOps Command Table');
-
-  if (cfg.type === 'video' && Array.isArray(cfg.videoSources) && cfg.videoSources.length > 0) {
-    const sourcesHtml = cfg.videoSources
-      .map(s => `<source src="${escapeHtml(s.src)}" type="${escapeHtml(s.type)}" />`)
-      .join('');
-    slot.innerHTML = `
-      <video class="spatial-media-el" autoplay muted loop playsinline preload="metadata" poster="${escapeHtml(cfg.poster || cfg.src || '')}">
-        ${sourcesHtml}
-      </video>
-    `;
-    return;
-  }
-
-  if (cfg.type === 'glb' && cfg.glbSrc) {
-    if (!window.customElements || !window.customElements.get('model-viewer')) {
-      const modScript = document.createElement('script');
-      modScript.type = 'module';
-      modScript.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
-      document.head.appendChild(modScript);
-    }
-    slot.innerHTML = `
-      <model-viewer
-        src="${escapeHtml(cfg.glbSrc)}"
-        poster="${escapeHtml(cfg.poster || cfg.src || '')}"
-        alt="${alt}"
-        auto-rotate
-        camera-controls
-        disable-zoom
-        interaction-prompt="none"
-        class="spatial-media-el"
-      ></model-viewer>
-    `;
-    return;
-  }
-
-  slot.innerHTML = `<img src="${escapeHtml(cfg.src)}" alt="${alt}" width="1280" height="720" loading="eager" decoding="async" class="spatial-media-el" />`;
+function playUiCue(kind) {
+  const aud = window.TACTIKOPS_AUDIO;
+  if (!aud) return;
+  if (kind === 'whoosh') aud.playWhoosh();
+  else if (kind === 'hover') aud.playHover();
+  else aud.playClick();
 }
 
-function buildSpatialParticles(w, h) {
-  const isMobile = window.innerWidth < 768;
-  const count = isMobile ? 12 : 22;
-  const arr = [];
-  for (let i = 0; i < count; i++) {
-    const depth = 0.45 + (i % 3) * 0.35; // far / mid / near parallax layers
-    arr.push({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      z: depth,
-      r: (0.65 + Math.random() * 1.1) * depth,
-      vx: (Math.random() - 0.5) * 0.12 * depth,
-      vy: (-0.05 - Math.random() * 0.11) * depth,
-      a: (0.07 + Math.random() * 0.16) * Math.min(1, depth),
-      amber: i % 4 === 0
+function initHeroMediaSlot() {
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.init === 'function') {
+    window.TACTIKOPS_STAGE.init();
+    window.TACTIKOPS_STAGE.onChapterChange(idx => {
+      syncChapterRail(idx);
     });
   }
-  return arr;
-}
-
-function resizeSpatialCanvas() {
-  const canvas = document.getElementById('spatial-ambient-canvas');
-  const world = document.getElementById('spatial-world');
-  if (!canvas || !world) return;
-  const rect = world.getBoundingClientRect();
-  if (rect.width < 10 || rect.height < 10) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  canvas.width = Math.round(rect.width * dpr);
-  canvas.height = Math.round(rect.height * dpr);
-  runtime.spatialState.particles = buildSpatialParticles(canvas.width, canvas.height);
-}
-
-function drawSpatialAmbientFrame(ts) {
-  const canvas = document.getElementById('spatial-ambient-canvas');
-  const stage = document.getElementById('spatial-stage-card');
-  if (!canvas || !stage) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  const s = runtime.spatialState;
-  const ease = runtime.reducedMotion ? 1 : 0.085;
-  s.cx += (s.tx - s.cx) * ease;
-  s.cy += (s.ty - s.cy) * ease;
-
-  if (!runtime.reducedMotion) {
-    const tiltX = (-s.cy * 4.2).toFixed(3);
-    const tiltY = (s.cx * 5.6).toFixed(3);
-    stage.style.setProperty('--px', s.cx.toFixed(4));
-    stage.style.setProperty('--py', s.cy.toFixed(4));
-    stage.style.setProperty('--tilt-x', `${tiltX}deg`);
-    stage.style.setProperty('--tilt-y', `${tiltY}deg`);
-  }
-
-  const w = canvas.width;
-  const h = canvas.height;
-  if (w < 10 || h < 10) return;
-
-  ctx.clearRect(0, 0, w, h);
-
-  // 1. Soft Volumetric Dim Amber Key Light Cone (Upper-Left Studio Beam — 1% Amber Discipline)
-  const gx = w * (0.24 + s.cx * 0.045);
-  const gy = h * (0.22 + s.cy * 0.035);
-  const grad = ctx.createRadialGradient(gx, gy, w * 0.02, gx, gy, Math.max(w, h) * 0.62);
-  grad.addColorStop(0, 'rgba(255, 107, 26, 0.085)');
-  grad.addColorStop(0.45, 'rgba(217, 119, 36, 0.03)');
-  grad.addColorStop(1, 'rgba(5, 6, 8, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  // 2. Animated Perspective Depth Grid Lines (Calm Tactical Table Depth)
-  const tSec = runtime.reducedMotion ? 0 : ((ts || 0) * 0.001);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.028)';
-  ctx.lineWidth = 1;
-  const horizonY = h * 0.24;
-  const centerX = w * (0.5 + s.cx * 0.022);
-  ctx.beginPath();
-  for (let i = -5; i <= 5; i++) {
-    ctx.moveTo(centerX + i * (w * 0.058), horizonY);
-    ctx.lineTo(centerX + i * (w * 0.21), h);
-  }
-  const rows = 5;
-  const scrollOffset = runtime.reducedMotion ? 0 : ((tSec * 0.14) % 1);
-  for (let r = 0; r < rows; r++) {
-    const tNorm = (r + scrollOffset) / rows;
-    const ry = horizonY + (h - horizonY) * (tNorm * tNorm);
-    ctx.moveTo(0, ry);
-    ctx.lineTo(w, ry);
-  }
-  ctx.stroke();
-
-  // 2B. Calm Dim Amber Tactical Radar Sweep (1% Amber Discipline, Zero Neon)
-  const rCx = w * (0.5 + s.cx * 0.015);
-  const rCy = h * (0.54 + s.cy * 0.015);
-  const rMax = Math.min(w, h) * 0.44;
-  const sweepAngle = runtime.reducedMotion ? -Math.PI * 0.28 : ((tSec * 0.42) % (Math.PI * 2));
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(rCx, rCy, rMax * 0.55, 0, Math.PI * 2);
-  ctx.moveTo(rCx + rMax, rCy);
-  ctx.arc(rCx, rCy, rMax, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(rCx, rCy);
-  ctx.arc(rCx, rCy, rMax, sweepAngle - 0.36, sweepAngle);
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(255, 107, 26, 0.045)';
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(rCx, rCy);
-  ctx.lineTo(rCx + Math.cos(sweepAngle) * rMax, rCy + Math.sin(sweepAngle) * rMax);
-  ctx.strokeStyle = 'rgba(255, 176, 103, 0.22)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.restore();
-
-  // 3. Lightweight Depth-Layered Atmospheric Particles (Paused Off-Lobby)
-  const pts = s.particles;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-    if (!runtime.reducedMotion) {
-      p.x += p.vx + s.cx * 0.08 * (p.z || 1);
-      p.y += p.vy + s.cy * 0.04 * (p.z || 1);
-      if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
-      if (p.x < -4) p.x = w + 4;
-      if (p.x > w + 4) p.x = -4;
-    }
-    const pulse = runtime.reducedMotion ? 1 : (0.72 + 0.28 * Math.sin(tSec * 1.1 + i));
-    ctx.fillStyle = p.amber
-      ? `rgba(255, 176, 103, ${(p.a * pulse).toFixed(3)})`
-      : `rgba(234, 236, 239, ${(p.a * 0.65 * pulse).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function stopSpatialLoop() {
-  if (runtime.spatialRafId !== null) {
-    cancelAnimationFrame(runtime.spatialRafId);
-    runtime.spatialRafId = null;
-  }
-}
-
-function startSpatialLoop() {
-  stopSpatialLoop();
-  if (runtime.viewMode !== 'lobby') return;
-  resizeSpatialCanvas();
-  if (runtime.reducedMotion) {
-    drawSpatialAmbientFrame(0);
-    return;
-  }
-  const tick = ts => {
-    if (runtime.viewMode !== 'lobby' || document.hidden) {
-      runtime.spatialRafId = null;
-      return;
-    }
-    drawSpatialAmbientFrame(ts);
-    runtime.spatialRafId = requestAnimationFrame(tick);
-  };
-  runtime.spatialRafId = requestAnimationFrame(tick);
 }
 
 function initSpatialParallaxAndCanvas() {
-  const stage = document.getElementById('spatial-stage-card');
-  if (!stage) return;
+  // Handled cleanly by js/stage.js (Vanilla WebGL + CSS WebP Fallback)
+  syncChapterRail(0);
+}
 
-  const setTargetFromClient = (clientX, clientY) => {
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
-    const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
-    runtime.spatialState.tx = Math.max(-1, Math.min(1, nx));
-    runtime.spatialState.ty = Math.max(-1, Math.min(1, ny));
-  };
+function syncChapterRail(activeIdx) {
+  const buttons = document.querySelectorAll('#studio-chapter-rail .rail-dot-btn');
+  buttons.forEach(btn => {
+    const idx = Number(btn.getAttribute('data-rail-ch'));
+    btn.classList.toggle('is-active', idx === activeIdx);
+  });
+}
 
-  stage.addEventListener('mousemove', e => {
-    if (runtime.reducedMotion) return;
-    setTargetFromClient(e.clientX, e.clientY);
-  }, { passive: true });
+function scrollToStudioChapter(idx) {
+  const chapters = STUDIO_CHAPTERS || [];
+  const target = chapters[idx] || chapters[0];
+  if (!target) return;
+  playUiCue('whoosh');
 
-  stage.addEventListener('mouseleave', () => {
-    runtime.spatialState.tx = 0;
-    runtime.spatialState.ty = 0;
-  }, { passive: true });
-
-  stage.addEventListener('touchmove', e => {
-    if (runtime.reducedMotion || !e.touches || !e.touches[0]) return;
-    setTargetFromClient(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-
-  stage.addEventListener('touchend', () => {
-    runtime.spatialState.tx = 0;
-    runtime.spatialState.ty = 0;
-  }, { passive: true });
-
-  if (typeof window.DeviceOrientationEvent !== 'undefined' && !runtime.reducedMotion) {
-    window.addEventListener('deviceorientation', e => {
-      if (runtime.viewMode !== 'lobby') return;
-      if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
-        runtime.spatialState.tx = Math.max(-1, Math.min(1, e.gamma / 28));
-        runtime.spatialState.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 28));
-      }
-    }, { passive: true });
+  if (runtime.viewMode !== 'lobby') {
+    returnToSpatialLobby(false);
   }
 
-  if (!runtime.spatialResizeBound) {
-    runtime.spatialResizeBound = true;
-    window.addEventListener('resize', () => {
-      if (runtime.viewMode === 'lobby') {
-        resizeSpatialCanvas();
-        if (runtime.reducedMotion) drawSpatialAmbientFrame(0);
-      }
-    }, { passive: true });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopSpatialLoop();
-      else if (runtime.viewMode === 'lobby') startSpatialLoop();
-    });
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setChapter === 'function') {
+    window.TACTIKOPS_STAGE.setChapter(target.index);
   }
+  syncChapterRail(target.index);
 
-  startSpatialLoop();
+  const el = document.getElementById(target.id);
+  if (el) {
+    const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 56);
+    window.scrollTo({ top: y, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+  }
 }
 
 function enterToolFromDiorama(tool) {
+  playUiCue('whoosh');
+  toggleMegaMenu(false);
   runtime.viewMode = 'workspace';
-  stopSpatialLoop();
-  const stage = document.getElementById('spatial-diorama-stage');
+  const chaptersView = document.getElementById('studio-chapters-view');
+  const rail = document.getElementById('studio-chapter-rail');
   const ws = document.getElementById('workspace-view');
-  if (stage) stage.classList.add('hidden');
+  if (chaptersView) chaptersView.classList.add('hidden');
+  if (rail) rail.classList.add('hidden');
   if (ws) ws.classList.remove('hidden');
   switchActiveTool(tool || 'troops');
 }
 
-function returnToSpatialLobby() {
+function returnToSpatialLobby(scrollTop = true) {
+  playUiCue('click');
   runtime.viewMode = 'lobby';
-  const stage = document.getElementById('spatial-diorama-stage');
+  const chaptersView = document.getElementById('studio-chapters-view');
+  const rail = document.getElementById('studio-chapter-rail');
   const ws = document.getElementById('workspace-view');
   if (ws) ws.classList.add('hidden');
-  if (stage) stage.classList.remove('hidden');
+  if (chaptersView) chaptersView.classList.remove('hidden');
+  if (rail) rail.classList.remove('hidden');
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
     window.TACTIKOPS_WAR.setActive(false);
   }
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setLockedChapter === 'function') {
+    window.TACTIKOPS_STAGE.setLockedChapter(null);
+  }
   syncSpatialHotspotsStatus();
   renderServerTacticalStrip();
-  startSpatialLoop();
-  window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+  renderLiveStudioCalc();
+  renderUnitGallery();
+  renderOpsChapter();
+  if (scrollTop) {
+    window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+  }
 }
 
 function onWarHotspotClick() {
@@ -839,25 +662,15 @@ function onWarHotspotClick() {
 }
 
 function openDecisionDrawerModal() {
+  playUiCue('click');
   renderServerTacticalStrip();
   openModal('modal-decision-drawer');
 }
 
 function syncSpatialHotspotsStatus() {
   const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
-  const topupUnlocked = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
   const proUnlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
 
-  const warTag = document.getElementById('hotspot-war-status');
-  if (warTag) {
-    warTag.textContent = warUnlocked ? t('spatial.statusPreview') : t('spatial.statusLocked');
-    warTag.classList.toggle('is-unlocked', warUnlocked);
-  }
-  const topupTag = document.getElementById('hotspot-topup-status');
-  if (topupTag) {
-    topupTag.textContent = topupUnlocked ? t('spatial.statusPreview') : t('spatial.statusLocked');
-    topupTag.classList.toggle('is-unlocked', topupUnlocked);
-  }
   const proPill = document.getElementById('hotspot-pro-pill');
   if (proPill) {
     proPill.classList.toggle('hidden', !proUnlocked);
@@ -871,7 +684,678 @@ function syncSpatialHotspotsStatus() {
       : 'btn-molten w-full py-2.5 px-5 text-sm';
     warInterestBtn.textContent = voted ? t('upcoming.interestDoneBtn') : t('upcoming.interestBtn');
   }
+  renderOpsChapter();
+  if (runtime.megaMenuOpen) renderMegaMenu();
 }
+
+// --- CHAPTER 02: LIVE SPLIT-PANEL TRAINING CALCULATOR ---
+function renderLiveStudioCalc() {
+  const shell = document.getElementById('studio-live-calc');
+  if (!shell) return;
+
+  const isPromo = state.troopMode === 'promote';
+  const btnNew = document.getElementById('live-op-new');
+  const btnPromo = document.getElementById('live-op-promote');
+  if (btnNew) btnNew.classList.toggle('is-active', !isPromo);
+  if (btnPromo) btnPromo.classList.toggle('is-active', isPromo);
+
+  // Unit class pills
+  const unitHost = document.getElementById('live-unit-pills');
+  if (unitHost) {
+    unitHost.innerHTML = TROOP_CLASSES.map(u => {
+      const active = state.troopClass === u.id;
+      return `
+        <button type="button" onclick="setLiveCalcUnit('${u.id}')" class="mode-tab-btn text-xs py-2 ${active ? 'is-active' : ''}">
+          ${escapeHtml(L(u.label))}
+        </button>
+      `;
+    }).join('');
+  }
+
+  // Tier pills T5..T10
+  const simTiers = ['T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
+  const activeTier = isPromo ? state.promoteToTier : state.troopTier;
+  const tierGrid = document.getElementById('live-tier-grid');
+  if (tierGrid) {
+    tierGrid.innerHTML = simTiers.map(tr => {
+      const active = activeTier === tr;
+      return `<button type="button" onclick="setLiveCalcTier('${tr}')" class="studio-tier-btn ${active ? 'is-active' : ''}">${tr}</button>`;
+    }).join('');
+  }
+
+  // Sync slider & input
+  const speedSlider = document.getElementById('live-speed-slider');
+  if (speedSlider) {
+    speedSlider.value = String(Math.max(0, Math.min(400, Math.round(state.currentSpeedBuffPct || 0))));
+  }
+  const countInp = document.getElementById('live-troops-input');
+  if (countInp && document.activeElement !== countInp) {
+    countInp.value = String(Math.max(0, Math.floor(Number(state.targetTroopCount) || 0)));
+  }
+
+  // Compute exact math using shared pure engine (by_count mode on live console)
+  // On the live split console, when user hasn't enabled a custom barracks override, derive time directly
+  // from verified tier base time (T9=131s) via Additive Denominator Law so tier & speed slider respond live!
+  const snap = computeTrainingPlan({ ...state, calcMode: 'by_count' });
+  const cal = snap.cal;
+  const ev = snap.ev;
+
+  let liveTotalSec = snap.totalSec;
+  if (!cal.isBarracksCalibrated) {
+    const wTarget = TIER_BASE_TIME_WEIGHT[cal.targetTier] || T9_VERIFIED_BASE_TIME_SEC;
+    const wFrom = TIER_BASE_TIME_WEIGHT[cal.fromTier] || 103;
+    const liveBaseSec = isPromo ? Math.max(1, wTarget - wFrom) : wTarget;
+    const liveEffSecPerTroop = computeAdditiveTime(
+      liveBaseSec,
+      cal.currentSpeedBuffPct,
+      cal.ministryBuffPct,
+      cal.tempOrderBuffPct
+    );
+    liveTotalSec = snap.troops * liveEffSecPerTroop;
+  }
+
+  const denomBadge = document.getElementById('live-calc-denom-badge');
+  if (denomBadge) {
+    const tierLabel = isPromo ? `${cal.fromTier}→${cal.toTier}` : cal.targetTier;
+    denomBadge.textContent = `${cal.actualDenom.toFixed(2)}x • ${tierLabel}`;
+  }
+  const tierPtsPill = document.getElementById('live-tier-pts-pill');
+  if (tierPtsPill) {
+    const tierLabel = isPromo ? `${cal.fromTier}→${cal.toTier}` : cal.targetTier;
+    tierPtsPill.innerHTML = `<span dir="ltr">${escapeHtml(tierLabel)} = ${ev.troopPts}</span> ${getLang() === 'en' ? 'pts' : 'نقطة'}`;
+  }
+  const speedReadout = document.getElementById('live-speed-readout');
+  if (speedReadout) {
+    speedReadout.textContent = `+${Math.round(cal.currentSpeedBuffPct)}% (${cal.baseDenom.toFixed(2)}x)`;
+  }
+
+  const outPts = document.getElementById('live-out-points');
+  const outTime = document.getElementById('live-out-time');
+  const outTroops = document.getElementById('live-out-troops');
+  const outBatches = document.getElementById('live-out-batches');
+
+  if (outPts) outPts.textContent = snap.pointsReady ? fmtNum(snap.totalPoints) : '--';
+  if (outTime) {
+    outTime.textContent = formatDurationCompact(liveTotalSec);
+    outTime.setAttribute('dir', getLang() === 'en' ? 'ltr' : 'rtl');
+  }
+  if (outTroops) outTroops.textContent = fmtNum(snap.troops);
+  if (outBatches) outBatches.textContent = `${Math.ceil(snap.batches)}`;
+
+  const minBtn = document.getElementById('live-ministry-btn');
+  if (minBtn) {
+    minBtn.classList.toggle('is-active', Boolean(state.tempBuffs.ministry50));
+    minBtn.style.borderColor = state.tempBuffs.ministry50 ? 'var(--accent)' : '';
+    minBtn.style.color = state.tempBuffs.ministry50 ? 'var(--accent-hi)' : '';
+  }
+  const minLine = document.getElementById('live-ministry-save-line');
+  if (minLine && snap.ministryComparison) {
+    const mc = snap.ministryComparison;
+    minLine.textContent = `${mc.withoutDenom.toFixed(2)}x → ${mc.withDenom.toFixed(2)}x (-${mc.realTimeSavedPct.toFixed(1)}%)`;
+  }
+}
+
+function setLiveCalcOp(op) {
+  playUiCue('click');
+  state.troopMode = op === 'promote' ? 'promote' : 'new';
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+function setLiveCalcUnit(unitId) {
+  playUiCue('click');
+  state.troopClass = unitId;
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+function setLiveCalcTier(tier) {
+  playUiCue('click');
+  if (state.troopMode === 'promote') {
+    const idx = getTierIndex(tier);
+    state.promoteToTier = tier;
+    state.promoteFromTier = TROOP_TIERS[Math.max(0, idx - 1)];
+  } else {
+    state.troopTier = tier;
+  }
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+function onLiveSpeedSlider(val) {
+  const n = Math.max(0, Math.min(5000, Number(val) || 0));
+  state.currentSpeedBuffPct = n;
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+function setLiveTroopCount(count) {
+  playUiCue('click');
+  state.targetTroopCount = Math.max(0, Math.floor(Number(count) || 0));
+  const inp = document.getElementById('live-troops-input');
+  if (inp) inp.value = String(state.targetTroopCount);
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+function onLiveTroopCountInput(raw) {
+  const cleaned = String(raw || '').replace(/[^\d]/g, '').slice(0, 8);
+  state.targetTroopCount = Math.max(0, parseInt(cleaned, 10) || 0);
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+function toggleLiveMinistryBuff() {
+  playUiCue('click');
+  state.tempBuffs.ministry50 = !state.tempBuffs.ministry50;
+  autoSave();
+  renderLiveStudioCalc();
+}
+
+// --- CHAPTER 03: FULL-BODY UNIT GALLERY + SPLIT INSPECTOR SIMULATOR ---
+function setUnitGalleryFilter(cat) {
+  playUiCue('click');
+  runtime.unitFilter = cat || 'all';
+  renderUnitGallery();
+}
+
+function renderUnitGallery() {
+  const filterBar = document.getElementById('unit-filter-bar');
+  const grid = document.getElementById('unit-gallery-grid');
+  if (!grid || !Array.isArray(STUDIO_UNITS)) return;
+
+  const filters = [
+    { id: 'all', key: 'studio.filterAll' },
+    { id: 'infantry', key: 'studio.filterInfantry' },
+    { id: 'archer', key: 'studio.filterArcher' },
+    { id: 'cavalry', key: 'studio.filterCavalry' },
+    { id: 'commander', key: 'studio.filterCommander' }
+  ];
+
+  if (filterBar) {
+    filterBar.innerHTML = filters.map(f => `
+      <button type="button" onclick="setUnitGalleryFilter('${f.id}')" class="unit-filter-pill ${runtime.unitFilter === f.id ? 'is-active' : ''}">
+        ${escapeHtml(t(f.key))}
+      </button>
+    `).join('');
+  }
+
+  const visible = STUDIO_UNITS.filter(u => runtime.unitFilter === 'all' || u.category === runtime.unitFilter);
+  grid.innerHTML = visible.map(u => `
+    <button type="button" onclick="openUnitInspector('${u.id}')" onmouseenter="playUiCue('hover')" class="unit-gallery-card">
+      <div class="unit-portrait-frame">
+        <img src="${escapeHtml(u.portrait)}" alt="${escapeHtml(L(u.name))}" width="768" height="1024" loading="lazy" decoding="async" class="unit-portrait-img" />
+        <div class="unit-portrait-fade" aria-hidden="true"></div>
+        <span class="absolute top-3 inset-inline-start-3 status-chip is-qa ltr-num" dir="ltr">${escapeHtml(u.code)}</span>
+        <div class="absolute bottom-3 inset-x-3.5 space-y-0.5">
+          <span class="block text-[11px] font-bold text-accent-2">${escapeHtml(L(u.role))}</span>
+          <h3 class="font-display text-lg font-extrabold text-[#EAECEF] leading-tight">${escapeHtml(L(u.name))}</h3>
+        </div>
+      </div>
+      <div class="p-3.5 flex-1 flex flex-col justify-between gap-3 bg-[#0B0D10]">
+        <p class="text-xs text-[#B4BAC5] leading-relaxed">${escapeHtml(L(u.summary))}</p>
+        <div class="pt-2.5 border-t border-white/[0.07] flex items-center justify-between text-xs font-extrabold text-accent-2">
+          <span>${escapeHtml(t('studio.inspectCta'))}</span>
+          <span aria-hidden="true">${getLang() === 'en' ? '→' : '←'}</span>
+        </div>
+      </div>
+    </button>
+  `).join('');
+}
+
+function openUnitInspector(unitId) {
+  const unit = (STUDIO_UNITS || []).find(u => u.id === unitId);
+  if (!unit) return;
+  playUiCue('whoosh');
+  runtime.inspectUnitId = unit.id;
+  const curIdx = getTierIndex(state.troopTier);
+  runtime.inspectTier = curIdx >= 4 ? state.troopTier : 'T9';
+  renderUnitInspectorModal();
+  openModal('modal-unit-inspector');
+}
+
+function setInspectorTier(tierOrNum) {
+  playUiCue('hover');
+  const tier = typeof tierOrNum === 'number' || /^\d+$/.test(String(tierOrNum))
+    ? `T${Math.max(5, Math.min(10, Number(tierOrNum) || 9))}`
+    : String(tierOrNum);
+  if (['T5', 'T6', 'T7', 'T8', 'T9', 'T10'].includes(tier)) {
+    runtime.inspectTier = tier;
+    renderUnitInspectorModal();
+  }
+}
+
+function applyInspectorToCalc() {
+  const unit = (STUDIO_UNITS || []).find(u => u.id === runtime.inspectUnitId);
+  if (!unit) return;
+  playUiCue('whoosh');
+  if (unit.troopClass && ['shielder', 'ranger', 'rider'].includes(unit.troopClass)) {
+    state.troopClass = unit.troopClass;
+  }
+  state.troopMode = 'new';
+  state.troopTier = runtime.inspectTier || 'T9';
+  autoSave();
+  closeModal('modal-unit-inspector');
+  renderLiveStudioCalc();
+  enterToolFromDiorama('troops');
+  goToStep(2, true, false);
+}
+
+function renderUnitInspectorModal() {
+  const host = document.getElementById('unit-inspector-content');
+  const unit = (STUDIO_UNITS || []).find(u => u.id === runtime.inspectUnitId);
+  if (!host || !unit) return;
+
+  const tier = runtime.inspectTier || 'T9';
+  const tierNum = parseInt(tier.replace('T', ''), 10) || 9;
+  const pts = VERIFIED_SEASONAL_POINTS[tier] || 22;
+  const baseSec = TIER_BASE_TIME_WEIGHT[tier] || T9_VERIFIED_BASE_TIME_SEC;
+  const curSpeed = Math.max(0, Number(state.currentSpeedBuffPct) || 0);
+  const minBuff = state.tempBuffs.ministry50 ? MINISTRY_BUFF_PCT : 0;
+  const tmpBuff = (state.tempBuffs.speed10 ? 10 : 0) + (state.tempBuffs.speed20 ? 20 : 0);
+  const denom = 1 + (curSpeed + minBuff + tmpBuff) / 100;
+  const effSec = computeAdditiveTime(baseSec, curSpeed, minBuff, tmpBuff);
+  const batchSize = Math.max(1, Math.floor(Number(state.batchSize) || 1000));
+  const batchSec = effSec * batchSize;
+
+  const ptsPct = Math.min(100, Math.round((pts / 30) * 100));
+  const basePct = Math.min(100, Math.round((baseSec / 166) * 100));
+  const effPct = Math.min(100, Math.max(6, Math.round((effSec / 166) * 100)));
+
+  const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+
+  host.innerHTML = `
+    <button type="button" onclick="closeModal('modal-unit-inspector')" aria-label="${escapeHtml(t('modals.closeAria'))}" class="modal-close-btn z-20">✕</button>
+
+    <div class="unit-inspector-media">
+      <img src="${escapeHtml(unit.portrait)}" alt="${escapeHtml(L(unit.name))}" width="768" height="1024" />
+      <div class="unit-portrait-fade" aria-hidden="true"></div>
+      <div class="absolute bottom-4 inset-x-4 flex items-center justify-between gap-2">
+        <span class="status-chip is-qa ltr-num" dir="ltr">${escapeHtml(unit.code)}</span>
+        <span class="status-chip is-live ltr-num" dir="ltr">${escapeHtml(tier)} • ${pts} PTS</span>
+      </div>
+    </div>
+
+    <div class="unit-inspector-body space-y-5">
+      <div class="space-y-1 pe-8">
+        <span class="text-xs font-bold text-accent-2">${escapeHtml(L(unit.role))}</span>
+        <h2 id="unit-inspector-title" class="font-display text-2xl sm:text-3xl font-extrabold text-[#EAECEF]">${escapeHtml(L(unit.name))}</h2>
+        <p class="text-xs sm:text-sm text-[#B4BAC5] leading-relaxed">${escapeHtml(L(unit.summary))}</p>
+      </div>
+
+      <!-- Live T5-T10 Tier Simulator -->
+      <div class="p-4 rounded bg-[#080A0D] border border-white/[0.09] space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#EAECEF]">${escapeHtml(t('studio.inspSimTitle'))}</span>
+          <span class="text-xs font-bold text-accent-2">${getLang() === 'en' ? 'At ' : 'عند سرعة '}<span class="mono-num ltr-num" dir="ltr">+${Math.round(curSpeed + minBuff + tmpBuff)}% (${denom.toFixed(2)}x)</span></span>
+        </div>
+
+        <div class="studio-tier-grid" dir="ltr">
+          ${['T5', 'T6', 'T7', 'T8', 'T9', 'T10'].map(tr => `
+            <button type="button" onclick="setInspectorTier('${tr}')" class="studio-tier-btn ${tr === tier ? 'is-active' : ''}">${tr}</button>
+          `).join('')}
+        </div>
+
+        <input type="range" min="5" max="10" step="1" value="${tierNum}" oninput="setInspectorTier(this.value)" class="tac-range" aria-label="Tier T5 to T10" />
+
+        <div class="space-y-2.5 pt-1">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[#B4BAC5] font-semibold">${escapeHtml(t('studio.inspPointsLabel'))}</span>
+              <strong class="mono-num text-accent-2 ltr-num" dir="ltr">${pts} / 30</strong>
+            </div>
+            <div class="sim-bar-track"><div class="sim-bar-fill" style="width:${ptsPct}%"></div></div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[#B4BAC5] font-semibold">${escapeHtml(t('studio.inspBaseTimeLabel'))}</span>
+              <strong class="mono-num text-[#EAECEF] ltr-num" dir="ltr">${baseSec}s${tier === 'T9' ? ' (Verified)' : ''}</strong>
+            </div>
+            <div class="sim-bar-track"><div class="sim-bar-fill is-slate" style="width:${basePct}%"></div></div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[#B4BAC5] font-semibold">${escapeHtml(t('studio.inspEffTimeLabel'))}</span>
+              <strong class="mono-num text-[#34D399] ltr-num" dir="ltr">${effSec.toFixed(1)}s</strong>
+            </div>
+            <div class="sim-bar-track"><div class="sim-bar-fill is-ok" style="width:${effPct}%"></div></div>
+          </div>
+        </div>
+
+        <div class="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-muted font-semibold">${escapeHtml(t('studio.inspBatchTimeLabel', { size: fmtNum(batchSize) }))}</span>
+          <strong class="mono-num text-sm font-extrabold text-[#EAECEF]" dir="${getLang() === 'en' ? 'ltr' : 'rtl'}">${escapeHtml(formatDurationCompact(batchSec))}</strong>
+        </div>
+      </div>
+
+      <!-- Role Readiness Profile -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] text-center">
+          <span class="block text-[10.5px] text-muted">${escapeHtml(t('studio.inspStatDef'))}</span>
+          <strong class="mono-num text-sm font-extrabold text-[#EAECEF] ltr-num" dir="ltr">${unit.metrics.defense}</strong>
+        </div>
+        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] text-center">
+          <span class="block text-[10.5px] text-muted">${escapeHtml(t('studio.inspStatAtk'))}</span>
+          <strong class="mono-num text-sm font-extrabold text-accent-2 ltr-num" dir="ltr">${unit.metrics.firepower}</strong>
+        </div>
+        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] text-center">
+          <span class="block text-[10.5px] text-muted">${escapeHtml(t('studio.inspStatMob'))}</span>
+          <strong class="mono-num text-sm font-extrabold text-[#34D399] ltr-num" dir="ltr">${unit.metrics.mobility}</strong>
+        </div>
+      </div>
+
+      <!-- Tactical Doctrine -->
+      <div class="p-3 rounded bg-[#12151A] border border-white/[0.08] space-y-1">
+        <span class="text-[11px] font-bold text-accent-2 block">${escapeHtml(t('studio.inspDoctrineTitle'))}</span>
+        <p class="text-xs text-[#C7CDD8] leading-relaxed">${escapeHtml(L(unit.doctrine))}</p>
+      </div>
+
+      <!-- Direct Action CTA -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button type="button" onclick="applyInspectorToCalc()" class="btn-molten flex-1 py-3 px-5 text-sm text-center">
+          <span>${escapeHtml(t('studio.inspJumpCalcBtn'))}</span>
+        </button>
+        ${unit.id === 'commander' && warUnlocked ? `
+          <button type="button" onclick="closeModal('modal-unit-inspector'); enterToolFromDiorama('war');" class="btn-ghost py-3 px-4 text-xs font-bold">
+            <span>${escapeHtml(t('studio.inspJumpWarBtn'))}</span>
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+// --- CHAPTER 04: LIVE 6-PHASE DUEL & PROTECTED QA LABS ---
+function renderOpsChapter() {
+  const duelHost = document.getElementById('ops-duel-list');
+  const labsHost = document.getElementById('ops-labs-grid');
+  if (!duelHost && !labsHost) return;
+
+  if (duelHost) {
+    const prof = getCurrentServerProfile();
+    const tracked = getCurrentTrackedDuelDay();
+    const stages = getFilteredAllianceDuelStages(prof);
+    duelHost.innerHTML = stages.map(st => {
+      const isToday = tracked.configured && !tracked.isRestDay && tracked.day === st.day;
+      const dec = getDuelDecisionForDay(st.day);
+      return `
+        <div class="ops-duel-row ${isToday ? 'is-today' : ''}">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="mono-num text-xs font-bold ${isToday ? 'text-accent-2' : 'text-muted'} ltr-num" dir="ltr">0${st.day}</span>
+              <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF] truncate">${escapeHtml(st.title)}</strong>
+            </div>
+            <p class="text-[11.5px] text-muted truncate">${escapeHtml(st.tasks)}</p>
+          </div>
+          <span class="hotspot-decision-word is-${dec.tone} shrink-0">${escapeHtml(dec.word)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (labsHost) {
+    const topupQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
+    const warQa = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+    const proQa = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops20';
+
+    const cards = [
+      {
+        id: 'topup',
+        thumb: `assets/art/vista-vault.webp?v=${ver}`,
+        title: t('studio.labTopupTitle'),
+        desc: t('studio.labTopupDesc'),
+        unlocked: topupQa,
+        onclick: "enterToolFromDiorama('topup')"
+      },
+      {
+        id: 'war',
+        thumb: `assets/art/vista-warroom.webp?v=${ver}`,
+        title: t('studio.labWarTitle'),
+        desc: t('studio.labWarDesc'),
+        unlocked: warQa,
+        onclick: 'onWarHotspotClick()'
+      },
+      {
+        id: 'pro',
+        thumb: `assets/art/vista-command.webp?v=${ver}`,
+        title: t('studio.labProTitle'),
+        desc: t('studio.labProDesc'),
+        unlocked: proQa,
+        onclick: proQa ? "enterToolFromDiorama('pro')" : "voteUpcomingTool('pro_vision_scan')"
+      }
+    ];
+
+    labsHost.innerHTML = cards.map((c, idx) => `
+      <div class="ops-lab-card ${idx === 2 ? 'sm:col-span-2' : ''}">
+        <img src="${escapeHtml(c.thumb)}" alt="${escapeHtml(c.title)}" width="640" height="360" loading="lazy" decoding="async" class="ops-lab-thumb" />
+        <div class="flex items-center justify-between gap-2">
+          <strong class="font-display text-sm font-extrabold text-[#EAECEF]">${escapeHtml(c.title)}</strong>
+          <span class="status-chip ${c.unlocked ? 'is-qa' : 'is-soon'} ltr-num" dir="ltr">${escapeHtml(c.unlocked ? t('studio.statusQa') : t('studio.statusSoon'))}</span>
+        </div>
+        <p class="text-xs text-[#B4BAC5] leading-relaxed flex-1">${escapeHtml(c.desc)}</p>
+        <button type="button" onclick="${c.onclick}" class="${c.unlocked ? 'btn-molten' : 'btn-ghost'} w-full py-2 px-3 text-xs font-bold">
+          <span>${escapeHtml(c.unlocked ? t('studio.openLabBtn') : t('studio.lockedLabBtn'))}</span>
+        </button>
+      </div>
+    `).join('');
+  }
+}
+
+// --- FULL-SCREEN EDITORIAL MEGAMENU (#editorial-mega-menu) ---
+function getChapterBadgeInfo(ch) {
+  if (ch.index === 3) {
+    const anyQa = Boolean(
+      (window.TACTIKOPS_TOPUP && window.TACTIKOPS_TOPUP.isQaUnlocked && window.TACTIKOPS_TOPUP.isQaUnlocked()) ||
+      (window.TACTIKOPS_WAR && window.TACTIKOPS_WAR.isQaUnlocked && window.TACTIKOPS_WAR.isQaUnlocked()) ||
+      (window.TACTIKOPS_PRO && window.TACTIKOPS_PRO.isQaUnlocked && window.TACTIKOPS_PRO.isQaUnlocked())
+    );
+    return anyQa ? { text: t('studio.statusQa'), cls: 'is-qa' } : { text: t('studio.statusSoon'), cls: 'is-soon' };
+  }
+  return { text: t('studio.statusLive'), cls: 'is-live' };
+}
+
+function renderMegaMenu() {
+  const listHost = document.getElementById('mega-menu-list');
+  const prevHost = document.getElementById('mega-menu-preview');
+  const chapters = STUDIO_CHAPTERS || [];
+  if (!listHost || !prevHost || !chapters.length) return;
+
+  const activeIdx = Math.max(0, Math.min(chapters.length - 1, runtime.megaPreviewIndex || 0));
+
+  listHost.innerHTML = chapters.map(ch => {
+    const active = ch.index === activeIdx;
+    const badge = getChapterBadgeInfo(ch);
+    return `
+      <button type="button"
+        onmouseenter="previewMegaChapter(${ch.index})"
+        onfocus="previewMegaChapter(${ch.index})"
+        onclick="jumpFromMegaMenu(${ch.index})"
+        class="mega-chapter-row ${active ? 'is-active' : ''}">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="mono-num text-xs font-extrabold ${active ? 'text-accent-2' : 'text-muted'} ltr-num" dir="ltr">${escapeHtml(ch.num)}</span>
+          <div class="mega-thumb-wrap">
+            <img src="${escapeHtml(ch.vista)}" alt="${escapeHtml(L(ch.title))}" width="320" height="180" loading="lazy" decoding="async" />
+          </div>
+          <div class="min-w-0">
+            <div class="mega-item-title font-display text-base sm:text-xl font-extrabold text-[#EAECEF] truncate">${escapeHtml(L(ch.title))}</div>
+            <div class="text-[11.5px] text-muted truncate">${escapeHtml(L(ch.subtitle))}</div>
+          </div>
+        </div>
+        <span class="status-chip ${badge.cls} shrink-0 ltr-num" dir="ltr">${escapeHtml(badge.text)}</span>
+      </button>
+    `;
+  }).join('');
+
+  const cur = chapters[activeIdx];
+  const curBadge = getChapterBadgeInfo(cur);
+  prevHost.innerHTML = `
+    <div class="mega-preview-media">
+      <img src="${escapeHtml(cur.vista)}" alt="${escapeHtml(L(cur.title))}" width="640" height="360" />
+      <div class="unit-portrait-fade" aria-hidden="true"></div>
+      <div class="absolute top-3 inset-x-3.5 flex items-center justify-between">
+        <span class="status-chip is-qa ltr-num" dir="ltr">CH ${escapeHtml(cur.num)}</span>
+        <span class="status-chip ${curBadge.cls} ltr-num" dir="ltr">${escapeHtml(curBadge.text)}</span>
+      </div>
+      <div class="absolute bottom-3 inset-x-4">
+        <div class="font-display text-xl font-extrabold text-[#EAECEF]">${escapeHtml(L(cur.title))}</div>
+        <div class="text-xs text-accent-2 font-semibold">${escapeHtml(L(cur.subtitle))}</div>
+      </div>
+    </div>
+    <div class="p-4 sm:p-5 space-y-4">
+      <p class="text-xs sm:text-sm text-[#C7CDD8] leading-relaxed">${escapeHtml(L(cur.desc))}</p>
+      <button type="button" onclick="jumpFromMegaMenu(${cur.index})" class="btn-molten w-full py-3 px-5 text-sm text-center">
+        <span>${escapeHtml(t('studio.menuJumpBtn'))} (${escapeHtml(cur.num)})</span>
+      </button>
+    </div>
+  `;
+}
+
+function previewMegaChapter(idx) {
+  if (runtime.megaPreviewIndex === idx) return;
+  runtime.megaPreviewIndex = idx;
+  playUiCue('hover');
+  renderMegaMenu();
+}
+
+function jumpFromMegaMenu(idx) {
+  toggleMegaMenu(false);
+  scrollToStudioChapter(idx);
+}
+
+function toggleMegaMenu(forceState) {
+  const menu = document.getElementById('editorial-mega-menu');
+  const btn = document.getElementById('header-menu-btn');
+  const lbl = document.getElementById('header-menu-label');
+  if (!menu) return;
+
+  const next = typeof forceState === 'boolean' ? forceState : !runtime.megaMenuOpen;
+  if (next === runtime.megaMenuOpen && !menu.classList.contains('hidden') === next) return;
+
+  runtime.megaMenuOpen = next;
+  if (next) {
+    toggleAudioStudioPopover(false);
+    runtime.megaPreviewIndex = window.TACTIKOPS_STAGE ? window.TACTIKOPS_STAGE.getActiveChapter() : 0;
+    renderMegaMenu();
+    menu.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    playUiCue('whoosh');
+  } else {
+    menu.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  if (btn) {
+    btn.classList.toggle('is-open', next);
+    btn.setAttribute('aria-expanded', String(next));
+  }
+  if (lbl) {
+    lbl.textContent = next ? t('studio.menuClose') : t('studio.menuBtn');
+  }
+}
+
+// --- OPTIONAL AUDIO STUDIO HEADER POPOVER (MUTED BY DEFAULT) ---
+function syncAudioStudioUi() {
+  const aud = window.TACTIKOPS_AUDIO;
+  if (!aud) return;
+  const s = aud.getState();
+
+  const btn = document.getElementById('header-audio-btn');
+  const iconOff = document.getElementById('header-audio-icon-off');
+  const iconOn = document.getElementById('header-audio-icon-on');
+  const mutePill = document.getElementById('audio-mute-pill');
+  const sfxState = document.getElementById('audio-sfx-state');
+  const ambBtn = document.getElementById('audio-ambient-btn');
+  const ambState = document.getElementById('audio-ambient-state');
+  const volLabel = document.getElementById('audio-vol-label');
+  const volSlider = document.getElementById('audio-vol-slider');
+
+  if (btn) btn.classList.toggle('is-active', s.active);
+  if (iconOff) iconOff.classList.toggle('hidden', s.active);
+  if (iconOn) iconOn.classList.toggle('hidden', !s.active);
+
+  if (mutePill) {
+    mutePill.textContent = s.active ? t('studio.audioActive') : t('studio.audioMuted');
+    mutePill.classList.toggle('is-on', s.active);
+  }
+  if (sfxState) {
+    const on = !s.muted && s.sfxEnabled;
+    sfxState.textContent = on ? t('studio.audioOn') : t('studio.audioOff');
+    sfxState.classList.toggle('is-on', on);
+  }
+  if (ambBtn) {
+    ambBtn.disabled = !s.hasAmbient;
+  }
+  if (ambState) {
+    if (!s.hasAmbient) {
+      ambState.textContent = t('studio.audioAmbientUnset');
+      ambState.classList.remove('is-on');
+    } else {
+      const on = !s.muted && s.musicEnabled;
+      ambState.textContent = on ? t('studio.audioOn') : t('studio.audioOff');
+      ambState.classList.toggle('is-on', on);
+    }
+  }
+  const pct = Math.round(s.masterVolume * 100);
+  if (volLabel) volLabel.textContent = `${pct}%`;
+  if (volSlider) volSlider.value = String(pct);
+}
+
+function toggleAudioStudioPopover(forceState) {
+  const pop = document.getElementById('audio-studio-popover');
+  const btn = document.getElementById('header-audio-btn');
+  if (!pop) return;
+  const next = typeof forceState === 'boolean' ? forceState : !runtime.audioPopoverOpen;
+  runtime.audioPopoverOpen = next;
+  pop.classList.toggle('hidden', !next);
+  if (btn) btn.setAttribute('aria-expanded', String(next));
+  if (next) syncAudioStudioUi();
+}
+
+function toggleAudioMasterMute() {
+  const aud = window.TACTIKOPS_AUDIO;
+  if (!aud) return;
+  const cur = aud.getState();
+  aud.setMuted(!cur.muted);
+  if (!aud.getState().muted) aud.playClick();
+  syncAudioStudioUi();
+}
+
+function toggleAudioSfx() {
+  const aud = window.TACTIKOPS_AUDIO;
+  if (!aud) return;
+  const cur = aud.getState();
+  const next = !(!cur.muted && cur.sfxEnabled);
+  aud.setSfxEnabled(next);
+  if (next) aud.playClick();
+  syncAudioStudioUi();
+}
+
+function toggleAudioAmbient() {
+  const aud = window.TACTIKOPS_AUDIO;
+  if (!aud) return;
+  const cur = aud.getState();
+  if (!cur.hasAmbient) return;
+  aud.setMusicEnabled(!cur.musicEnabled);
+  syncAudioStudioUi();
+}
+
+function onAudioVolumeInput(val) {
+  const aud = window.TACTIKOPS_AUDIO;
+  if (!aud) return;
+  aud.setVolume((Number(val) || 0) / 100);
+  syncAudioStudioUi();
+}
+
+document.addEventListener('pointerdown', e => {
+  if (!runtime.audioPopoverOpen) return;
+  const wrap = document.getElementById('header-audio-wrap');
+  if (wrap && !wrap.contains(e.target)) {
+    toggleAudioStudioPopover(false);
+  }
+});
 
 // ---------------------------------------------------------------------
 // 2. FORMATTING & ESCAPING HELPERS
@@ -2863,14 +3347,16 @@ function updateUtcResetCountdown() {
   const el = document.getElementById('utc-reset-countdown');
   const spatialClock = document.getElementById('spatial-reset-clock');
   const wsClock = document.getElementById('workspace-reset-clock');
+  const opsClock = document.getElementById('ops-reset-clock');
   const localClockEl = document.getElementById('local-reset-clock');
-  if (!el && !spatialClock && !wsClock) return;
+  if (!el && !spatialClock && !wsClock && !opsClock) return;
   const now = new Date();
   const utcDateKey = `${now.getUTCFullYear()}-${now.getUTCMonth()}-${now.getUTCDate()}`;
   if (runtime.lastUtcDateKey !== null && runtime.lastUtcDateKey !== utcDateKey) {
     runtime.lastUtcDateKey = utcDateKey;
     renderServerTacticalStrip();
     renderAllianceDuelReminder();
+    renderOpsChapter();
     if (runtime.currentStep === 3) renderStep3DistrictPickers();
   } else {
     runtime.lastUtcDateKey = utcDateKey;
@@ -2890,6 +3376,7 @@ function updateUtcResetCountdown() {
   if (el) el.textContent = clockStr;
   if (spatialClock) spatialClock.textContent = clockStr;
   if (wsClock) wsClock.textContent = clockStr;
+  if (opsClock) opsClock.textContent = clockStr;
 }
 
 function startUtcResetTimer() {
@@ -4512,8 +4999,8 @@ function copyWeeklyPlanBroadcast() {
 function hasOpenAppModal() {
   const ids = [
     'modal-onboarding', 'modal-smart-setup', 'modal-decision-drawer',
-    'modal-war-lock', 'modal-plans', 'modal-about', 'modal-privacy',
-    'modal-contact', 'modal-ics-export', 'modal-alliance-plan'
+    'modal-war-lock', 'modal-unit-inspector', 'modal-plans', 'modal-about',
+    'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'
   ];
   return ids.some(id => {
     const el = document.getElementById(id);
@@ -4523,6 +5010,14 @@ function hasOpenAppModal() {
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    if (runtime.megaMenuOpen) {
+      toggleMegaMenu(false);
+      return;
+    }
+    if (runtime.audioPopoverOpen) {
+      toggleAudioStudioPopover(false);
+      return;
+    }
     const ob = document.getElementById('modal-onboarding');
     if (ob && !ob.classList.contains('hidden')) skipServerOnboarding();
     const ss = document.getElementById('modal-smart-setup');
@@ -4530,15 +5025,22 @@ window.addEventListener('keydown', e => {
     if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.closeWarModal === 'function') {
       window.TACTIKOPS_WAR.closeWarModal();
     }
-    ['modal-decision-drawer', 'modal-war-lock', 'modal-plans', 'modal-about', 'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'].forEach(closeModal);
+    ['modal-unit-inspector', 'modal-decision-drawer', 'modal-war-lock', 'modal-plans', 'modal-about', 'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'].forEach(closeModal);
     return;
   }
 
-  // PC Quick Tool Switch Shortcuts (1-4), safely ignored inside inputs or open modals
+  // PC Quick Shortcuts (1-4, M), safely ignored inside inputs or open modals
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = String(e.target?.tagName || '').toUpperCase();
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
   if (hasOpenAppModal()) return;
+
+  if (e.key === 'm' || e.key === 'M') {
+    e.preventDefault();
+    toggleMegaMenu();
+    return;
+  }
+  if (runtime.megaMenuOpen) return;
 
   if (e.key === '1') {
     enterToolFromDiorama('troops');
@@ -4587,6 +5089,14 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.render === 'function') {
     window.TACTIKOPS_WAR.render();
+  }
+
+  renderLiveStudioCalc();
+  renderUnitGallery();
+  renderOpsChapter();
+  syncAudioStudioUi();
+  if (window.TACTIKOPS_AUDIO && typeof window.TACTIKOPS_AUDIO.subscribe === 'function') {
+    window.TACTIKOPS_AUDIO.subscribe(syncAudioStudioUi);
   }
 
   initSpatialParallaxAndCanvas();

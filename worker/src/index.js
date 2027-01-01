@@ -2,10 +2,10 @@
    TactikOps Pro API — Isolated Cloudflare Worker (worker/src/index.js)
    Gate 2: Zero-Retention RAM-Only Vision Scanner, 4 Anti-Sharing Locks,
            Gateway-Agnostic Polar Webhook & Gift Pass Code Engine
-   Version: tactikops19 | Zero Hardcoded Secrets | Zero Image Persistence
+   Version: tactikops20 | Zero Hardcoded Secrets | Zero Image Persistence
    ===================================================================== */
 
-const WORKER_VERSION = 'tactikops19';
+const WORKER_VERSION = 'tactikops20';
 const DEFAULT_MONTHLY_LIMIT = 120;
 const DEFAULT_RATE_LIMIT_PER_MIN = 5;
 const DEFAULT_MAX_DEVICES = 2;
