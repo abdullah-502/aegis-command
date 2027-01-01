@@ -186,10 +186,15 @@ window.TACTIKOPS_PRO = (() => {
     imageBytes: null,     // Uint8Array held in RAM ONLY until scan completes
     scanning: false,
     activating: false,
+    controlsOpen: false,
     errorMsg: '',
     lastScan: null,       // { scanType, lang, mode, data }
     demoCounter: 1
   };
+
+  function onToggleControls(isOpen) {
+    mem.controlsOpen = Boolean(isOpen);
+  }
 
   function clearTransientImage() {
     mem.imageBytes = null;
@@ -485,6 +490,7 @@ window.TACTIKOPS_PRO = (() => {
     mem.errorMsg = '';
 
     if (!session.activated) {
+      mem.controlsOpen = true;
       mem.errorMsg = t('pro.errNeedActivation');
       render();
       return;
@@ -812,173 +818,179 @@ window.TACTIKOPS_PRO = (() => {
         </button>
       </div>
 
-      <div class="p-4 sm:p-6 space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="space-y-0.5">
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('pro.title'))}</h2>
-            <p class="text-xs text-muted">${esc(t('pro.subtitle'))}</p>
-          </div>
+      <div class="p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('pro.title'))}</h2>
           <span class="cal-status-badge ${session.activated ? 'is-calibrated' : ''}">${esc(planLabel)}</span>
         </div>
 
-        <!-- Anti-Sharing & Fair-Use Telemetry Strip -->
-        <div class="pro-telemetry-grid">
-          <div class="pro-telemetry-cell">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-muted">${esc(t('pro.quotaLabel'))}</span>
-              <strong id="pro-quota-readout" class="mono-num text-xs text-[#EAECEF]" dir="ltr">${remaining} / ${session.limit}</strong>
-            </div>
-            <div class="pro-bar-track" aria-hidden="true">
-              <div class="pro-bar-fill" style="width:${pctLeft}%"></div>
-            </div>
-            <span class="text-[11px] text-muted">${esc(t('pro.quotaUnit', { rem: remaining, limit: session.limit }))}</span>
-          </div>
-
-          <div class="pro-telemetry-cell">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-muted">${esc(t('pro.devicesLabel'))}</span>
-              <strong id="pro-devices-readout" class="mono-num text-xs text-accent-2" dir="ltr">${session.activeDevices} / ${session.maxDevices}</strong>
-            </div>
-            <span class="text-[11px] text-muted">${esc(t('pro.devicesHint'))}</span>
-          </div>
-
-          <div class="pro-telemetry-cell">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-muted">${esc(t('pro.lockPolicyLabel'))}</span>
-              <strong class="mono-num text-xs text-[#34D399]">RAM-ONLY</strong>
-            </div>
-            <span class="text-[11px] text-muted">${esc(t('pro.lockPolicyHint'))}</span>
-          </div>
-        </div>
-
-        <!-- Gift Pass / Subscription Activation Strip -->
-        <div class="tac-section space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="pro-code-input" class="text-xs font-bold text-[#B4BAC5]">${esc(t('pro.activateLabel'))}</label>
-            <div class="flex items-center gap-2">
-              ${!apiBase ? `
-                <button type="button" id="btn-pro-fill-demo" onclick="window.TACTIKOPS_PRO.fillDemoGiftCode()" class="quick-chip mono-num">
-                  ${esc(t('pro.fillDemoBtn'))}
-                </button>
-              ` : ''}
-              ${session.activated ? `
-                <button type="button" onclick="window.TACTIKOPS_PRO.deactivatePass()" class="quick-chip quick-chip-clear">
-                  ${esc(t('pro.signOutBtn'))}
-                </button>
-              ` : ''}
-            </div>
-          </div>
-
-          <form onsubmit="window.TACTIKOPS_PRO.activatePass(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input
-              id="pro-code-input"
-              type="text"
-              lang="en"
-              dir="ltr"
-              autocomplete="off"
-              spellcheck="false"
-              maxlength="24"
-              value="${esc(mem.codeDraft || session.activeCode || '')}"
-              oninput="window.TACTIKOPS_PRO.onCodeInput(this.value)"
-              placeholder="TACTIK-XXXX-XXXX"
-              class="tactik-input flex-1 px-3 py-2 mono-num text-sm font-bold tracking-wider uppercase"
-            />
-            <button type="submit" id="btn-pro-activate" ${mem.activating ? 'disabled' : ''} class="btn-plan-save py-2 px-5 text-xs sm:text-sm shrink-0">
-              ${esc(mem.activating ? t('pro.activatingBtn') : t('pro.activateBtn'))}
-            </button>
-          </form>
-        </div>
-
-        <!-- Scan Mode Switcher -->
-        <div class="tac-section space-y-3">
-          <span class="text-xs font-bold text-muted uppercase tracking-wider block">${esc(t('pro.scanTypeLabel'))}</span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" id="pro-mode-barracks" onclick="window.TACTIKOPS_PRO.setScanType('barracks_speedups')" class="mode-tab-btn ${mem.scanType === 'barracks_speedups' ? 'is-active' : ''}" aria-pressed="${mem.scanType === 'barracks_speedups'}">
-              <span>${esc(t('pro.modeBarracks'))}</span>
-            </button>
-            <button type="button" id="pro-mode-battle" onclick="window.TACTIKOPS_PRO.setScanType('battle_report')" class="mode-tab-btn ${mem.scanType === 'battle_report' ? 'is-active' : ''}" aria-pressed="${mem.scanType === 'battle_report'}">
-              <span>${esc(t('pro.modeBattle'))}</span>
-            </button>
-          </div>
-
-          <!-- Sharp Single-Line Zero-Retention Privacy Notice -->
-          <div class="pro-privacy-line" role="note">
-            <svg class="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polygon points="12,2 21,6 21,13 12,22 3,13 3,6" />
-              <path d="M12 8v5M12 16h.01" stroke-linecap="square" />
-            </svg>
-            <p class="text-xs text-[#EAECEF]">${esc(t('pro.privacyLine'))}</p>
-          </div>
-
-          <!-- Drag & Drop / File Picker Zone -->
-          <div
-            id="pro-dropzone"
-            class="pro-dropzone ${mem.fileMeta ? 'has-file' : ''}"
-            ondragover="event.preventDefault(); this.classList.add('is-dragover');"
-            ondragleave="this.classList.remove('is-dragover');"
-            ondrop="event.preventDefault(); this.classList.remove('is-dragover'); window.TACTIKOPS_PRO.handleDrop(event);"
-            onclick="document.getElementById('pro-file-input').click()"
-            role="button"
-            tabindex="0"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); document.getElementById('pro-file-input').click();}"
-          >
-            <input
-              id="pro-file-input"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              class="hidden"
-              onchange="window.TACTIKOPS_PRO.handleFileSelect(this.files)"
-            />
-            <svg class="w-6 h-6 text-accent-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" />
-              <path d="M8 14l3-3 3 3 3-4 4 4" stroke-linecap="square" stroke-linejoin="miter" />
-              <rect x="7" y="7" width="2" height="2" fill="currentColor" stroke="none" />
-            </svg>
-            ${mem.fileMeta ? `
-              <div class="space-y-0.5 text-center">
-                <strong class="text-xs sm:text-sm text-[#EAECEF] block break-all">${esc(mem.fileMeta.name)}</strong>
-                <span class="mono-num text-[11px] text-[#34D399]" dir="ltr">${esc(mem.fileMeta.mimeType.replace('image/', '').toUpperCase())} • ${esc(formatBytes(mem.fileMeta.sizeBytes))} • RAM READY</span>
-              </div>
-            ` : `
-              <div class="space-y-0.5 text-center">
-                <strong class="text-xs sm:text-sm text-[#EAECEF] block">${esc(t('pro.dropTitle'))}</strong>
-                <span class="text-[11px] text-muted block">${esc(t('pro.dropSub'))}</span>
-              </div>
-            `}
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btn-pro-sample-img" onclick="window.TACTIKOPS_PRO.loadSandboxTestImage()" class="quick-chip">
-                ${esc(t('pro.loadSampleBtn'))}
-              </button>
-              ${mem.fileMeta ? `
-                <button type="button" onclick="window.TACTIKOPS_PRO.clearImage()" class="quick-chip quick-chip-clear">
-                  ${esc(t('pro.clearFileBtn'))}
-                </button>
-              ` : ''}
-            </div>
-            <span class="mono-num text-[11px] text-muted" dir="ltr">PNG / JPEG / WebP • MAX 4MB</span>
-          </div>
-
-          ${mem.errorMsg ? `
-            <div id="pro-error-banner" role="alert" class="pro-error-banner">
-              <span>${esc(mem.errorMsg)}</span>
-            </div>
-          ` : ''}
-
-          <button
-            type="button"
-            id="btn-pro-scan"
-            onclick="window.TACTIKOPS_PRO.runVisionScan()"
-            ${mem.scanning ? 'disabled' : ''}
-            class="btn-molten w-full py-3 px-6 text-sm sm:text-base flex items-center justify-center gap-2"
-          >
-            <span>${esc(mem.scanning ? t('pro.scanningBtn') : t('pro.scanBtn'))}</span>
+        <!-- Visual Scan Mode Switcher -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="pro-mode-barracks" onclick="window.TACTIKOPS_PRO.setScanType('barracks_speedups')" class="mode-tab-btn ${mem.scanType === 'barracks_speedups' ? 'is-active' : ''}" aria-pressed="${mem.scanType === 'barracks_speedups'}">
+            <span>${esc(t('pro.modeBarracks'))}</span>
+          </button>
+          <button type="button" id="pro-mode-battle" onclick="window.TACTIKOPS_PRO.setScanType('battle_report')" class="mode-tab-btn ${mem.scanType === 'battle_report' ? 'is-active' : ''}" aria-pressed="${mem.scanType === 'battle_report'}">
+            <span>${esc(t('pro.modeBattle'))}</span>
           </button>
         </div>
 
+        <!-- Drag & Drop / File Picker Zone -->
+        <div
+          id="pro-dropzone"
+          class="pro-dropzone ${mem.fileMeta ? 'has-file' : ''}"
+          ondragover="event.preventDefault(); this.classList.add('is-dragover');"
+          ondragleave="this.classList.remove('is-dragover');"
+          ondrop="event.preventDefault(); this.classList.remove('is-dragover'); window.TACTIKOPS_PRO.handleDrop(event);"
+          onclick="document.getElementById('pro-file-input').click()"
+          role="button"
+          tabindex="0"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); document.getElementById('pro-file-input').click();}"
+        >
+          <input
+            id="pro-file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            class="hidden"
+            onchange="window.TACTIKOPS_PRO.handleFileSelect(this.files)"
+          />
+          <svg class="w-6 h-6 text-accent-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" />
+            <path d="M8 14l3-3 3 3 3-4 4 4" stroke-linecap="square" stroke-linejoin="miter" />
+            <rect x="7" y="7" width="2" height="2" fill="currentColor" stroke="none" />
+          </svg>
+          ${mem.fileMeta ? `
+            <div class="space-y-0.5 text-center">
+              <strong class="text-xs sm:text-sm text-[#EAECEF] block break-all">${esc(mem.fileMeta.name)}</strong>
+              <span class="mono-num text-[11px] text-[#34D399]" dir="ltr">${esc(mem.fileMeta.mimeType.replace('image/', '').toUpperCase())} • ${esc(formatBytes(mem.fileMeta.sizeBytes))} • RAM READY</span>
+            </div>
+          ` : `
+            <div class="space-y-0.5 text-center">
+              <strong class="text-xs sm:text-sm text-[#EAECEF] block">${esc(t('pro.dropTitle'))}</strong>
+              <span class="text-[11px] text-muted block">${esc(t('pro.dropSub'))}</span>
+            </div>
+          `}
+        </div>
+
+        ${mem.errorMsg ? `
+          <div id="pro-error-banner" role="alert" class="pro-error-banner">
+            <span>${esc(mem.errorMsg)}</span>
+          </div>
+        ` : ''}
+
+        <!-- Single Primary Action -->
+        <button
+          type="button"
+          id="btn-pro-scan"
+          onclick="window.TACTIKOPS_PRO.runVisionScan()"
+          ${mem.scanning ? 'disabled' : ''}
+          class="btn-molten w-full py-3 px-6 text-sm sm:text-base flex items-center justify-center gap-2"
+        >
+          <span>${esc(mem.scanning ? t('pro.scanningBtn') : t('pro.scanBtn'))}</span>
+        </button>
+
         ${renderResultPanel()}
+
+        <!-- Progressive Disclosure Drawer: Telemetry, Pass Activation, Privacy & Sample Controls -->
+        <details id="pro-controls-drawer" class="adv-drawer controls-drawer" ${mem.controlsOpen ? 'open' : ''} ontoggle="window.TACTIKOPS_PRO.onToggleControls(this.open)">
+          <summary>
+            <span>${esc(t('spatial.controlsLabel'))}</span>
+            <span class="flex items-center gap-2 text-xs text-muted">
+              <span id="pro-quota-readout" class="mono-num text-[11px] text-accent-2" dir="ltr">${remaining} / ${session.limit}</span>
+              <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+              </svg>
+            </span>
+          </summary>
+          <div class="adv-drawer-body space-y-4">
+            <div class="pro-telemetry-grid">
+              <div class="pro-telemetry-cell">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-muted">${esc(t('pro.quotaLabel'))}</span>
+                  <strong class="mono-num text-xs text-[#EAECEF]" dir="ltr">${remaining} / ${session.limit}</strong>
+                </div>
+                <div class="pro-bar-track" aria-hidden="true">
+                  <div class="pro-bar-fill" style="width:${pctLeft}%"></div>
+                </div>
+                <span class="text-[11px] text-muted">${esc(t('pro.quotaUnit', { rem: remaining, limit: session.limit }))}</span>
+              </div>
+
+              <div class="pro-telemetry-cell">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-muted">${esc(t('pro.devicesLabel'))}</span>
+                  <strong id="pro-devices-readout" class="mono-num text-xs text-accent-2" dir="ltr">${session.activeDevices} / ${session.maxDevices}</strong>
+                </div>
+                <span class="text-[11px] text-muted">${esc(t('pro.devicesHint'))}</span>
+              </div>
+
+              <div class="pro-telemetry-cell">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-muted">${esc(t('pro.lockPolicyLabel'))}</span>
+                  <strong class="mono-num text-xs text-[#34D399]">RAM-ONLY</strong>
+                </div>
+                <span class="text-[11px] text-muted">${esc(t('pro.lockPolicyHint'))}</span>
+              </div>
+            </div>
+
+            <div class="tac-section space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="pro-code-input" class="text-xs font-bold text-[#B4BAC5]">${esc(t('pro.activateLabel'))}</label>
+                <div class="flex items-center gap-2">
+                  ${!apiBase ? `
+                    <button type="button" id="btn-pro-fill-demo" onclick="window.TACTIKOPS_PRO.fillDemoGiftCode()" class="quick-chip mono-num">
+                      ${esc(t('pro.fillDemoBtn'))}
+                    </button>
+                  ` : ''}
+                  ${session.activated ? `
+                    <button type="button" onclick="window.TACTIKOPS_PRO.deactivatePass()" class="quick-chip quick-chip-clear">
+                      ${esc(t('pro.signOutBtn'))}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <form onsubmit="window.TACTIKOPS_PRO.activatePass(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  id="pro-code-input"
+                  type="text"
+                  lang="en"
+                  dir="ltr"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="24"
+                  value="${esc(mem.codeDraft || session.activeCode || '')}"
+                  oninput="window.TACTIKOPS_PRO.onCodeInput(this.value)"
+                  placeholder="TACTIK-XXXX-XXXX"
+                  class="tactik-input flex-1 px-3 py-2 mono-num text-sm font-bold tracking-wider uppercase"
+                />
+                <button type="submit" id="btn-pro-activate" ${mem.activating ? 'disabled' : ''} class="btn-plan-save py-2 px-5 text-xs sm:text-sm shrink-0">
+                  ${esc(mem.activating ? t('pro.activatingBtn') : t('pro.activateBtn'))}
+                </button>
+              </form>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-pro-sample-img" onclick="window.TACTIKOPS_PRO.loadSandboxTestImage()" class="quick-chip">
+                  ${esc(t('pro.loadSampleBtn'))}
+                </button>
+                ${mem.fileMeta ? `
+                  <button type="button" onclick="window.TACTIKOPS_PRO.clearImage()" class="quick-chip quick-chip-clear">
+                    ${esc(t('pro.clearFileBtn'))}
+                  </button>
+                ` : ''}
+              </div>
+              <span class="mono-num text-[11px] text-muted" dir="ltr">PNG / JPEG / WebP • MAX 4MB</span>
+            </div>
+
+            <div class="pro-privacy-line" role="note">
+              <svg class="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="12,2 21,6 21,13 12,22 3,13 3,6" />
+                <path d="M12 8v5M12 16h.01" stroke-linecap="square" />
+              </svg>
+              <p class="text-xs text-[#EAECEF]">${esc(t('pro.privacyLine'))}</p>
+            </div>
+          </div>
+        </details>
       </div>
     `;
   }
@@ -1013,6 +1025,7 @@ window.TACTIKOPS_PRO = (() => {
     handleDrop,
     loadSandboxTestImage,
     clearImage,
+    onToggleControls,
     runVisionScan,
     applyBarracksToCalculator,
     copyBattleReport

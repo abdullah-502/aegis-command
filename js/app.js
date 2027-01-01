@@ -14,6 +14,7 @@ const {
 
 const {
   PRIVATE_VOTE_ENDPOINT,
+  HERO_MEDIA_CONFIG,
   MINISTRY_BUFF_PCT,
   HERO_GENERATIONS,
   DUEL_DAY_OPTIONS,
@@ -319,8 +320,12 @@ let savedPlans = loadSavedPlans();
 let votedTools = loadVotes();
 
 const runtime = {
+  viewMode: 'lobby', // 'lobby' | 'workspace'
   currentStep: 1,
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  spatialRafId: null,
+  spatialResizeBound: false,
+  spatialState: { tx: 0, ty: 0, cx: 0, cy: 0, particles: [] },
   utcTimerId: null,
   lastUtcDateKey: null,
   lastCalcSnapshot: null,
@@ -410,6 +415,7 @@ function switchLanguage(lang) {
 function rerenderAllDynamicViews() {
   renderWizardBreadcrumb();
   renderServerTacticalStrip();
+  syncSpatialHotspotsStatus();
   renderUpcomingTools();
   renderAllianceDuelReminder();
   updateHeaderPlansBadge();
@@ -515,6 +521,315 @@ function switchActiveTool(tool) {
   }
 
   window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+}
+
+// ---------------------------------------------------------------------
+// 1C. SPATIAL LIVING DIORAMA (HERO MEDIA SLOT + 3D PARALLAX + CANVAS)
+// ---------------------------------------------------------------------
+function initHeroMediaSlot() {
+  const slot = document.getElementById('hero-media-slot');
+  if (!slot || !HERO_MEDIA_CONFIG) return;
+  const cfg = HERO_MEDIA_CONFIG;
+  const alt = escapeHtml(L(cfg.alt) || 'TactikOps Command Table');
+
+  if (cfg.type === 'video' && Array.isArray(cfg.videoSources) && cfg.videoSources.length > 0) {
+    const sourcesHtml = cfg.videoSources
+      .map(s => `<source src="${escapeHtml(s.src)}" type="${escapeHtml(s.type)}" />`)
+      .join('');
+    slot.innerHTML = `
+      <video class="spatial-media-el" autoplay muted loop playsinline preload="metadata" poster="${escapeHtml(cfg.poster || cfg.src || '')}">
+        ${sourcesHtml}
+      </video>
+    `;
+    return;
+  }
+
+  if (cfg.type === 'glb' && cfg.glbSrc) {
+    if (!window.customElements || !window.customElements.get('model-viewer')) {
+      const modScript = document.createElement('script');
+      modScript.type = 'module';
+      modScript.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
+      document.head.appendChild(modScript);
+    }
+    slot.innerHTML = `
+      <model-viewer
+        src="${escapeHtml(cfg.glbSrc)}"
+        poster="${escapeHtml(cfg.poster || cfg.src || '')}"
+        alt="${alt}"
+        auto-rotate
+        camera-controls
+        disable-zoom
+        interaction-prompt="none"
+        class="spatial-media-el"
+      ></model-viewer>
+    `;
+    return;
+  }
+
+  slot.innerHTML = `<img src="${escapeHtml(cfg.src)}" alt="${alt}" width="1280" height="720" loading="eager" decoding="async" class="spatial-media-el" />`;
+}
+
+function buildSpatialParticles(w, h) {
+  const isMobile = window.innerWidth < 768;
+  const count = isMobile ? 10 : 18;
+  const arr = [];
+  for (let i = 0; i < count; i++) {
+    arr.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 0.7 + Math.random() * 1.15,
+      vx: (Math.random() - 0.5) * 0.14,
+      vy: -0.06 - Math.random() * 0.12,
+      a: 0.08 + Math.random() * 0.18,
+      amber: i % 4 === 0
+    });
+  }
+  return arr;
+}
+
+function resizeSpatialCanvas() {
+  const canvas = document.getElementById('spatial-ambient-canvas');
+  const world = document.getElementById('spatial-world');
+  if (!canvas || !world) return;
+  const rect = world.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  runtime.spatialState.particles = buildSpatialParticles(canvas.width, canvas.height);
+}
+
+function drawSpatialAmbientFrame(ts) {
+  const canvas = document.getElementById('spatial-ambient-canvas');
+  const stage = document.getElementById('spatial-stage-card');
+  if (!canvas || !stage) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const s = runtime.spatialState;
+  const ease = runtime.reducedMotion ? 1 : 0.085;
+  s.cx += (s.tx - s.cx) * ease;
+  s.cy += (s.ty - s.cy) * ease;
+
+  if (!runtime.reducedMotion) {
+    const tiltX = (-s.cy * 4.2).toFixed(3);
+    const tiltY = (s.cx * 5.6).toFixed(3);
+    stage.style.setProperty('--px', s.cx.toFixed(4));
+    stage.style.setProperty('--py', s.cy.toFixed(4));
+    stage.style.setProperty('--tilt-x', `${tiltX}deg`);
+    stage.style.setProperty('--tilt-y', `${tiltY}deg`);
+  }
+
+  const w = canvas.width;
+  const h = canvas.height;
+  if (w < 10 || h < 10) return;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // 1. Soft Volumetric Dim Amber Key Light Cone (Upper-Left Studio Beam — 1% Amber Discipline)
+  const gx = w * (0.24 + s.cx * 0.045);
+  const gy = h * (0.22 + s.cy * 0.035);
+  const grad = ctx.createRadialGradient(gx, gy, w * 0.02, gx, gy, Math.max(w, h) * 0.62);
+  grad.addColorStop(0, 'rgba(255, 107, 26, 0.085)');
+  grad.addColorStop(0.45, 'rgba(217, 119, 36, 0.03)');
+  grad.addColorStop(1, 'rgba(5, 6, 8, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 2. Subtle Perspective Depth Grid Lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.024)';
+  ctx.lineWidth = 1;
+  const horizonY = h * 0.24;
+  const centerX = w * (0.5 + s.cx * 0.02);
+  ctx.beginPath();
+  for (let i = -4; i <= 4; i++) {
+    ctx.moveTo(centerX + i * (w * 0.065), horizonY);
+    ctx.lineTo(centerX + i * (w * 0.22), h);
+  }
+  const rows = 4;
+  for (let r = 1; r <= rows; r++) {
+    const tNorm = r / (rows + 1);
+    const ry = horizonY + (h - horizonY) * (tNorm * tNorm);
+    ctx.moveTo(0, ry);
+    ctx.lineTo(w, ry);
+  }
+  ctx.stroke();
+
+  // 3. Slow Drifting Atmospheric Dust Motes
+  const pts = s.particles;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (!runtime.reducedMotion) {
+      p.x += p.vx + s.cx * 0.06;
+      p.y += p.vy;
+      if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
+      if (p.x < -4) p.x = w + 4;
+      if (p.x > w + 4) p.x = -4;
+    }
+    const pulse = runtime.reducedMotion ? 1 : (0.72 + 0.28 * Math.sin((ts || 0) * 0.0011 + i));
+    ctx.fillStyle = p.amber
+      ? `rgba(255, 176, 103, ${(p.a * pulse).toFixed(3)})`
+      : `rgba(234, 236, 239, ${(p.a * 0.65 * pulse).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function stopSpatialLoop() {
+  if (runtime.spatialRafId !== null) {
+    cancelAnimationFrame(runtime.spatialRafId);
+    runtime.spatialRafId = null;
+  }
+}
+
+function startSpatialLoop() {
+  stopSpatialLoop();
+  if (runtime.viewMode !== 'lobby') return;
+  resizeSpatialCanvas();
+  if (runtime.reducedMotion) {
+    drawSpatialAmbientFrame(0);
+    return;
+  }
+  const tick = ts => {
+    if (runtime.viewMode !== 'lobby' || document.hidden) {
+      runtime.spatialRafId = null;
+      return;
+    }
+    drawSpatialAmbientFrame(ts);
+    runtime.spatialRafId = requestAnimationFrame(tick);
+  };
+  runtime.spatialRafId = requestAnimationFrame(tick);
+}
+
+function initSpatialParallaxAndCanvas() {
+  const stage = document.getElementById('spatial-stage-card');
+  if (!stage) return;
+
+  const setTargetFromClient = (clientX, clientY) => {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+    runtime.spatialState.tx = Math.max(-1, Math.min(1, nx));
+    runtime.spatialState.ty = Math.max(-1, Math.min(1, ny));
+  };
+
+  stage.addEventListener('mousemove', e => {
+    if (runtime.reducedMotion) return;
+    setTargetFromClient(e.clientX, e.clientY);
+  }, { passive: true });
+
+  stage.addEventListener('mouseleave', () => {
+    runtime.spatialState.tx = 0;
+    runtime.spatialState.ty = 0;
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', e => {
+    if (runtime.reducedMotion || !e.touches || !e.touches[0]) return;
+    setTargetFromClient(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  stage.addEventListener('touchend', () => {
+    runtime.spatialState.tx = 0;
+    runtime.spatialState.ty = 0;
+  }, { passive: true });
+
+  if (typeof window.DeviceOrientationEvent !== 'undefined' && !runtime.reducedMotion) {
+    window.addEventListener('deviceorientation', e => {
+      if (runtime.viewMode !== 'lobby') return;
+      if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
+        runtime.spatialState.tx = Math.max(-1, Math.min(1, e.gamma / 28));
+        runtime.spatialState.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 28));
+      }
+    }, { passive: true });
+  }
+
+  if (!runtime.spatialResizeBound) {
+    runtime.spatialResizeBound = true;
+    window.addEventListener('resize', () => {
+      if (runtime.viewMode === 'lobby') {
+        resizeSpatialCanvas();
+        if (runtime.reducedMotion) drawSpatialAmbientFrame(0);
+      }
+    }, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopSpatialLoop();
+      else if (runtime.viewMode === 'lobby') startSpatialLoop();
+    });
+  }
+
+  startSpatialLoop();
+}
+
+function enterToolFromDiorama(tool) {
+  runtime.viewMode = 'workspace';
+  stopSpatialLoop();
+  const stage = document.getElementById('spatial-diorama-stage');
+  const ws = document.getElementById('workspace-view');
+  if (stage) stage.classList.add('hidden');
+  if (ws) ws.classList.remove('hidden');
+  switchActiveTool(tool || 'troops');
+}
+
+function returnToSpatialLobby() {
+  runtime.viewMode = 'lobby';
+  const stage = document.getElementById('spatial-diorama-stage');
+  const ws = document.getElementById('workspace-view');
+  if (ws) ws.classList.add('hidden');
+  if (stage) stage.classList.remove('hidden');
+  if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
+    window.TACTIKOPS_WAR.setActive(false);
+  }
+  syncSpatialHotspotsStatus();
+  renderServerTacticalStrip();
+  startSpatialLoop();
+  window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+}
+
+function onWarHotspotClick() {
+  const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+  if (warUnlocked) {
+    enterToolFromDiorama('war');
+    return;
+  }
+  syncSpatialHotspotsStatus();
+  openModal('modal-war-lock');
+}
+
+function openDecisionDrawerModal() {
+  renderServerTacticalStrip();
+  openModal('modal-decision-drawer');
+}
+
+function syncSpatialHotspotsStatus() {
+  const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+  const topupUnlocked = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
+  const proUnlocked = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+
+  const warTag = document.getElementById('hotspot-war-status');
+  if (warTag) {
+    warTag.textContent = warUnlocked ? t('spatial.statusPreview') : t('spatial.statusLocked');
+    warTag.classList.toggle('is-unlocked', warUnlocked);
+  }
+  const topupTag = document.getElementById('hotspot-topup-status');
+  if (topupTag) {
+    topupTag.textContent = topupUnlocked ? t('spatial.statusPreview') : t('spatial.statusLocked');
+    topupTag.classList.toggle('is-unlocked', topupUnlocked);
+  }
+  const proPill = document.getElementById('hotspot-pro-pill');
+  if (proPill) {
+    proPill.classList.toggle('hidden', !proUnlocked);
+  }
+  const warInterestBtn = document.getElementById('btn-war-lock-interest');
+  if (warInterestBtn) {
+    const voted = hasVotedTool('alliance_war_room');
+    warInterestBtn.disabled = voted;
+    warInterestBtn.className = voted
+      ? 'btn-ghost w-full py-2.5 px-5 text-sm opacity-75 cursor-default'
+      : 'btn-molten w-full py-2.5 px-5 text-sm';
+    warInterestBtn.textContent = voted ? t('upcoming.interestDoneBtn') : t('upcoming.interestBtn');
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -758,28 +1073,27 @@ function renderStep2All() {
 
 function renderStep2NavBar() {
   const nav = document.getElementById('step2-nav-bar');
+  const sumEl = document.getElementById('step2-controls-summary');
+
+  if (sumEl) {
+    const opStr = state.troopMode === 'promote'
+      ? `${state.promoteFromTier}→${state.promoteToTier}`
+      : state.troopTier;
+    const evObj = TROOP_EVENT_PRESETS.find(p => p.id === state.troopEventPreset) || TROOP_EVENT_PRESETS[0];
+    sumEl.textContent = `${opStr} • ${L(evObj.title)}`;
+  }
+
   if (!nav) return;
 
   if (state.batchConfigured) {
     nav.innerHTML = `
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="goToStep(1, true)" class="btn-ghost py-2.5 px-4 text-sm font-bold">
-          ${escapeHtml(t('step2.back'))}
-        </button>
-        <button type="button" onclick="goToStep(3, true, true)" class="btn-ghost py-2.5 px-4 text-sm font-bold">
-          ${escapeHtml(t('step2.editBatch'))}
-        </button>
-      </div>
-      <button type="button" id="btn-fast-calc" onclick="goToStep(4, true)" class="btn-molten py-3 px-6 text-sm sm:text-base flex items-center justify-center">
+      <button type="button" id="btn-fast-calc" onclick="goToStep(4, true)" class="btn-molten w-full py-3 px-6 text-sm sm:text-base flex items-center justify-center">
         <span>${escapeHtml(t('step2.fastCalc'))}</span>
       </button>
     `;
   } else {
     nav.innerHTML = `
-      <button type="button" onclick="goToStep(1, true)" class="btn-ghost py-2.5 px-5 text-sm font-bold">
-        ${escapeHtml(t('step2.back'))}
-      </button>
-      <button type="button" id="btn-to-step3" onclick="goToStep(3, true, true)" class="btn-molten py-3 px-6 text-sm sm:text-base flex items-center justify-center">
+      <button type="button" id="btn-to-step3" onclick="goToStep(3, true, true)" class="btn-molten w-full py-3 px-6 text-sm sm:text-base flex items-center justify-center">
         <span>${escapeHtml(t('step2.nextBatch'))}</span>
       </button>
     `;
@@ -795,6 +1109,7 @@ function setTroopMode(mode) {
   renderTierSelector();
   renderEventPointsPanel();
   renderCalcModeInputs();
+  renderStep2NavBar();
 }
 
 function setTroopClass(cls) {
@@ -810,6 +1125,7 @@ function setTroopTier(tier) {
   renderWizardBreadcrumb();
   renderTierSelector();
   renderEventPointsPanel();
+  renderStep2NavBar();
 }
 
 function setPromoteFrom(tier) {
@@ -823,6 +1139,7 @@ function setPromoteFrom(tier) {
   renderWizardBreadcrumb();
   renderTierSelector();
   renderEventPointsPanel();
+  renderStep2NavBar();
 }
 
 function setPromoteTo(tier) {
@@ -834,6 +1151,7 @@ function setPromoteTo(tier) {
   renderWizardBreadcrumb();
   renderTierSelector();
   renderEventPointsPanel();
+  renderStep2NavBar();
 }
 
 function setTroopEventPreset(presetId) {
@@ -841,6 +1159,7 @@ function setTroopEventPreset(presetId) {
   autoSave();
   renderEventPresets();
   renderEventPointsPanel();
+  renderStep2NavBar();
 }
 
 function normalizeDigits(val) {
@@ -1690,37 +2009,47 @@ function renderResultsScreen() {
       <p class="text-xs sm:text-sm text-[#B4BAC5] mt-2">${escapeHtml(primarySub)}</p>
       ${ptsBreakdown}
     </div>
-
-    <div class="kpi-strip">
-      <div class="kpi-cell">
-        <span class="text-xs text-muted block">${escapeHtml(r.mode === 'by_speedups' ? t('step4.secPointsTitle') : t('step4.secTimeTitle'))}</span>
-        <strong class="tabular-big text-2xl font-extrabold text-[#EAECEF] mt-1 block">
-          ${escapeHtml(r.mode === 'by_speedups' ? (r.pointsReady ? fmtNum(r.totalPoints) : '—') : formatDurationAr(r.totalSec))}
-        </strong>
-        <span class="text-xs text-muted mono-num block mt-1">
-          ${escapeHtml(r.mode === 'by_speedups' ? t('step4.secUnused', { dur: formatDurationCompact(r.unusedSec) }) : t('step4.secMins', { mins: fmtNum(Math.ceil(r.totalSec / 60)) }))}
-        </span>
-      </div>
-
-      <div class="kpi-cell">
-        <span class="text-xs text-muted block">${escapeHtml(t('step4.secBatchesTitle'))}</span>
-        <strong class="tabular-big text-2xl font-extrabold text-[#EAECEF] mt-1 block">${escapeHtml(t('step4.secBatchesVal', { count: fmtNum(batchesRounded) }))}</strong>
-        <span class="text-xs text-muted mono-num block mt-1">${escapeHtml(t('step4.secBatchesSub', { exact: batchesExact, size: fmtNum(r.cal.effectiveBatchSize) }))}</span>
-      </div>
-    </div>
-
-    <!-- Pre-Start Timing Inline Strip (Crisp Geometric Timer SVG, Zero Emoji) -->
-    <div class="flex items-start gap-2.5 pt-1 text-xs sm:text-sm text-[#B4BAC5]">
-      <svg class="w-4 h-4 text-accent shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <circle cx="12" cy="13" r="8" />
-        <path stroke-linecap="square" d="M12 9v4l2.5 2M9 2h6" />
-      </svg>
-      <p class="leading-relaxed">
-        <strong class="text-[#EAECEF]">${escapeHtml(t('step4.preStartTitle'))}</strong>
-        ${t('step4.preStartBody', { size: fmtNum(r.cal.effectiveBatchSize), dur: formatDurationAr(r.cal.effectiveBatchSec) })}
-      </p>
-    </div>
   `;
+
+  const secBox = document.getElementById('calc-results-secondary');
+  if (secBox) {
+    secBox.innerHTML = `
+      <div class="kpi-strip">
+        <div class="kpi-cell">
+          <span class="text-xs text-muted block">${escapeHtml(r.mode === 'by_speedups' ? t('step4.secPointsTitle') : t('step4.secTimeTitle'))}</span>
+          <strong class="tabular-big text-2xl font-extrabold text-[#EAECEF] mt-1 block">
+            ${escapeHtml(r.mode === 'by_speedups' ? (r.pointsReady ? fmtNum(r.totalPoints) : '—') : formatDurationAr(r.totalSec))}
+          </strong>
+          <span class="text-xs text-muted mono-num block mt-1">
+            ${escapeHtml(r.mode === 'by_speedups' ? t('step4.secUnused', { dur: formatDurationCompact(r.unusedSec) }) : t('step4.secMins', { mins: fmtNum(Math.ceil(r.totalSec / 60)) }))}
+          </span>
+        </div>
+
+        <div class="kpi-cell">
+          <span class="text-xs text-muted block">${escapeHtml(t('step4.secBatchesTitle'))}</span>
+          <strong class="tabular-big text-2xl font-extrabold text-[#EAECEF] mt-1 block">${escapeHtml(t('step4.secBatchesVal', { count: fmtNum(batchesRounded) }))}</strong>
+          <span class="text-xs text-muted mono-num block mt-1">${escapeHtml(t('step4.secBatchesSub', { exact: batchesExact, size: fmtNum(r.cal.effectiveBatchSize) }))}</span>
+        </div>
+      </div>
+
+      <!-- Pre-Start Timing Inline Strip (Crisp Geometric Timer SVG, Zero Emoji) -->
+      <div class="flex items-start gap-2.5 pt-1 text-xs sm:text-sm text-[#B4BAC5]">
+        <svg class="w-4 h-4 text-accent shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="13" r="8" />
+          <path stroke-linecap="square" d="M12 9v4l2.5 2M9 2h6" />
+        </svg>
+        <p class="leading-relaxed">
+          <strong class="text-[#EAECEF]">${escapeHtml(t('step4.preStartTitle'))}</strong>
+          ${t('step4.preStartBody', { size: fmtNum(r.cal.effectiveBatchSize), dur: formatDurationAr(r.cal.effectiveBatchSec) })}
+        </p>
+      </div>
+    `;
+  }
+
+  const drawerSum = document.getElementById('step4-drawer-summary');
+  if (drawerSum) {
+    drawerSum.textContent = `${formatDurationCompact(r.totalSec)} • ${fmtNum(batchesRounded)}`;
+  }
 
   // Render Smart Training Radar
   if (radarBox) {
@@ -2006,6 +2335,7 @@ function syncTopupLockUi() {
   if (soonBadge) soonBadge.classList.toggle('hidden', unlocked);
   const nudge = document.getElementById('results-topup-nudge');
   if (nudge) nudge.classList.toggle('hidden', !unlocked);
+  syncSpatialHotspotsStatus();
 }
 
 function syncToolSwitcherCols() {
@@ -2025,6 +2355,7 @@ function syncProLockUi() {
   if (tabPro) tabPro.classList.toggle('hidden', !unlocked);
   if (!unlocked && proShell) proShell.classList.add('hidden');
   syncToolSwitcherCols();
+  syncSpatialHotspotsStatus();
 }
 
 function syncWarLockUi() {
@@ -2034,6 +2365,7 @@ function syncWarLockUi() {
   if (tabWar) tabWar.classList.toggle('hidden', !unlocked);
   if (!unlocked && warShell) warShell.classList.add('hidden');
   syncToolSwitcherCols();
+  syncSpatialHotspotsStatus();
 }
 
 function applyProBarracksScan(scanData) {
@@ -2100,6 +2432,11 @@ window.syncTopupLockUi = syncTopupLockUi;
 window.syncProLockUi = syncProLockUi;
 window.syncWarLockUi = syncWarLockUi;
 window.applyProBarracksScan = applyProBarracksScan;
+window.enterToolFromDiorama = enterToolFromDiorama;
+window.returnToSpatialLobby = returnToSpatialLobby;
+window.onWarHotspotClick = onWarHotspotClick;
+window.openDecisionDrawerModal = openDecisionDrawerModal;
+window.syncSpatialHotspotsStatus = syncSpatialHotspotsStatus;
 
 function voteUpcomingTool(toolId) {
   const cid = getClientId();
@@ -2362,13 +2699,26 @@ function renderServerTacticalStrip() {
     headerProfileDot.classList.toggle('hidden', !isConfigured);
   }
 
+  // Sync Spatial Radar Hotspot (1-word action: Save | Train | Spend) & Workspace Mini Chip
+  const spatialWord = document.getElementById('spatial-decision-word');
+  if (spatialWord) {
+    spatialWord.textContent = decision.word;
+    spatialWord.className = `hotspot-decision-word is-${decision.tone}`;
+  }
+  const wsWord = document.getElementById('workspace-decision-word');
+  if (wsWord) wsWord.textContent = decision.word;
+  const wsDot = document.getElementById('workspace-decision-dot');
+  if (wsDot) wsDot.className = `decision-dot is-${decision.tone}`;
+
   updateUtcResetCountdown();
 }
 
 function updateUtcResetCountdown() {
   const el = document.getElementById('utc-reset-countdown');
+  const spatialClock = document.getElementById('spatial-reset-clock');
+  const wsClock = document.getElementById('workspace-reset-clock');
   const localClockEl = document.getElementById('local-reset-clock');
-  if (!el) return;
+  if (!el && !spatialClock && !wsClock) return;
   const now = new Date();
   const utcDateKey = `${now.getUTCFullYear()}-${now.getUTCMonth()}-${now.getUTCDate()}`;
   if (runtime.lastUtcDateKey !== null && runtime.lastUtcDateKey !== utcDateKey) {
@@ -2390,7 +2740,10 @@ function updateUtcResetCountdown() {
   const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
   const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
   const ss = String(diffSec % 60).padStart(2, '0');
-  el.textContent = `${hh}:${mm}:${ss}`;
+  const clockStr = `${hh}:${mm}:${ss}`;
+  if (el) el.textContent = clockStr;
+  if (spatialClock) spatialClock.textContent = clockStr;
+  if (wsClock) wsClock.textContent = clockStr;
 }
 
 function startUtcResetTimer() {
@@ -2856,7 +3209,7 @@ function loadSavedPlan(planId) {
   renderServerTacticalStrip();
   renderStep3All();
   closeModal('modal-plans');
-  switchActiveTool('troops');
+  enterToolFromDiorama('troops');
   goToStep(4, true);
   showToast(t('toasts.planLoaded'), 'success');
 }
@@ -3719,15 +4072,16 @@ window.addEventListener('keydown', e => {
     if (ob && !ob.classList.contains('hidden')) skipServerOnboarding();
     const ss = document.getElementById('modal-smart-setup');
     if (ss && !ss.classList.contains('hidden')) skipSmartSetup();
-    ['modal-plans', 'modal-about', 'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'].forEach(closeModal);
+    ['modal-decision-drawer', 'modal-war-lock', 'modal-plans', 'modal-about', 'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'].forEach(closeModal);
   }
 });
 
 // ---------------------------------------------------------------------
-// 13. INITIALIZATION (Smart 3-Click First-Visit Setup, Zero Clutter)
+// 13. INITIALIZATION (Spatial Command Table Lobby + Isolated Lab Deep-Links)
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
   applyDocumentLanguage();
+  initHeroMediaSlot();
   startUtcResetTimer();
   updateHeaderPlansBadge();
   renderServerTacticalStrip();
@@ -3747,16 +4101,19 @@ window.addEventListener('DOMContentLoaded', () => {
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.render === 'function') {
     window.TACTIKOPS_WAR.render();
   }
+
+  initSpatialParallaxAndCanvas();
+
   const autoOpenWar = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.hasQaUrlParam === 'function' && window.TACTIKOPS_WAR.hasQaUrlParam());
   const autoOpenPro = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.hasQaUrlParam === 'function' && window.TACTIKOPS_PRO.hasQaUrlParam());
   const autoOpenQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.hasQaUrlParam === 'function' && window.TACTIKOPS_TOPUP.hasQaUrlParam());
   if (autoOpenWar) {
-    switchActiveTool('war');
+    enterToolFromDiorama('war');
   } else if (autoOpenPro) {
-    switchActiveTool('pro');
+    enterToolFromDiorama('pro');
   } else if (autoOpenQa || window.location.hash === '#topup') {
-    switchActiveTool('topup');
-  } else if (!profile.completed && !profile.skipped) {
-    openSmartSetup(false);
+    enterToolFromDiorama('topup');
+  } else {
+    returnToSpatialLobby();
   }
 });

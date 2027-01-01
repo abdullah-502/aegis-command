@@ -2048,6 +2048,556 @@ html[dir="ltr"] .rtl-mr-auto {
   display: block;
 }
 
+/* =====================================================================
+   v17 SPATIAL LIVING DIORAMA & RADICAL MINIMALISM (Anti-AI Slop Matte)
+   Zero Glassmorphism • Zero Neon Glow • 90/9/1 Charcoal + Dim Amber
+   ===================================================================== */
+.spatial-stage {
+  width: 100%;
+}
+
+.spatial-stage-card {
+  position: relative;
+  width: 100%;
+  min-height: clamp(540px, calc(100vh - 165px), 680px);
+  border-radius: var(--radius-lg);
+  background-color: #050608;
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+  perspective: 1150px;
+  perspective-origin: 50% 48%;
+  --px: 0;
+  --py: 0;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+}
+
+.spatial-world {
+  position: absolute;
+  inset: -3.5%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.035);
+  will-change: transform;
+  background-color: #050608;
+}
+
+.spatial-media-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: #050608;
+}
+
+.spatial-media-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  display: block;
+  filter: brightness(0.95) contrast(1.04) saturate(0.96);
+  user-select: none;
+  pointer-events: none;
+}
+
+.spatial-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+}
+
+.spatial-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 76% 72% at 50% 52%, transparent 44%, rgba(5, 6, 8, 0.88) 100%),
+    linear-gradient(to bottom, rgba(5, 6, 8, 0.58) 0%, transparent 18%, transparent 82%, rgba(5, 6, 8, 0.9) 100%);
+}
+
+.spatial-pro-pill {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background-color: #0B0D10;
+  border: 1px solid rgba(255, 107, 26, 0.45);
+  color: var(--accent-hi);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-mech), border-color 120ms var(--ease-mech);
+}
+.spatial-pro-pill:hover {
+  background-color: #161412;
+  border-color: var(--accent);
+}
+
+.spatial-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background-color: var(--text-muted);
+  flex-shrink: 0;
+}
+.spatial-status-dot.is-preview {
+  background-color: var(--accent);
+}
+
+.spatial-hotspots-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.spatial-hotspot {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background-color: rgba(11, 13, 16, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  cursor: pointer;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.68);
+  transition: border-color 140ms var(--ease-mech), background-color 140ms var(--ease-mech);
+  --depth-x: 10px;
+  --depth-y: 7px;
+  --depth-z: 28px;
+  transform: translate(-50%, -50%)
+    translate3d(calc(var(--px) * var(--depth-x)), calc(var(--py) * var(--depth-y)), var(--depth-z));
+  will-change: transform;
+}
+
+html[dir="rtl"] .spatial-hotspot {
+  direction: rtl;
+}
+html[dir="ltr"] .spatial-hotspot {
+  direction: ltr;
+}
+
+.spatial-hotspot:hover,
+.spatial-hotspot:focus-visible {
+  border-color: var(--accent);
+  background-color: #13161C;
+  outline: none;
+}
+
+/* Hotspot 2: Live Decision Clock / Radar (Top Center — Countdown + 1 Word ONLY) */
+.hotspot-radar {
+  left: 50%;
+  top: 14%;
+  flex-direction: row;
+  gap: 11px;
+  padding: 9px 16px;
+  min-width: 196px;
+  border-top: 2px solid var(--accent);
+  --depth-x: 8px;
+  --depth-y: 5px;
+  --depth-z: 30px;
+}
+
+.hotspot-radar-ring {
+  width: 28px;
+  height: 28px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hotspot-radar-ring svg {
+  width: 28px;
+  height: 28px;
+}
+
+.hotspot-radar-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.hotspot-clock {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+}
+
+.hotspot-decision-word {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  border: 1px solid var(--hairline-strong);
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+}
+.hotspot-decision-word.is-hold,
+.hotspot-decision-word.is-rest,
+.hotspot-decision-word.is-unset {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #FBBF24;
+  background-color: rgba(245, 158, 11, 0.1);
+}
+.hotspot-decision-word.is-train {
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34D399;
+  background-color: rgba(52, 211, 153, 0.12);
+}
+.hotspot-decision-word.is-spend {
+  border-color: rgba(255, 107, 26, 0.65);
+  color: var(--accent-hi);
+  background-color: rgba(255, 107, 26, 0.14);
+}
+
+/* Hotspot 1: 3D Troops Trio Figurine (Center-Left — Floating Over Table) */
+.hotspot-troops {
+  left: 26%;
+  top: 57%;
+  padding: 8px 12px 10px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  gap: 6px;
+  --depth-x: 16px;
+  --depth-y: 11px;
+  --depth-z: 44px;
+}
+.hotspot-troops:hover,
+.hotspot-troops:focus-visible {
+  background-color: rgba(11, 13, 16, 0.55);
+  border-color: rgba(255, 107, 26, 0.55);
+}
+
+.hotspot-troops-podium {
+  position: relative;
+  width: 224px;
+  height: 158px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 64% 72% at 50% 54%, #000 48%, transparent 92%);
+  mask-image: radial-gradient(ellipse 64% 72% at 50% 54%, #000 48%, transparent 92%);
+}
+
+.hotspot-unit-fig {
+  position: absolute;
+  bottom: 8px;
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image: radial-gradient(ellipse 52% 62% at 50% 50%, #000 42%, transparent 86%);
+  mask-image: radial-gradient(ellipse 52% 62% at 50% 50%, #000 42%, transparent 86%);
+  filter: brightness(0.96) contrast(1.08) saturate(0.96);
+  transition: transform 180ms var(--ease-mech), filter 180ms var(--ease-mech);
+}
+.hotspot-unit-fig.fig-left {
+  left: 4px;
+  width: 96px;
+  height: 128px;
+  z-index: 1;
+  opacity: 0.9;
+  transform: translateY(-4px) scale(0.94);
+}
+.hotspot-unit-fig.fig-right {
+  right: 4px;
+  width: 96px;
+  height: 128px;
+  z-index: 1;
+  opacity: 0.9;
+  transform: translateY(-4px) scale(0.94);
+}
+.hotspot-unit-fig.fig-center {
+  left: 50%;
+  width: 114px;
+  height: 150px;
+  z-index: 2;
+  transform: translateX(-50%);
+  filter: brightness(1.02) contrast(1.08);
+}
+
+.hotspot-troops:hover .hotspot-unit-fig.fig-center {
+  transform: translateX(-50%) translateY(-4px);
+  filter: brightness(1.08) contrast(1.1);
+}
+.hotspot-troops:hover .hotspot-unit-fig.fig-left {
+  transform: translateX(-3px) translateY(-5px) scale(0.96);
+}
+.hotspot-troops:hover .hotspot-unit-fig.fig-right {
+  transform: translateX(3px) translateY(-5px) scale(0.96);
+}
+
+.hotspot-ground-shadow {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 176px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.82) 0%, transparent 72%);
+  z-index: 0;
+}
+
+.hotspot-troops .hotspot-plate {
+  background-color: #0B0D10;
+  border: 1px solid rgba(255, 107, 26, 0.55);
+  padding: 5px 14px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72);
+}
+
+/* Hotspot 3: Trap Hive Hologram (Upper-Right Table Ridge) */
+.hotspot-war {
+  left: 76%;
+  top: 41%;
+  min-width: 152px;
+  padding: 10px 14px;
+  --depth-x: 12px;
+  --depth-y: 8px;
+  --depth-z: 36px;
+}
+
+/* Hotspot 4: Supply / Top-Up Crate (Lower-Right Table Edge) */
+.hotspot-topup {
+  left: 71%;
+  top: 78%;
+  min-width: 152px;
+  padding: 10px 14px;
+  --depth-x: 13px;
+  --depth-y: 9px;
+  --depth-z: 32px;
+}
+
+.hotspot-emblem {
+  width: 64px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.hotspot-emblem svg {
+  width: 64px;
+  height: 42px;
+  display: block;
+}
+
+.hotspot-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.hotspot-pin-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.hotspot-title {
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.hotspot-status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--hairline-strong);
+  background-color: #080A0D;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.hotspot-status-tag.is-unlocked {
+  border-color: rgba(255, 107, 26, 0.55);
+  background-color: rgba(255, 107, 26, 0.12);
+  color: var(--accent-hi);
+}
+
+/* Workspace Return Bar & Mini Decision Chip */
+.spatial-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-mech), border-color 120ms var(--ease-mech), color 120ms var(--ease-mech);
+}
+.spatial-back-btn:hover {
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+html[dir="rtl"] .spatial-back-btn svg {
+  transform: rotate(180deg);
+}
+
+.spatial-mini-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-1);
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-mech), background-color 120ms var(--ease-mech);
+}
+.spatial-mini-clock:hover {
+  background-color: var(--surface-2);
+  border-color: var(--hairline-strong);
+}
+
+/* Progressive Disclosure Controls Drawer */
+.controls-drawer {
+  border-top: 1px solid var(--hairline);
+  padding-top: 12px;
+}
+
+/* Mobile Responsive Spatial Diorama (<= 767px: Zero Overlap on 390x844 & 375x812) */
+@media (max-width: 767px) {
+  .spatial-stage-card {
+    min-height: 0;
+    perspective: 900px;
+  }
+
+  .spatial-world {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 224px;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.03);
+  }
+
+  .spatial-hotspots-layer {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    background-color: #080A0D;
+    border-top: 1px solid var(--hairline);
+    pointer-events: auto;
+    transform-style: flat;
+  }
+
+  .spatial-hotspot {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 112px;
+    padding: 10px 8px;
+    background-color: var(--surface-1);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: none;
+    gap: 6px;
+  }
+
+  .hotspot-radar {
+    grid-column: span 2 / span 2;
+    min-height: 54px;
+    padding: 10px 14px;
+    justify-content: space-between;
+  }
+
+  .hotspot-troops {
+    grid-column: span 2 / span 2;
+    min-height: 132px;
+    background-color: var(--surface-1);
+    border: 1px solid rgba(255, 107, 26, 0.42);
+    padding: 8px 10px 10px;
+  }
+
+  .hotspot-troops-podium {
+    width: 190px;
+    height: 98px;
+  }
+  .hotspot-unit-fig.fig-left,
+  .hotspot-unit-fig.fig-right {
+    width: 72px;
+    height: 90px;
+  }
+  .hotspot-unit-fig.fig-center {
+    width: 84px;
+    height: 98px;
+  }
+
+  .hotspot-war,
+  .hotspot-topup {
+    min-height: 104px;
+  }
+
+  .hotspot-plate {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .hotspot-title {
+    font-size: 13px;
+  }
+}
+
+/* Strict Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  .spatial-world {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+  .spatial-hotspot {
+    transform: translate(-50%, -50%) !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 767px) {
+  .spatial-hotspot {
+    transform: none !important;
+  }
+}
+
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 2px; }

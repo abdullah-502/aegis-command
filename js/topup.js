@@ -1515,20 +1515,13 @@ window.TACTIKOPS_TOPUP = (() => {
       `).join('');
 
       bodyHtml = `
-        <div class="space-y-5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="space-y-0.5">
-              <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step2Title'))}</h2>
-              <p class="text-xs sm:text-sm text-muted">${esc(t('topup.step2Sub'))}</p>
-            </div>
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('topup.step2Title'))}</h2>
             ${renderCurrencyToggleHtml(country)}
           </div>
 
           <div class="space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-muted uppercase tracking-wider">${esc(t('topup.packLabel', { cur: activeCurCode }))}</span>
-              ${country.code !== 'US' ? `<span class="mono-num text-[11px] text-muted ltr-num" dir="ltr">1 USD ≈ ${fx} ${country.currency}</span>` : ''}
-            </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${packBtns}</div>
 
             ${st.packPreset === 'custom' ? `
@@ -1541,24 +1534,38 @@ window.TACTIKOPS_TOPUP = (() => {
                 ${customEqText ? `<span id="topup-custom-eq" class="mono-num text-xs text-muted ltr-num" dir="ltr">${esc(customEqText)}</span>` : ''}
               </div>
             ` : ''}
-
-            ${renderUsStateTaxHtml(country)}
-            ${renderStoreOverrideHtml(country, device, storeGrossLocal)}
           </div>
 
-          <div class="tac-section space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <label for="topup-monthly-count" class="text-xs font-bold text-muted uppercase tracking-wider">${esc(t('topup.monthlyLabel'))}</label>
-              <span id="topup-monthly-badge" class="mono-num text-sm font-extrabold text-accent-2">${monthlyCount}× / ${esc(t('topup.monthWord'))}</span>
+          <button type="button" onclick="TACTIKOPS_TOPUP.goToStep(3)" class="btn-molten w-full py-3 px-6 text-sm">${esc(t('topup.nextBtn'))}</button>
+
+          <details class="adv-drawer controls-drawer">
+            <summary>
+              <span>${esc(t('spatial.controlsLabel'))}</span>
+              <span class="flex items-center gap-2 text-xs text-muted">
+                <span id="topup-monthly-badge" class="mono-num text-[11px] font-bold text-accent-2">${monthlyCount}× / ${esc(t('topup.monthWord'))}</span>
+                <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+                </svg>
+              </span>
+            </summary>
+            <div class="adv-drawer-body space-y-4">
+              ${renderUsStateTaxHtml(country)}
+              ${renderStoreOverrideHtml(country, device, storeGrossLocal)}
+
+              <div class="tac-section space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="topup-monthly-count" class="text-xs font-bold text-muted uppercase tracking-wider">${esc(t('topup.monthlyLabel'))}</label>
+                  <span class="mono-num text-xs font-bold text-accent-2">${monthlyCount}× / ${esc(t('topup.monthWord'))}</span>
+                </div>
+                <input id="topup-monthly-count" type="range" min="1" max="20" step="1" value="${monthlyCount}" oninput="TACTIKOPS_TOPUP.setMonthlyCount(this.value, true)" onchange="TACTIKOPS_TOPUP.setMonthlyCount(this.value, false)" class="w-full accent-[#FF6B1A] cursor-pointer" />
+                <div class="flex flex-wrap gap-1.5">${freqBtns}</div>
+              </div>
+
+              <div class="pt-2 border-t border-white/[0.07]">
+                <button type="button" onclick="TACTIKOPS_TOPUP.goToStep(1)" class="btn-ghost py-2 px-4 text-xs font-bold">${esc(t('topup.backBtn'))}</button>
+              </div>
             </div>
-            <input id="topup-monthly-count" type="range" min="1" max="20" step="1" value="${monthlyCount}" oninput="TACTIKOPS_TOPUP.setMonthlyCount(this.value, true)" onchange="TACTIKOPS_TOPUP.setMonthlyCount(this.value, false)" class="w-full accent-[#FF6B1A] cursor-pointer" />
-            <div class="flex flex-wrap gap-1.5">${freqBtns}</div>
-          </div>
-
-          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
-            <button type="button" onclick="TACTIKOPS_TOPUP.goToStep(1)" class="btn-ghost py-2.5 px-5 text-sm font-bold">${esc(t('topup.backBtn'))}</button>
-            <button type="button" onclick="TACTIKOPS_TOPUP.goToStep(3)" class="btn-molten py-2.5 px-6 text-sm">${esc(t('topup.nextBtn'))}</button>
-          </div>
+          </details>
         </div>
       `;
     } else if (currentStep === 3) {
@@ -1612,8 +1619,8 @@ window.TACTIKOPS_TOPUP = (() => {
         : '';
 
       bodyHtml = `
-        <div class="space-y-5">
-          <!-- Chamfered #1 Winner Panel with Live Currency Switch -->
+        <div class="space-y-4">
+          <!-- Chamfered #1 Winner Panel (Big Number + Currency Toggle) -->
           <div class="result-hero-chamfer">
             <div class="flex flex-wrap items-center justify-between gap-2.5">
               <div class="flex items-center gap-2 min-w-0">
@@ -1644,30 +1651,42 @@ window.TACTIKOPS_TOPUP = (() => {
             </div>
           </div>
 
-          <!-- Smart Tactical Decision Radar (Only shown when real conditions trigger) -->
-          ${renderRadarHtml(radarAlerts)}
+          <!-- Single Primary Action -->
+          <button type="button" id="btn-copy-topup" onclick="TACTIKOPS_TOPUP.copyComparison()" class="btn-molten w-full py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" />
+              <path stroke-linecap="square" d="M5 15H4V4h11v1" />
+            </svg>
+            <span>${esc(t('topup.copyBtn'))}</span>
+          </button>
 
-          <!-- Ranked 4 Clean Legal Routes with Crisp Data Bars -->
-          <div id="topup-routes-list" class="space-y-2.5">
-            ${renderRoutesHtml(data)}
-          </div>
+          <!-- Progressive Disclosure Drawer: Radar + All 4 Routes + FX/Card Controls + Reset -->
+          <details id="topup-controls-drawer" class="adv-drawer controls-drawer" ${advancedOpen ? 'open' : ''} ontoggle="TACTIKOPS_TOPUP.onToggleAdvanced(this.open)">
+            <summary>
+              <span>${esc(t('spatial.controlsLabel'))}</span>
+              <span class="flex items-center gap-2 text-xs text-muted">
+                <span class="mono-num text-[11px] text-accent-2">${data.routes.length}</span>
+                <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+                </svg>
+              </span>
+            </summary>
+            <div class="adv-drawer-body space-y-4">
+              ${renderRadarHtml(radarAlerts)}
 
-          <!-- Collapsible Advanced Settings -->
-          ${renderAdvancedDrawerHtml(country, device, fx, storeGrossLocal)}
+              <div id="topup-routes-list" class="space-y-2.5">
+                ${renderRoutesHtml(data)}
+              </div>
 
-          <!-- Actions -->
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <button type="button" id="btn-copy-topup" onclick="TACTIKOPS_TOPUP.copyComparison()" class="btn-molten flex-1 py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" />
-                <path stroke-linecap="square" d="M5 15H4V4h11v1" />
-              </svg>
-              <span>${esc(t('topup.copyBtn'))}</span>
-            </button>
-            <button type="button" onclick="TACTIKOPS_TOPUP.resetDefaults()" class="btn-ghost py-3 px-5 text-sm font-bold">
-              ${esc(t('topup.resetBtn'))}
-            </button>
-          </div>
+              ${renderAdvancedDrawerHtml(country, device, fx, storeGrossLocal)}
+
+              <div class="pt-2 border-t border-white/[0.07]">
+                <button type="button" onclick="TACTIKOPS_TOPUP.resetDefaults()" class="btn-ghost py-2 px-4 text-xs font-bold">
+                  ${esc(t('topup.resetBtn'))}
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
       `;
     }

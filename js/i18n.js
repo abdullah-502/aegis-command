@@ -31,6 +31,26 @@ window.TACTIKOPS_I18N = (() => {
         title: 'غرفة عمليات منارة النجاة',
         subtitle: 'حساب الجنود والتسريعات ومقارنة قنوات الشحن الرسمية — بلا حشو.'
       },
+      spatial: {
+        stageAria: 'طاولة العمليات ثلاثية الأبعاد',
+        backToTable: 'طاولة العمليات',
+        controlsLabel: 'ضبط وتفاصيل',
+        troopsTitle: 'التدريب',
+        troopsAria: 'فتح حاسبة التدريب',
+        radarAria: 'ساعة القرار الحي وضبط الريسيت',
+        warTitle: 'الفخ',
+        warAria: 'غرفة عمليات التحالف وخريطة الفخ',
+        topupTitle: 'الإمداد',
+        topupAria: 'مقارِن الشحن الرسمي',
+        proPill: 'معاينة Pro',
+        statusLocked: 'مقفل',
+        statusPreview: 'معاينة',
+        warLockTag: 'غرفة التحالف • R4/R5',
+        warLockTitle: 'خريطة الفخ قيد المعايرة',
+        warLockBody: 'أداة تنظيم خريطة الفخ وتقييم MQS تحت الاختبار الداخلي حالياً.',
+        decisionModalTitle: 'القرار والريسيت الحي',
+        upcomingDrawerLabel: 'الأدوات القادمة والتصويت'
+      },
       strip: {
         editTitle: 'تعديل يوم المقاطعة والجيل',
         edit: 'ضبط',
@@ -829,6 +849,26 @@ window.TACTIKOPS_I18N = (() => {
       hero: {
         title: 'Last Beacon Tactical Ops',
         subtitle: 'Precision troop math, speedup batches, and official top-up comparison.'
+      },
+      spatial: {
+        stageAria: '3D Spatial Command Table',
+        backToTable: 'Command Table',
+        controlsLabel: 'Controls & Details',
+        troopsTitle: 'Training',
+        troopsAria: 'Open Troop Calculator',
+        radarAria: 'Live Decision Clock and Reset Controls',
+        warTitle: 'Trap Hive',
+        warAria: 'Alliance War Room Trap Map',
+        topupTitle: 'Supply',
+        topupAria: 'Official Top-Up Comparator',
+        proPill: 'Pro Preview',
+        statusLocked: 'LOCKED',
+        statusPreview: 'PREVIEW',
+        warLockTag: 'WAR ROOM • R4/R5',
+        warLockTitle: 'Trap Hive in Calibration',
+        warLockBody: 'The interactive Trap Hive map and MQS optimizer are currently in internal QA.',
+        decisionModalTitle: 'Live Decision & Reset',
+        upcomingDrawerLabel: 'Roadmap & Voting'
       },
       strip: {
         editTitle: 'Edit district day and generation',

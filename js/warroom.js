@@ -298,6 +298,7 @@ window.TACTIKOPS_WAR = (() => {
 
   const ui = {
     active: false,
+    controlsOpen: false,
     subtab: 'map',           // 'map' | 'roster' | 'weights'
     obstacleBrush: 'none',   // 'none' | 'mountain' | 'banner' | 'hq'
     searchQuery: '',
@@ -2480,12 +2481,7 @@ window.TACTIKOPS_WAR = (() => {
         <!-- Find Your Spot -->
         ${renderFindCard(layout, diffObj)}
 
-        <!-- 60fps HTML5 Canvas -->
-        <div class="war-canvas-wrap">
-          <canvas id="war-hive-canvas" onclick="window.TACTIKOPS_WAR.handleCanvasClick(event)"></canvas>
-        </div>
-
-        <!-- Legend Strip + Local Share Exports -->
+        <!-- Legend Strip + Video Loop / Baseline -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
           <div class="flex flex-wrap items-center gap-3">
             <span class="inline-flex items-center gap-1.5"><span class="war-swatch" style="background:#FF6B1A"></span>${esc(t('war.legendTrap'))}</span>
@@ -2494,16 +2490,12 @@ window.TACTIKOPS_WAR = (() => {
             <span class="inline-flex items-center gap-1.5"><span class="war-swatch" style="background:#64748B"></span>${esc(t('war.legendMid'))}</span>
             <span class="inline-flex items-center gap-1.5"><span class="war-swatch" style="background:#181C23;border:1px solid #64748B"></span>${esc(t('war.legendObs'))}</span>
           </div>
-          <button type="button" onclick="window.TACTIKOPS_WAR.saveBaselineLayout()" class="decision-action-btn">${esc(t('war.saveBaselineBtn'))}</button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" id="war-export-png-btn" onclick="window.TACTIKOPS_WAR.exportPng()" class="btn-molten py-2.5 px-4 text-sm">
-            ${esc(t('war.exportPngBtn'))}
-          </button>
-          <button type="button" id="war-export-video-btn" onclick="window.TACTIKOPS_WAR.exportLoopVideo()" ${ui.recording ? 'disabled' : ''} class="btn-plan-save py-2.5 px-4 text-sm">
-            ${esc(ui.recording ? t('war.recordingVideoBtn', { sec: ui.recordSecLeft }) : t('war.exportVideoBtn'))}
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="window.TACTIKOPS_WAR.saveBaselineLayout()" class="decision-action-btn">${esc(t('war.saveBaselineBtn'))}</button>
+            <button type="button" id="war-export-video-btn" onclick="window.TACTIKOPS_WAR.exportLoopVideo()" ${ui.recording ? 'disabled' : ''} class="decision-action-btn">
+              ${esc(ui.recording ? t('war.recordingVideoBtn', { sec: ui.recordSecLeft }) : t('war.exportVideoBtn'))}
+            </button>
+          </div>
         </div>
 
         ${ui.videoNotice ? `
@@ -2882,89 +2874,128 @@ window.TACTIKOPS_WAR = (() => {
         </button>
       </div>
 
-      <div class="p-4 sm:p-6 space-y-5">
-        <!-- Header & Alliance Tag -->
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div class="space-y-1">
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('war.title'))}</h2>
-            <p class="text-xs text-muted">${esc(t('war.subtitle'))}</p>
-          </div>
-          <div class="w-full sm:w-52">
-            <input type="text" maxlength="36" value="${esc(warState.allianceName)}" placeholder="${esc(t('war.allianceNamePh'))}" oninput="window.TACTIKOPS_WAR.onAllianceNameInput(this.value)" aria-label="${esc(t('war.allianceNameLabel'))}" class="tactik-input w-full px-3 py-1.5 text-xs font-bold" />
+      <div class="p-4 sm:p-6 space-y-4">
+        <!-- Minimal Header + Big MQS Number -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('war.title'))}</h2>
+          <div class="flex items-center gap-2 mono-num text-xs">
+            <span class="text-muted">${layout.stats.count}</span>
+            <span class="text-white/20">•</span>
+            <strong class="text-base font-extrabold text-accent-2">MQS ${layout.stats.avgMqs}/100</strong>
           </div>
         </div>
 
-        <!-- Strict Privacy Notice -->
-        <div class="pro-privacy-line text-xs text-[#B4BAC5]">
-          <span>${esc(t('war.privacyBadge'))}</span>
+        <!-- Visual Centerpiece: 60fps HTML5 Trap Hive Map -->
+        <div class="war-canvas-wrap">
+          <canvas id="war-hive-canvas" onclick="window.TACTIKOPS_WAR.handleCanvasClick(event)"></canvas>
         </div>
 
-        <!-- Quick Action Bar -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="war-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance()" class="btn-molten py-2 px-3.5 text-xs">
+        <!-- Single Primary Action -->
+        ${warState.members.length === 0 ? `
+          <button type="button" id="war-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance()" class="btn-molten w-full py-3 px-5 text-sm sm:text-base">
             ${esc(t('war.loadDemoBtn'))}
           </button>
-          <button type="button" id="war-add-member-btn" onclick="window.TACTIKOPS_WAR.openMemberModal(null)" class="decision-action-btn">
-            ${esc(t('war.addMemberBtn'))}
+        ` : `
+          <button type="button" id="war-export-png-btn" onclick="window.TACTIKOPS_WAR.exportPng()" class="btn-molten w-full py-3 px-5 text-sm sm:text-base">
+            ${esc(t('war.exportPngBtn'))}
           </button>
-          <button type="button" id="war-import-csv-btn" onclick="window.TACTIKOPS_WAR.openCsvModal()" class="decision-action-btn">
-            ${esc(t('war.importCsvBtn'))}
-          </button>
-          <button type="button" id="war-export-json-btn" onclick="window.TACTIKOPS_WAR.exportJsonBackup()" class="decision-action-btn">
-            ${esc(t('war.exportJsonBtn'))}
-          </button>
-          <button type="button" id="war-import-json-btn" onclick="window.TACTIKOPS_WAR.triggerJsonImport()" class="decision-action-btn">
-            ${esc(t('war.importJsonBtn'))}
-          </button>
-          <input id="war-json-file-input" type="file" accept="application/json,.json" onchange="window.TACTIKOPS_WAR.onJsonFileSelected(this.files && this.files[0])" class="hidden" />
-          ${warState.members.length > 0 ? `<button type="button" onclick="window.TACTIKOPS_WAR.clearRoster()" class="plan-action-btn is-danger">${esc(t('war.resetWarBtn'))}</button>` : ''}
-        </div>
+        `}
 
-        <!-- KPI Strip -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div class="pro-metric-cell">
-            <span class="pro-metric-label">${esc(t('war.kpiMembers'))}</span>
-            <strong class="pro-metric-val mono-num">${layout.stats.count}</strong>
-          </div>
-          <div class="pro-metric-cell">
-            <span class="pro-metric-label">${esc(t('war.kpiAvgMqs'))}</span>
-            <strong class="pro-metric-val mono-num text-accent-2">${layout.stats.avgMqs}/100</strong>
-          </div>
-          <div class="pro-metric-cell">
-            <span class="pro-metric-label">${esc(t('war.kpiRing1Att'))}</span>
-            <strong class="pro-metric-val mono-num">${layout.stats.ring1Att}%</strong>
-          </div>
-          <div class="pro-metric-cell">
-            <span class="pro-metric-label">${esc(t('war.kpiStaleCount'))}</span>
-            <strong class="pro-metric-val mono-num ${layout.stats.staleCount > 0 ? 'text-[#F87171]' : 'text-[#34D399]'}">${layout.stats.staleCount}</strong>
-          </div>
-        </div>
+        <!-- Progressive Disclosure Drawer: Roster, Weights, Map Controls, Diff, CSV/JSON -->
+        <details id="war-controls-drawer" class="adv-drawer controls-drawer" ${ui.controlsOpen ? 'open' : ''} ontoggle="window.TACTIKOPS_WAR.onToggleControls(this.open)">
+          <summary>
+            <span>${esc(t('spatial.controlsLabel'))}</span>
+            <span class="flex items-center gap-2 text-xs text-muted">
+              <span class="mono-num text-[11px] text-accent-2">${layout.stats.count} • R1 ${layout.stats.ring1Att}%</span>
+              <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+              </svg>
+            </span>
+          </summary>
+          <div class="adv-drawer-body space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="pro-privacy-line text-xs text-[#B4BAC5] flex-1">
+                <span>${esc(t('war.privacyBadge'))}</span>
+              </div>
+              <div class="w-full sm:w-48 shrink-0">
+                <input type="text" maxlength="36" value="${esc(warState.allianceName)}" placeholder="${esc(t('war.allianceNamePh'))}" oninput="window.TACTIKOPS_WAR.onAllianceNameInput(this.value)" aria-label="${esc(t('war.allianceNameLabel'))}" class="tactik-input w-full px-3 py-1.5 text-xs font-bold" />
+              </div>
+            </div>
 
-        <!-- Sub-Tab Switcher -->
-        <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" id="war-subtab-map" onclick="window.TACTIKOPS_WAR.setSubtab('map')" class="mode-tab-btn text-xs ${ui.subtab === 'map' ? 'is-active' : ''}">${esc(t('war.subtabMap'))}</button>
-          <button type="button" id="war-subtab-roster" onclick="window.TACTIKOPS_WAR.setSubtab('roster')" class="mode-tab-btn text-xs ${ui.subtab === 'roster' ? 'is-active' : ''}">${esc(t('war.subtabRoster'))} (${warState.members.length})</button>
-          <button type="button" id="war-subtab-weights" onclick="window.TACTIKOPS_WAR.setSubtab('weights')" class="mode-tab-btn text-xs ${ui.subtab === 'weights' ? 'is-active' : ''}">${esc(t('war.subtabWeights'))}</button>
-        </div>
+            <!-- Quick Action Bar -->
+            <div class="flex flex-wrap items-center gap-2">
+              ${warState.members.length > 0 ? `
+                <button type="button" id="war-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance()" class="decision-action-btn">
+                  ${esc(t('war.loadDemoBtn'))}
+                </button>
+              ` : ''}
+              <button type="button" id="war-add-member-btn" onclick="window.TACTIKOPS_WAR.openMemberModal(null)" class="decision-action-btn">
+                ${esc(t('war.addMemberBtn'))}
+              </button>
+              <button type="button" id="war-import-csv-btn" onclick="window.TACTIKOPS_WAR.openCsvModal()" class="decision-action-btn">
+                ${esc(t('war.importCsvBtn'))}
+              </button>
+              <button type="button" id="war-export-json-btn" onclick="window.TACTIKOPS_WAR.exportJsonBackup()" class="decision-action-btn">
+                ${esc(t('war.exportJsonBtn'))}
+              </button>
+              <button type="button" id="war-import-json-btn" onclick="window.TACTIKOPS_WAR.triggerJsonImport()" class="decision-action-btn">
+                ${esc(t('war.importJsonBtn'))}
+              </button>
+              <input id="war-json-file-input" type="file" accept="application/json,.json" onchange="window.TACTIKOPS_WAR.onJsonFileSelected(this.files && this.files[0])" class="hidden" />
+              ${warState.members.length > 0 ? `<button type="button" onclick="window.TACTIKOPS_WAR.clearRoster()" class="plan-action-btn is-danger">${esc(t('war.resetWarBtn'))}</button>` : ''}
+            </div>
 
-        <!-- Active Subtab Body -->
-        <div>
-          ${ui.subtab === 'map'
-            ? renderMapSubtab(layout, diffObj)
-            : ui.subtab === 'roster'
-              ? renderRosterSubtab(layout)
-              : renderWeightsSubtab(layout)}
-        </div>
+            <!-- KPI Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div class="pro-metric-cell">
+                <span class="pro-metric-label">${esc(t('war.kpiMembers'))}</span>
+                <strong class="pro-metric-val mono-num">${layout.stats.count}</strong>
+              </div>
+              <div class="pro-metric-cell">
+                <span class="pro-metric-label">${esc(t('war.kpiAvgMqs'))}</span>
+                <strong class="pro-metric-val mono-num text-accent-2">${layout.stats.avgMqs}/100</strong>
+              </div>
+              <div class="pro-metric-cell">
+                <span class="pro-metric-label">${esc(t('war.kpiRing1Att'))}</span>
+                <strong class="pro-metric-val mono-num">${layout.stats.ring1Att}%</strong>
+              </div>
+              <div class="pro-metric-cell">
+                <span class="pro-metric-label">${esc(t('war.kpiStaleCount'))}</span>
+                <strong class="pro-metric-val mono-num ${layout.stats.staleCount > 0 ? 'text-[#F87171]' : 'text-[#34D399]'}">${layout.stats.staleCount}</strong>
+              </div>
+            </div>
+
+            <!-- Sub-Tab Switcher -->
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" id="war-subtab-map" onclick="window.TACTIKOPS_WAR.setSubtab('map')" class="mode-tab-btn text-xs ${ui.subtab === 'map' ? 'is-active' : ''}">${esc(t('war.subtabMap'))}</button>
+              <button type="button" id="war-subtab-roster" onclick="window.TACTIKOPS_WAR.setSubtab('roster')" class="mode-tab-btn text-xs ${ui.subtab === 'roster' ? 'is-active' : ''}">${esc(t('war.subtabRoster'))} (${warState.members.length})</button>
+              <button type="button" id="war-subtab-weights" onclick="window.TACTIKOPS_WAR.setSubtab('weights')" class="mode-tab-btn text-xs ${ui.subtab === 'weights' ? 'is-active' : ''}">${esc(t('war.subtabWeights'))}</button>
+            </div>
+
+            <!-- Active Subtab Body -->
+            <div>
+              ${ui.subtab === 'map'
+                ? renderMapSubtab(layout, diffObj)
+                : ui.subtab === 'roster'
+                  ? renderRosterSubtab(layout)
+                  : renderWeightsSubtab(layout)}
+            </div>
+          </div>
+        </details>
       </div>
 
       ${renderActiveModal()}
     `;
 
-    if (ui.active && ui.subtab === 'map') {
+    if (ui.active) {
       startAnimLoop();
     } else {
       stopAnimLoop();
     }
+  }
+
+  function onToggleControls(isOpen) {
+    ui.controlsOpen = Boolean(isOpen);
   }
 
   function setActive(isActive) {
@@ -2987,6 +3018,7 @@ window.TACTIKOPS_WAR = (() => {
     render,
     rerender,
     setActive,
+    onToggleControls,
     loadDemoAlliance,
     clearRoster,
     onAllianceNameInput,

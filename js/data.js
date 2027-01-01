@@ -7,6 +7,23 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
+  const ASSET_VERSION = 'tactikops17';
+
+  // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
+  const HERO_MEDIA_CONFIG = {
+    type: 'image', // 'image' | 'video' | 'glb'
+    src: `assets/diorama-command-table.webp?v=${ASSET_VERSION}`,
+    poster: `assets/diorama-command-table.webp?v=${ASSET_VERSION}`,
+    alt: {
+      ar: 'طاولة العمليات التكتيكية — TactikOps',
+      en: 'TactikOps Tactical Command Table Diorama'
+    },
+    videoSources: [
+      { src: 'assets/hero-room.webm', type: 'video/webm' },
+      { src: 'assets/hero-room.mp4', type: 'video/mp4' }
+    ],
+    glbSrc: 'assets/hero-room.glb'
+  };
 
   function activeLang(lang) {
     if (lang === 'en' || lang === 'ar') return lang;
@@ -410,21 +427,21 @@ window.TACTIKOPS_DATA = (() => {
     {
       id: 'shielder',
       label: { ar: 'مشاة', en: 'Infantry' },
-      img: 'assets/unit-infantry.webp?v=tactikops16',
+      img: `assets/unit-infantry.webp?v=${ASSET_VERSION}`,
       alt: { ar: 'مجسم المشاة — TactikOps', en: 'Infantry 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.shielder
     },
     {
       id: 'ranger',
       label: { ar: 'رماة', en: 'Marksman' },
-      img: 'assets/unit-marksman.webp?v=tactikops16',
+      img: `assets/unit-marksman.webp?v=${ASSET_VERSION}`,
       alt: { ar: 'مجسم الرماة — TactikOps', en: 'Marksman 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.ranger
     },
     {
       id: 'rider',
       label: { ar: 'فرسان', en: 'Lancer' },
-      img: 'assets/unit-lancer.webp?v=tactikops16',
+      img: `assets/unit-lancer.webp?v=${ASSET_VERSION}`,
       alt: { ar: 'مجسم الفرسان — TactikOps', en: 'Lancer 3D Unit — TactikOps' },
       svg: TACTICAL_SVGS.rider
     }
@@ -1154,6 +1171,7 @@ window.TACTIKOPS_DATA = (() => {
     if (day === 1 || day === 2 || day === 3) {
       return {
         tone: 'hold',
+        word: L === 'en' ? 'SAVE' : 'وفّر',
         short: L === 'en' ? 'Save training speedups' : 'وفّر تسريعات التدريب',
         detail: L === 'en'
           ? 'Save training speedups — hold until Days 4–6.'
@@ -1163,6 +1181,7 @@ window.TACTIKOPS_DATA = (() => {
     if (day === 4) {
       return {
         tone: 'train',
+        word: L === 'en' ? 'TRAIN' : 'درّب',
         short: L === 'en' ? 'Train / finish troops' : 'درّب/خرّج الجنود',
         detail: L === 'en'
           ? 'Train / finish troops — prime T1–T10 completion window.'
@@ -1172,6 +1191,7 @@ window.TACTIKOPS_DATA = (() => {
     if (day === 5 || day === 6) {
       return {
         tone: 'spend',
+        word: L === 'en' ? 'SPEND' : 'اصرف',
         short: L === 'en' ? 'Spend speedups (no Rubies)' : 'اصرف تسريعات التدريب بلا ياقوت',
         detail: L === 'en'
           ? 'Spend training speedups (no Rubies) — speedup items only.'
@@ -1181,6 +1201,7 @@ window.TACTIKOPS_DATA = (() => {
     if (day === 0) {
       return {
         tone: 'rest',
+        word: L === 'en' ? 'SAVE' : 'وفّر',
         short: L === 'en' ? 'Relief / Prep pre-start' : 'إسعاف / تجهيز البدء المسبق',
         detail: L === 'en'
           ? 'Relief / Off-Day — hold speedups and queue a pre-start batch.'
@@ -1189,6 +1210,7 @@ window.TACTIKOPS_DATA = (() => {
     }
     return {
       tone: 'unset',
+      word: L === 'en' ? 'SAVE' : 'وفّر',
       short: L === 'en' ? 'Set cycle day' : 'ضبط يوم الجولة',
       detail: L === 'en'
         ? 'Set your current duel day or server start date for live daily action.'
@@ -1198,6 +1220,8 @@ window.TACTIKOPS_DATA = (() => {
 
   return {
     PRIVATE_VOTE_ENDPOINT,
+    ASSET_VERSION,
+    HERO_MEDIA_CONFIG,
     MINISTRY_BUFF_PCT,
     HERO_GENERATIONS,
     DUEL_DAY_OPTIONS,
