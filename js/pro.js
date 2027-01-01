@@ -1001,6 +1001,49 @@ window.TACTIKOPS_PRO = (() => {
         <!-- Instant Result Card Displayed FIRST Upon Scan Completion -->
         ${renderResultPanel()}
 
+        <!-- 1-Second Visual Mini-Loop: 3 Shots -> Scan Beam -> Instant Result -->
+        <div class="pro-loop-stage" aria-hidden="true">
+          <div class="pro-loop-screens">
+            <div class="pro-mini-shot">
+              <span class="pro-mini-shot-beam"></span>
+              <svg class="w-4 h-4 mx-auto text-muted mb-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="5" width="14" height="11" />
+                <path d="M7 5V3h6v2M3 9h14" />
+              </svg>
+              <span class="text-[10px] font-bold text-[#B4BAC5] block truncate">${esc(t('visual.proLoopBag'))}</span>
+            </div>
+            <div class="pro-mini-shot">
+              <span class="pro-mini-shot-beam"></span>
+              <svg class="w-4 h-4 mx-auto text-muted mb-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="10,2 17,7 15,17 5,17 3,7" />
+                <path d="M10 7v6" />
+              </svg>
+              <span class="text-[10px] font-bold text-[#B4BAC5] block truncate">${esc(t('visual.proLoopPts'))}</span>
+            </div>
+            <div class="pro-mini-shot">
+              <span class="pro-mini-shot-beam"></span>
+              <svg class="w-4 h-4 mx-auto text-muted mb-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="10,2 17,5 17,12 10,18 3,12 3,5" />
+                <path d="M10 7v6M7 10h6" />
+              </svg>
+              <span class="text-[10px] font-bold text-[#B4BAC5] block truncate">${esc(t('visual.proLoopCamp'))}</span>
+            </div>
+          </div>
+
+          <div class="pro-loop-arrow">
+            <span class="mono-num text-[10px] font-bold text-accent-2 uppercase">${esc(t('visual.proLoopScan'))}</span>
+            <div class="pro-beam-rail">
+              <span class="pro-beam-pulse"></span>
+            </div>
+            <span class="mono-num text-[9.5px] text-muted">RAM-ONLY</span>
+          </div>
+
+          <div class="pro-loop-result-mini space-y-0.5">
+            <span class="text-[10.5px] font-extrabold text-[#EAECEF] block">${esc(t('visual.proLoopOut'))}</span>
+            <span class="mono-num text-[10px] text-accent-2 block">${esc(t('visual.proLoopOutSub'))}</span>
+          </div>
+        </div>
+
         <!-- Visual Scan Mode Switcher -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" id="pro-mode-barracks" onclick="window.TACTIKOPS_PRO.setScanType('barracks_speedups')" class="mode-tab-btn ${mem.scanType === 'barracks_speedups' ? 'is-active' : ''}" aria-pressed="${mem.scanType === 'barracks_speedups'}">
@@ -1045,6 +1088,10 @@ window.TACTIKOPS_PRO = (() => {
             <div class="space-y-0.5 text-center">
               <strong class="text-xs sm:text-sm text-[#EAECEF] block">${esc(t('pro.dropTitle'))}</strong>
               <span class="text-[11px] text-muted block">${esc(t('pro.dropSub'))}</span>
+              <span class="inline-flex items-center justify-center gap-1.5 pt-1 text-[10.5px] text-muted">
+                <span class="kbd-hint">Ctrl+V</span>
+                <span class="hidden md:inline">${esc(t('visual.proPasteHint'))}</span>
+              </span>
             </div>
           `}
         </div>
@@ -1184,6 +1231,11 @@ window.TACTIKOPS_PRO = (() => {
         </details>
       </div>
     `;
+
+    if (window.TACTIKOPS_MOTION) {
+      window.TACTIKOPS_MOTION.reveal(root);
+      window.TACTIKOPS_MOTION.hydrateCounters(root);
+    }
   }
 
   function handleFileSelect(files) {
@@ -1193,6 +1245,30 @@ window.TACTIKOPS_PRO = (() => {
   function handleDrop(event) {
     const files = event?.dataTransfer?.files;
     if (files && files.length > 0) ingestFiles(files);
+  }
+
+  function handlePaste(event) {
+    if (!isQaUnlocked()) return false;
+    const proShell = document.getElementById('pro-shell');
+    if (!proShell || proShell.classList.contains('hidden')) return false;
+    const items = event?.clipboardData?.items;
+    if (!items || !items.length) return false;
+    const imageFiles = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it && it.kind === 'file' && String(it.type || '').startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) imageFiles.push(f);
+      }
+    }
+    if (imageFiles.length === 0) return false;
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    ingestFiles(imageFiles).then(() => {
+      if (!mem.errorMsg && typeof window.showToast === 'function') {
+        window.showToast(t('visual.proPastedToast'), 'success');
+      }
+    });
+    return true;
   }
 
   function clearImage() {
@@ -1214,6 +1290,7 @@ window.TACTIKOPS_PRO = (() => {
     setScanType,
     handleFileSelect,
     handleDrop,
+    handlePaste,
     loadSandboxTestImage,
     removeQueuedImage,
     clearImage,

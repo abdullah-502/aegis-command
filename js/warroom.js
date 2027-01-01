@@ -1281,6 +1281,28 @@ window.TACTIKOPS_WAR = (() => {
         }
         ctx.restore();
       });
+
+      // Calm Circular Amber Radar Sweep over Trap Hive (Matte 1% Amber, Zero Glow)
+      const sweepRadius = 8.4 * tile;
+      const sweepAngle = (phase * 0.65) % (Math.PI * 2);
+      const sweepSpan = 0.42;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ox, oy, mapW, mapH);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.moveTo(tcx, tcy);
+      ctx.arc(tcx, tcy, sweepRadius, sweepAngle - sweepSpan, sweepAngle);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 107, 26, 0.048)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(tcx, tcy);
+      ctx.lineTo(tcx + Math.cos(sweepAngle) * sweepRadius, tcy + Math.sin(sweepAngle) * sweepRadius);
+      ctx.strokeStyle = 'rgba(255, 176, 103, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
     });
 
     // Obstacles (Mountain / Banner / HQ — Pure Matte Geometric Symbols)
@@ -1349,12 +1371,17 @@ window.TACTIKOPS_WAR = (() => {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Quiet matte travel tick dot along path
-      const prog = ((phase * speed * 0.015) + (p.x * 0.17 + p.y * 0.11)) % 1;
-      const dx = sx + (tx - sx) * prog;
-      const dy = sy + (ty - sy) * prog;
-      ctx.fillStyle = isSel || isLead ? '#FF6B1A' : 'rgba(180,186,197,0.42)';
-      ctx.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+      // Dual-tick matte march pulse packets along path
+      const baseProg = ((phase * speed * 0.018) + (p.x * 0.17 + p.y * 0.11)) % 1;
+      const dx = sx + (tx - sx) * baseProg;
+      const dy = sy + (ty - sy) * baseProg;
+      ctx.fillStyle = isSel || isLead ? '#FF6B1A' : 'rgba(180,186,197,0.48)';
+      ctx.fillRect(dx - 1.75, dy - 1.75, 3.5, 3.5);
+      if (isLead || isSel) {
+        const p2 = (baseProg + 0.5) % 1;
+        ctx.fillStyle = 'rgba(255, 176, 103, 0.65)';
+        ctx.fillRect(sx + (tx - sx) * p2 - 1.25, sy + (ty - sy) * p2 - 1.25, 2.5, 2.5);
+      }
       ctx.restore();
     });
 
@@ -2107,6 +2134,7 @@ window.TACTIKOPS_WAR = (() => {
   }
 
   function closeWarModal() {
+    if (!ui.modal) return;
     ui.modal = null;
     ui.editingMemberId = null;
     ui.memberDraft = null;
@@ -2843,6 +2871,76 @@ window.TACTIKOPS_WAR = (() => {
     return '';
   }
 
+  function renderMqsRadialSpotlight(layout, diffObj) {
+    if (!layout || !layout.placements || layout.placements.length === 0) return '';
+    const sel = ui.selectedMemberId ? layout.placementByMember[ui.selectedMemberId] : null;
+    if (!sel) {
+      return `
+        <div class="war-mqs-spotlight justify-between">
+          <span class="text-xs text-muted">${esc(t('visual.warSpotlightHint'))}</span>
+          <span class="mono-num text-[11px] font-bold text-accent-2">MQS 0–100</span>
+        </div>
+      `;
+    }
+
+    const sc = sel.score;
+    const m = sel.member;
+    const swap = diffObj && diffObj.swapByMemberId ? diffObj.swapByMemberId[sel.memberId] : null;
+    const radius = 32;
+    const circ = 2 * Math.PI * radius; // ~201.06
+    const targetDash = (circ * (1 - clamp(sc.mqs, 0, 100) / 100)).toFixed(2);
+    const ringColor = sc.mqs >= 80 ? '#FF6B1A' : (sc.mqs >= 60 ? '#FFB067' : '#94A3B8');
+    const comps = [
+      { label: t('war.wPower'), val: sc.components.power },
+      { label: t('war.fBuild').split(' ')[0], val: sc.components.build },
+      { label: t('war.fAttendance').split(' ')[0], val: sc.components.attendance },
+      { label: 'VS', val: sc.components.duelEff },
+      { label: t('war.freshGood'), val: sc.components.freshness }
+    ];
+
+    return `
+      <div id="war-mqs-spotlight" class="war-mqs-spotlight">
+        <div class="mqs-radial-wrap" aria-label="MQS ${sc.mqs}/100">
+          <svg viewBox="0 0 78 78" class="mqs-radial-svg" aria-hidden="true">
+            <circle cx="39" cy="39" r="${radius}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5.5" />
+            <circle cx="39" cy="39" r="${radius}" fill="none" stroke="${ringColor}" stroke-width="5.5" stroke-linecap="butt" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${targetDash}" data-gauge-start="${circ.toFixed(2)}" data-gauge-target="${targetDash}" />
+          </svg>
+          <div class="mqs-radial-center">
+            <strong class="mono-num text-lg font-extrabold text-[#EAECEF] leading-none" data-roll-key="war-sel-mqs" data-roll-val="${sc.mqs}">${sc.mqs}</strong>
+            <span class="mono-num text-[9.5px] text-muted">MQS</span>
+          </div>
+        </div>
+
+        <div class="flex-1 min-w-0 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <strong class="text-sm font-extrabold text-[#EAECEF] truncate">${esc(m.name)}</strong>
+              <span class="cal-status-badge ${m.role === 'rally_lead' ? 'is-calibrated' : ''}">${esc(getRoleLabel(m.role))}</span>
+              ${renderFreshnessBadge(sc.freshness)}
+            </div>
+            <span class="mono-num text-[11px] font-bold text-accent-2">${esc(t('visual.warSpotlightRing', { ring: sel.ring, x: sel.x, y: sel.y }))}</span>
+          </div>
+
+          <div class="mqs-sub-bars">
+            ${comps.map(c => `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[10px] mono-num">
+                  <span class="text-muted truncate">${esc(c.label)}</span>
+                  <strong class="text-[#EAECEF]">${c.val}</strong>
+                </div>
+                <div class="kinetic-bar-track">
+                  <div class="kinetic-bar-fill ${c.val >= 80 ? 'is-winner' : (c.val >= 60 ? 'is-ok' : '')}" data-bar-scale="${Math.max(0.04, c.val / 100).toFixed(3)}" style="transform: scaleX(${Math.max(0.04, c.val / 100).toFixed(3)})"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${swap ? `<p class="text-[11px] font-bold text-accent-2">${esc(t('war.findSwapNeeded', { other: swap.otherName, x: swap.toX, y: swap.toY }))}</p>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     const root = document.getElementById('war-root');
     if (!root) return;
@@ -2881,7 +2979,7 @@ window.TACTIKOPS_WAR = (() => {
           <div class="flex items-center gap-2 mono-num text-xs">
             <span class="text-muted">${layout.stats.count}</span>
             <span class="text-white/20">•</span>
-            <strong class="text-base font-extrabold text-accent-2">MQS ${layout.stats.avgMqs}/100</strong>
+            <strong class="text-base font-extrabold text-accent-2">MQS <span data-roll-key="war-avg-mqs" data-roll-val="${layout.stats.avgMqs}">${layout.stats.avgMqs}</span>/100</strong>
           </div>
         </div>
 
@@ -2889,6 +2987,9 @@ window.TACTIKOPS_WAR = (() => {
         <div class="war-canvas-wrap">
           <canvas id="war-hive-canvas" onclick="window.TACTIKOPS_WAR.handleCanvasClick(event)"></canvas>
         </div>
+
+        <!-- Animated Radial SVG MQS Gauge (0-100) for Selected Member -->
+        ${renderMqsRadialSpotlight(layout, diffObj)}
 
         <!-- Single Primary Action -->
         ${warState.members.length === 0 ? `
@@ -2992,6 +3093,25 @@ window.TACTIKOPS_WAR = (() => {
     } else {
       stopAnimLoop();
     }
+
+    if (window.TACTIKOPS_MOTION) {
+      window.TACTIKOPS_MOTION.hydrateCounters(root);
+      window.TACTIKOPS_MOTION.hydrateRadialGauges(root);
+      window.TACTIKOPS_MOTION.hydrateAnimatedBars(root);
+    }
+  }
+
+  function exportCleanState() {
+    return sanitizeState(warState);
+  }
+
+  function importCleanState(rawObj) {
+    if (!rawObj || typeof rawObj !== 'object') return false;
+    warState = sanitizeState(rawObj);
+    persistState();
+    ui.selectedMemberId = null;
+    if (isQaUnlocked()) recomputeAndRender();
+    return true;
   }
 
   function onToggleControls(isOpen) {
@@ -3056,6 +3176,8 @@ window.TACTIKOPS_WAR = (() => {
     onJsonFileSelected,
     exportPng,
     exportLoopVideo,
+    exportCleanState,
+    importCleanState,
     // Pure Engine Exports for Automated Node.js Unit Verification
     __engine: {
       createDefaultState,

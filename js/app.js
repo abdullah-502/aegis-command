@@ -342,6 +342,8 @@ const runtime = {
   setupDraftDuelDay: null,
   setupDraftStartDate: '',
   setupDraftRole: 'player',
+  profileModalTab: 'setup', // 'setup' | 'sync'
+  syncPrivacyMode: 'personal', // 'personal' | 'alliance'
   pendingVotes: new Set(),
   submittingSuggestion: false,
   confirmTimerId: null
@@ -464,6 +466,9 @@ function rerenderAllDynamicViews() {
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.rerender === 'function') {
     window.TACTIKOPS_WAR.rerender();
   }
+  if (window.TACTIKOPS_MOTION) {
+    requestAnimationFrame(() => window.TACTIKOPS_MOTION.updateSlidingPill());
+  }
 }
 
 function switchActiveTool(tool) {
@@ -519,6 +524,9 @@ function switchActiveTool(tool) {
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
     window.TACTIKOPS_WAR.setActive(isWar);
   }
+  if (window.TACTIKOPS_MOTION) {
+    requestAnimationFrame(() => window.TACTIKOPS_MOTION.updateSlidingPill());
+  }
 
   window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
 }
@@ -571,16 +579,18 @@ function initHeroMediaSlot() {
 
 function buildSpatialParticles(w, h) {
   const isMobile = window.innerWidth < 768;
-  const count = isMobile ? 10 : 18;
+  const count = isMobile ? 12 : 22;
   const arr = [];
   for (let i = 0; i < count; i++) {
+    const depth = 0.45 + (i % 3) * 0.35; // far / mid / near parallax layers
     arr.push({
       x: Math.random() * w,
       y: Math.random() * h,
-      r: 0.7 + Math.random() * 1.15,
-      vx: (Math.random() - 0.5) * 0.14,
-      vy: -0.06 - Math.random() * 0.12,
-      a: 0.08 + Math.random() * 0.18,
+      z: depth,
+      r: (0.65 + Math.random() * 1.1) * depth,
+      vx: (Math.random() - 0.5) * 0.12 * depth,
+      vy: (-0.05 - Math.random() * 0.11) * depth,
+      a: (0.07 + Math.random() * 0.16) * Math.min(1, depth),
       amber: i % 4 === 0
     });
   }
@@ -636,37 +646,68 @@ function drawSpatialAmbientFrame(ts) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Subtle Perspective Depth Grid Lines
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.024)';
+  // 2. Animated Perspective Depth Grid Lines (Calm Tactical Table Depth)
+  const tSec = runtime.reducedMotion ? 0 : ((ts || 0) * 0.001);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.028)';
   ctx.lineWidth = 1;
   const horizonY = h * 0.24;
-  const centerX = w * (0.5 + s.cx * 0.02);
+  const centerX = w * (0.5 + s.cx * 0.022);
   ctx.beginPath();
-  for (let i = -4; i <= 4; i++) {
-    ctx.moveTo(centerX + i * (w * 0.065), horizonY);
-    ctx.lineTo(centerX + i * (w * 0.22), h);
+  for (let i = -5; i <= 5; i++) {
+    ctx.moveTo(centerX + i * (w * 0.058), horizonY);
+    ctx.lineTo(centerX + i * (w * 0.21), h);
   }
-  const rows = 4;
-  for (let r = 1; r <= rows; r++) {
-    const tNorm = r / (rows + 1);
+  const rows = 5;
+  const scrollOffset = runtime.reducedMotion ? 0 : ((tSec * 0.14) % 1);
+  for (let r = 0; r < rows; r++) {
+    const tNorm = (r + scrollOffset) / rows;
     const ry = horizonY + (h - horizonY) * (tNorm * tNorm);
     ctx.moveTo(0, ry);
     ctx.lineTo(w, ry);
   }
   ctx.stroke();
 
-  // 3. Slow Drifting Atmospheric Dust Motes
+  // 2B. Calm Dim Amber Tactical Radar Sweep (1% Amber Discipline, Zero Neon)
+  const rCx = w * (0.5 + s.cx * 0.015);
+  const rCy = h * (0.54 + s.cy * 0.015);
+  const rMax = Math.min(w, h) * 0.44;
+  const sweepAngle = runtime.reducedMotion ? -Math.PI * 0.28 : ((tSec * 0.42) % (Math.PI * 2));
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(rCx, rCy, rMax * 0.55, 0, Math.PI * 2);
+  ctx.moveTo(rCx + rMax, rCy);
+  ctx.arc(rCx, rCy, rMax, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(rCx, rCy);
+  ctx.arc(rCx, rCy, rMax, sweepAngle - 0.36, sweepAngle);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 107, 26, 0.045)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(rCx, rCy);
+  ctx.lineTo(rCx + Math.cos(sweepAngle) * rMax, rCy + Math.sin(sweepAngle) * rMax);
+  ctx.strokeStyle = 'rgba(255, 176, 103, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Lightweight Depth-Layered Atmospheric Particles (Paused Off-Lobby)
   const pts = s.particles;
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
     if (!runtime.reducedMotion) {
-      p.x += p.vx + s.cx * 0.06;
-      p.y += p.vy;
+      p.x += p.vx + s.cx * 0.08 * (p.z || 1);
+      p.y += p.vy + s.cy * 0.04 * (p.z || 1);
       if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
       if (p.x < -4) p.x = w + 4;
       if (p.x > w + 4) p.x = -4;
     }
-    const pulse = runtime.reducedMotion ? 1 : (0.72 + 0.28 * Math.sin((ts || 0) * 0.0011 + i));
+    const pulse = runtime.reducedMotion ? 1 : (0.72 + 0.28 * Math.sin(tSec * 1.1 + i));
     ctx.fillStyle = p.amber
       ? `rgba(255, 176, 103, ${(p.a * pulse).toFixed(3)})`
       : `rgba(234, 236, 239, ${(p.a * 0.65 * pulse).toFixed(3)})`;
@@ -932,6 +973,11 @@ function goToStep(stepNum, scrollToWizard = false, autoFocusField = false) {
     }
   }
   if (runtime.currentStep === 4) renderResultsScreen();
+
+  const activePanel = document.getElementById(`wizard-step-${runtime.currentStep}`);
+  if (activePanel && window.TACTIKOPS_MOTION) {
+    window.TACTIKOPS_MOTION.reveal(activePanel);
+  }
 
   if (scrollToWizard) {
     smoothScrollToShell('wizard-shell');
@@ -1748,14 +1794,26 @@ function renderTempBuffs() {
   }
 
   if (minPrev) {
+    const ratio = Math.max(0.25, Math.min(1, cal.noMinistryDenom / Math.max(0.01, cal.withMinistryDenom)));
+    const savedPct = cal.realMinistryTimeSavedPct;
     const previewText = t('step3.ministryRealSavePreview', {
       d0: cal.noMinistryDenom.toFixed(2),
       d1: cal.withMinistryDenom.toFixed(2),
-      pct: cal.realMinistryTimeSavedPct.toFixed(2)
+      pct: savedPct.toFixed(2)
     });
     minPrev.innerHTML = `
-      <p class="mono-num text-[11.5px] ${cal.ministryActive ? 'text-[#34D399] font-bold' : 'text-muted'}">${escapeHtml(previewText)}</p>
-      ${cal.ministryActive ? `<p class="text-[11.5px] text-accent-2 font-semibold mt-1">${escapeHtml(t('step3.ministryNewBatchWarn'))}</p>` : ''}
+      <div class="ministry-compress-viz mt-1.5" style="--compress-ratio:${ratio.toFixed(4)}">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] mono-num">
+          <span class="${cal.ministryActive ? 'text-[#34D399] font-bold' : 'text-muted'}">${escapeHtml(previewText)}</span>
+          <span class="text-[#34D399] font-extrabold ltr-num" dir="ltr">-${savedPct.toFixed(2)}%</span>
+        </div>
+        <div class="compress-track" aria-hidden="true">
+          <div class="compress-bar-base"></div>
+          <div class="compress-bar-boosted"></div>
+          <div class="compress-saved-zone" style="width:${Math.max(4, Math.min(60, savedPct)).toFixed(2)}%"></div>
+        </div>
+        ${cal.ministryActive ? `<p class="text-[11px] text-accent-2 font-semibold">${escapeHtml(t('step3.ministryNewBatchWarn'))}</p>` : ''}
+      </div>
     `;
   }
 }
@@ -1903,6 +1961,9 @@ function renderMinistryComparisonCardHtml(r) {
   const showExtraTroops = r.mode === 'by_speedups';
   const dirArrow = getLang() === 'en' ? '→' : '←';
 
+  const ratio = Math.max(0.25, Math.min(1, mc.withoutDenom / Math.max(0.01, mc.withDenom)));
+  const savedWidthPct = Math.max(4, Math.min(60, mc.realTimeSavedPct));
+
   return `
     <section class="ministry-card ${mc.active ? 'is-active' : ''} space-y-3" aria-label="${escapeHtml(t('step4.ministryCardTitle'))}">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1913,10 +1974,27 @@ function renderMinistryComparisonCardHtml(r) {
         <span class="cal-status-badge ${mc.active ? 'is-calibrated' : ''}">${escapeHtml(statusText)}</span>
       </div>
 
+      <!-- Visual Mini-Loop: Time Bar Compression (d0x -> d1x = -realPct%) -->
+      <div class="ministry-compress-viz" style="--compress-ratio:${ratio.toFixed(4)}">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] mono-num">
+          <span class="text-muted">${escapeHtml(t('visual.ministryVizLabel'))}</span>
+          <span class="text-[#EAECEF] ltr-num" dir="ltr">${mc.withoutDenom.toFixed(2)}x → <strong class="text-accent-2">${mc.withDenom.toFixed(2)}x</strong> = <strong class="text-[#34D399]">-${mc.realTimeSavedPct.toFixed(2)}%</strong></span>
+        </div>
+        <div class="compress-track" aria-hidden="true">
+          <div class="compress-bar-base"></div>
+          <div class="compress-bar-boosted"></div>
+          <div class="compress-saved-zone" style="width:${savedWidthPct.toFixed(2)}%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[10.5px] text-muted mono-num">
+          <span>${escapeHtml(t('visual.ministryBefore'))}: ${escapeHtml(formatDurationCompact(mc.timeWithoutSec))}</span>
+          <span class="text-accent-2">${escapeHtml(t('visual.ministryAfter'))}: ${escapeHtml(formatDurationCompact(mc.timeWithSec))}</span>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-white/[0.07]">
         <div>
           <span class="text-[11px] text-muted block">${escapeHtml(t('step4.ministryRealSaveLabel'))}</span>
-          <strong class="tabular-big text-2xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr">${mc.realTimeSavedPct.toFixed(2)}%</strong>
+          <strong class="tabular-big text-2xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr" data-roll-key="ministry-save-pct" data-roll-val="${mc.realTimeSavedPct.toFixed(2)}" data-roll-dec="2" data-roll-suffix="%">${mc.realTimeSavedPct.toFixed(2)}%</strong>
           <span class="text-[11px] text-muted block">${escapeHtml(t('step4.ministryNotRawNote'))}</span>
         </div>
         <div>
@@ -1976,12 +2054,14 @@ function renderResultsScreen() {
 
   let primaryTitle = t('step4.priPointsTitle');
   let primaryValue = r.pointsReady ? fmtNum(r.totalPoints) : '—';
+  let primaryRollNum = r.pointsReady ? Math.round(r.totalPoints) : null;
   let primaryUnit = r.pointsReady ? t('step4.priPointsUnit') : '';
   let primarySub = t('step4.priPointsSub', { troops: fmtNum(r.troops), event: eventTitle });
 
   if (r.mode === 'by_speedups') {
     primaryTitle = state.troopMode === 'promote' ? t('step4.priSpeedTitlePromote') : t('step4.priSpeedTitleNew');
     primaryValue = fmtNum(r.troops);
+    primaryRollNum = Math.round(r.troops);
     primaryUnit = t('step4.priTroopsUnit');
     primarySub = r.pointsReady
       ? t('step4.priSpeedSubPts', { pts: fmtNum(r.totalPoints) })
@@ -1989,11 +2069,16 @@ function renderResultsScreen() {
   } else if (r.mode === 'by_target_points') {
     primaryTitle = t('step4.priGoalTitle');
     primaryValue = r.pointsReady ? fmtNum(r.troops) : '—';
+    primaryRollNum = r.pointsReady ? Math.round(r.troops) : null;
     primaryUnit = r.pointsReady ? t('step4.priTroopsUnit') : '';
     primarySub = r.pointsReady
       ? t('step4.priGoalSubOk', { pts: fmtNum(r.totalPoints) })
       : t('step4.priGoalSubNeed');
   }
+
+  const heroRollAttrs = primaryRollNum !== null
+    ? `data-roll-key="troop-hero-${r.mode}" data-roll-val="${primaryRollNum}"`
+    : '';
 
   resBox.innerHTML = `
     ${missingPtsBanner}
@@ -2003,7 +2088,7 @@ function renderResultsScreen() {
         <span class="mono-num text-xs text-muted">${escapeHtml(opLabel)}</span>
       </div>
       <div class="flex items-baseline gap-2.5 mt-2 flex-wrap">
-        <p class="tabular-big text-4xl sm:text-5xl font-extrabold text-[#EAECEF]">${escapeHtml(primaryValue)}</p>
+        <p class="tabular-big text-4xl sm:text-5xl font-extrabold text-[#EAECEF]" ${heroRollAttrs}>${escapeHtml(primaryValue)}</p>
         ${primaryUnit ? `<span class="text-sm font-bold text-accent-2">${escapeHtml(primaryUnit)}</span>` : ''}
       </div>
       <p class="text-xs sm:text-sm text-[#B4BAC5] mt-2">${escapeHtml(primarySub)}</p>
@@ -2106,8 +2191,8 @@ function renderResultsScreen() {
                   <span class="text-muted">${escapeHtml(t('step4.cmpArmyGain'))}:</span> ${escapeHtml(t('step4.cmpPromoGain'))}
                 </span>
               </div>
-              <div class="data-bar-track">
-                <div class="data-bar-fill ${promoWins ? 'is-winner' : ''}" style="width: ${promoPctBar}%"></div>
+              <div class="kinetic-bar-track">
+                <div class="kinetic-bar-fill ${promoWins ? 'is-winner' : ''}" data-bar-scale="${(promoPctBar / 100).toFixed(3)}" style="transform: scaleX(${(promoPctBar / 100).toFixed(3)})"></div>
               </div>
             </div>
 
@@ -2122,8 +2207,8 @@ function renderResultsScreen() {
                   <span class="text-[#34D399] font-bold">${escapeHtml(t('step4.cmpFreshGain', { fresh: fmtNum(c.freshTroops) }))}</span>
                 </span>
               </div>
-              <div class="data-bar-track">
-                <div class="data-bar-fill ${!promoWins && c.pointsReady ? 'is-winner' : ''}" style="width: ${freshPctBar}%"></div>
+              <div class="kinetic-bar-track">
+                <div class="kinetic-bar-fill ${!promoWins && c.pointsReady ? 'is-winner' : ''}" data-bar-scale="${(freshPctBar / 100).toFixed(3)}" style="transform: scaleX(${(freshPctBar / 100).toFixed(3)})"></div>
               </div>
             </div>
           </div>
@@ -2139,6 +2224,12 @@ function renderResultsScreen() {
 
   renderAllianceDuelReminder();
   renderResultsSavedPlansStrip();
+
+  const step4Panel = document.getElementById('wizard-step-4');
+  if (step4Panel && window.TACTIKOPS_MOTION) {
+    window.TACTIKOPS_MOTION.hydrateCounters(step4Panel);
+    window.TACTIKOPS_MOTION.hydrateAnimatedBars(step4Panel);
+  }
 }
 
 function renderAllianceDuelReminder() {
@@ -2346,6 +2437,9 @@ function syncToolSwitcherCols() {
   const totalTabs = 2 + (proUnlocked ? 1 : 0) + (warUnlocked ? 1 : 0);
   switcher.classList.toggle('has-pro-tab', totalTabs === 3);
   switcher.classList.toggle('has-4-tabs', totalTabs === 4);
+  if (window.TACTIKOPS_MOTION) {
+    requestAnimationFrame(() => window.TACTIKOPS_MOTION.updateSlidingPill());
+  }
 }
 
 function syncProLockUi() {
@@ -2736,6 +2830,31 @@ function renderServerTacticalStrip() {
   if (wsWord) wsWord.textContent = decision.word;
   const wsDot = document.getElementById('workspace-decision-dot');
   if (wsDot) wsDot.className = `decision-dot is-${decision.tone}`;
+
+  // Render 6-Day Alliance Duel Horizontal Animated Timeline inside Live Decision Bar
+  const tlWrap = document.getElementById('decision-duel-timeline');
+  if (tlWrap) {
+    const activeDay = tracked.configured && !tracked.isRestDay ? tracked.day : null;
+    const nodes = [1, 2, 3, 4, 5, 6].map(d => {
+      const tone = d === 4 ? 'train' : (d >= 5 ? 'spend' : 'hold');
+      const phaseTag = d === 4 ? t('visual.phaseTrain') : (d >= 5 ? t('visual.phaseSpend') : t('visual.phaseHold'));
+      const isCur = activeDay === d;
+      return `
+        <div class="duel-node is-${tone} ${isCur ? 'is-current' : ''}" ${isCur ? 'aria-current="step"' : ''}>
+          <span class="duel-node-num" dir="ltr">D${d}</span>
+          <span class="duel-node-tag">${escapeHtml(phaseTag)}</span>
+          <span class="duel-node-bar" aria-hidden="true"></span>
+        </div>
+      `;
+    }).join('');
+    tlWrap.innerHTML = `
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="text-[10.5px] font-bold text-muted">${escapeHtml(t('visual.timelineTitle'))}</span>
+        ${activeDay ? `<span class="mono-num text-[10.5px] font-bold text-accent-2" dir="ltr">D${activeDay} / 06</span>` : ''}
+      </div>
+      <div class="duel-timeline-track">${nodes}</div>
+    `;
+  }
 
   updateUtcResetCountdown();
 }
@@ -3415,9 +3534,10 @@ function getSpendTierOptions() {
   ];
 }
 
-function openSmartSetup(isEdit = false) {
+function openSmartSetup(isEdit = false, initialTab = 'setup') {
   runtime.setupIsEdit = Boolean(isEdit);
   runtime.setupStep = 1;
+  runtime.profileModalTab = initialTab === 'sync' ? 'sync' : 'setup';
   const tracked = getCurrentTrackedDuelDay();
   runtime.setupDraftSpend = profile.spendTier || '';
   runtime.setupDraftGen = state.heroGen || '';
@@ -3429,6 +3549,279 @@ function openSmartSetup(isEdit = false) {
   renderSmartSetupModal();
   openModal('modal-smart-setup');
 }
+
+function setProfileModalTab(tab) {
+  runtime.profileModalTab = tab === 'sync' ? 'sync' : 'setup';
+  renderSmartSetupModal();
+}
+
+function setSyncPrivacyMode(mode) {
+  runtime.syncPrivacyMode = mode === 'alliance' ? 'alliance' : 'personal';
+  renderSmartSyncPanel();
+}
+
+// ---------------------------------------------------------------------
+// 12B-2. CROSS-DEVICE SYNC ENGINE (PC <-> MOBILE • JSON / BASE64URL)
+// Strict Privacy: Alliance-Safe Export strips all spend/card fields
+// ---------------------------------------------------------------------
+const SYNC_FORBIDDEN_RE = /spend|budget|salary|income|money|wallet|card/i;
+const SYNC_PREFIX = 'TACTIKSYNC1.';
+
+function deepStripPrivacyKeys(val) {
+  if (Array.isArray(val)) return val.map(deepStripPrivacyKeys);
+  if (!val || typeof val !== 'object') return val;
+  const out = {};
+  for (const k of Object.keys(val)) {
+    if (SYNC_FORBIDDEN_RE.test(k)) continue;
+    out[k] = deepStripPrivacyKeys(val[k]);
+  }
+  return out;
+}
+
+function buildDeviceSyncObject(mode = 'personal') {
+  const allianceSafe = mode === 'alliance';
+  const safeProfile = allianceSafe
+    ? { completed: Boolean(profile.completed), role: profile.role, cycleMode: profile.cycleMode }
+    : { ...profile };
+
+  let warClean = null;
+  try {
+    if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.exportCleanState === 'function') {
+      warClean = window.TACTIKOPS_WAR.exportCleanState();
+    } else {
+      const rawWar = localStorage.getItem('tactikops_warroom_v1');
+      if (rawWar) warClean = deepStripPrivacyKeys(JSON.parse(rawWar));
+    }
+  } catch {}
+
+  let topupObj = null;
+  if (!allianceSafe) {
+    try {
+      const rawTopup = localStorage.getItem('tactikops_topup_v2');
+      if (rawTopup) topupObj = JSON.parse(rawTopup);
+    } catch {}
+  }
+
+  const payload = {
+    v: 1,
+    scope: allianceSafe ? 'alliance' : 'personal',
+    exportedAt: new Date().toISOString(),
+    lang: getLang(),
+    profile: safeProfile,
+    state: { ...state },
+    savedPlans: savedPlans.slice(0, MAX_SAVED_PLANS),
+    weeklyPlanPrefs: { ...weeklyPlanPrefs },
+    warroom: warClean
+  };
+  if (!allianceSafe && topupObj) {
+    payload.topup = topupObj;
+  }
+
+  return allianceSafe ? deepStripPrivacyKeys(payload) : payload;
+}
+
+function encodeSyncPayload(obj) {
+  const jsonStr = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(jsonStr);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${SYNC_PREFIX}${b64}`;
+}
+
+function decodeSyncPayload(rawInput) {
+  const str = String(rawInput || '').trim();
+  if (!str) return null;
+  if (str.startsWith('{')) {
+    const parsed = JSON.parse(str);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  }
+  const body = str.startsWith(SYNC_PREFIX) ? str.slice(SYNC_PREFIX.length) : str;
+  const padded = body.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((body.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  const jsonStr = new TextDecoder().decode(bytes);
+  const parsed = JSON.parse(jsonStr);
+  return (parsed && typeof parsed === 'object') ? parsed : null;
+}
+
+function applyDeviceSyncObject(parsed) {
+  if (!parsed || typeof parsed !== 'object') return false;
+  const hasAny = Boolean(parsed.state || parsed.profile || parsed.savedPlans || parsed.warroom || parsed.topup || parsed.weeklyPlanPrefs);
+  if (!hasAny) return false;
+
+  if (parsed.profile && typeof parsed.profile === 'object') {
+    const mergedProf = {
+      ...profile,
+      ...parsed.profile
+    };
+    if (parsed.scope === 'alliance') {
+      mergedProf.spendTier = profile.spendTier || '';
+    }
+    try { localStorage.setItem(STORAGE_PROFILE, JSON.stringify(mergedProf)); } catch {}
+    profile = loadProfile();
+  }
+
+  if (parsed.state && typeof parsed.state === 'object') {
+    try { localStorage.setItem(STORAGE_STATE, JSON.stringify(parsed.state)); } catch {}
+    state = loadPersistedState();
+  }
+
+  if (Array.isArray(parsed.savedPlans)) {
+    try { localStorage.setItem(STORAGE_PLANS, JSON.stringify(parsed.savedPlans.slice(0, MAX_SAVED_PLANS))); } catch {}
+    savedPlans = loadSavedPlans();
+  }
+
+  if (parsed.weeklyPlanPrefs && typeof parsed.weeklyPlanPrefs === 'object') {
+    try { localStorage.setItem(STORAGE_WEEKLY_PLAN, JSON.stringify(parsed.weeklyPlanPrefs)); } catch {}
+    weeklyPlanPrefs = loadWeeklyPlanPrefs();
+  }
+
+  if (parsed.scope !== 'alliance' && parsed.topup && typeof parsed.topup === 'object') {
+    try { localStorage.setItem('tactikops_topup_v2', JSON.stringify(parsed.topup)); } catch {}
+  }
+
+  if (parsed.warroom && typeof parsed.warroom === 'object') {
+    if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.importCleanState === 'function') {
+      window.TACTIKOPS_WAR.importCleanState(parsed.warroom);
+    } else {
+      try { localStorage.setItem('tactikops_warroom_v1', JSON.stringify(deepStripPrivacyKeys(parsed.warroom))); } catch {}
+    }
+  }
+
+  rerenderAllDynamicViews();
+  return true;
+}
+
+function copyDeviceSyncCode() {
+  const payload = buildDeviceSyncObject(runtime.syncPrivacyMode);
+  const code = encodeSyncPayload(payload);
+  copyTextSafe(code, t('sync.copiedToast'));
+}
+
+function downloadDeviceSyncJson() {
+  const payload = buildDeviceSyncObject(runtime.syncPrivacyMode);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = runtime.syncPrivacyMode === 'alliance'
+    ? 'tactikops-alliance-safe-sync.json'
+    : 'tactikops-device-sync.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t('sync.downloadedToast'), 'success');
+}
+
+function importDeviceSyncCode() {
+  const inp = document.getElementById('sync-import-input');
+  const raw = String(inp?.value || '').trim();
+  try {
+    const parsed = decodeSyncPayload(raw);
+    if (!parsed || !applyDeviceSyncObject(parsed)) {
+      throw new Error('INVALID_SYNC');
+    }
+    if (inp) inp.value = '';
+    renderSmartSyncPanel();
+    showToast(t('sync.importedToast'), 'success');
+  } catch {
+    showToast(t('sync.invalidToast'), 'info');
+  }
+}
+
+function triggerSyncJsonImport() {
+  const inp = document.getElementById('sync-json-file-input');
+  if (inp) inp.click();
+}
+
+async function onSyncJsonFileSelected(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = decodeSyncPayload(text);
+    if (!parsed || !applyDeviceSyncObject(parsed)) {
+      throw new Error('INVALID_SYNC');
+    }
+    renderSmartSyncPanel();
+    showToast(t('sync.importedToast'), 'success');
+  } catch {
+    showToast(t('sync.invalidToast'), 'info');
+  } finally {
+    const inp = document.getElementById('sync-json-file-input');
+    if (inp) inp.value = '';
+  }
+}
+
+function renderSmartSyncPanel() {
+  const syncBody = document.getElementById('smart-sync-body');
+  if (!syncBody) return;
+  const isAlliance = runtime.syncPrivacyMode === 'alliance';
+  const payload = buildDeviceSyncObject(runtime.syncPrivacyMode);
+  const code = encodeSyncPayload(payload);
+
+  syncBody.innerHTML = `
+    <div class="space-y-1">
+      <h3 class="text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('sync.title'))}</h3>
+      <p class="text-xs text-muted">${escapeHtml(t('sync.sub'))}</p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2">
+      <button type="button" id="btn-sync-mode-personal" onclick="setSyncPrivacyMode('personal')" class="setup-option-btn ${!isAlliance ? 'is-active' : ''}">
+        <div class="min-w-0">
+          <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF] block">${escapeHtml(t('sync.modePersonal'))}</strong>
+          <span class="text-[11px] text-muted block mt-0.5">${escapeHtml(t('sync.modePersonalSub'))}</span>
+        </div>
+        <span class="mono-num text-xs font-bold text-accent-2 shrink-0">${!isAlliance ? '✓' : '—'}</span>
+      </button>
+      <button type="button" id="btn-sync-mode-alliance" onclick="setSyncPrivacyMode('alliance')" class="setup-option-btn ${isAlliance ? 'is-active' : ''}">
+        <div class="min-w-0">
+          <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF] block">${escapeHtml(t('sync.modeAlliance'))}</strong>
+          <span class="text-[11px] text-muted block mt-0.5">${escapeHtml(t('sync.modeAllianceSub'))}</span>
+        </div>
+        <span class="mono-num text-xs font-bold text-[#34D399] shrink-0">${isAlliance ? '✓' : '—'}</span>
+      </button>
+    </div>
+
+    <div id="sync-code-preview" class="sync-code-box ltr-num" dir="ltr">${escapeHtml(code)}</div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button type="button" id="btn-sync-copy-code" onclick="copyDeviceSyncCode()" class="btn-molten py-2.5 px-4 text-xs sm:text-sm">${escapeHtml(t('sync.copyCodeBtn'))}</button>
+      <button type="button" id="btn-sync-download-json" onclick="downloadDeviceSyncJson()" class="btn-plan-save py-2.5 px-4 text-xs sm:text-sm">${escapeHtml(t('sync.downloadJsonBtn'))}</button>
+    </div>
+
+    <div class="tac-section space-y-2">
+      <label for="sync-import-input" class="text-xs font-bold text-[#B4BAC5] block">${escapeHtml(t('sync.importLabel'))}</label>
+      <textarea id="sync-import-input" rows="3" dir="ltr" placeholder="${escapeHtml(t('sync.importPh'))}" class="tactik-input w-full px-3 py-2 mono-num text-xs resize-y"></textarea>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-sync-apply-code" onclick="importDeviceSyncCode()" class="btn-molten flex-1 py-2 px-4 text-xs sm:text-sm">${escapeHtml(t('sync.applyCodeBtn'))}</button>
+        <button type="button" id="btn-sync-import-file" onclick="triggerSyncJsonImport()" class="btn-ghost py-2 px-4 text-xs sm:text-sm font-bold">${escapeHtml(t('sync.importFileBtn'))}</button>
+      </div>
+    </div>
+
+    <p class="text-[11px] text-muted">${escapeHtml(t('sync.privacyNote'))}</p>
+  `;
+}
+
+window.TACTIKOPS_SYNC = {
+  buildDeviceSyncObject,
+  encodeSyncPayload,
+  decodeSyncPayload,
+  applyDeviceSyncObject
+};
+window.setProfileModalTab = setProfileModalTab;
+window.setSyncPrivacyMode = setSyncPrivacyMode;
+window.copyDeviceSyncCode = copyDeviceSyncCode;
+window.downloadDeviceSyncJson = downloadDeviceSyncJson;
+window.importDeviceSyncCode = importDeviceSyncCode;
+window.triggerSyncJsonImport = triggerSyncJsonImport;
+window.onSyncJsonFileSelected = onSyncJsonFileSelected;
 
 function setSmartSetupStep(stepNum) {
   runtime.setupStep = Math.max(1, Math.min(3, stepNum));
@@ -3531,8 +3924,31 @@ function renderSmartSetupModal() {
   const prog = document.getElementById('smart-setup-progress');
   const counter = document.getElementById('smart-setup-step-counter');
   const body = document.getElementById('smart-setup-body');
+  const syncBody = document.getElementById('smart-sync-body');
   const footer = document.getElementById('smart-setup-footer');
+  const tabSetup = document.getElementById('profile-tab-setup');
+  const tabSync = document.getElementById('profile-tab-sync');
   if (!body || !footer) return;
+
+  const isSyncTab = runtime.profileModalTab === 'sync';
+  if (tabSetup) {
+    tabSetup.classList.toggle('is-active', !isSyncTab);
+    tabSetup.setAttribute('aria-selected', String(!isSyncTab));
+  }
+  if (tabSync) {
+    tabSync.classList.toggle('is-active', isSyncTab);
+    tabSync.setAttribute('aria-selected', String(isSyncTab));
+  }
+  body.classList.toggle('hidden', isSyncTab);
+  if (syncBody) syncBody.classList.toggle('hidden', !isSyncTab);
+  footer.classList.toggle('hidden', isSyncTab);
+  if (counter) counter.classList.toggle('hidden', isSyncTab);
+
+  if (isSyncTab) {
+    if (prog) prog.style.width = '100%';
+    renderSmartSyncPanel();
+    return;
+  }
 
   const step = runtime.setupStep;
   if (prog) prog.style.width = `${Math.round((step / 3) * 100)}%`;
@@ -4093,13 +4509,54 @@ function copyWeeklyPlanBroadcast() {
   copyTextSafe(buildWeeklyPlanBroadcastText(), t('weeklyPlan.broadcastCopiedToast'));
 }
 
+function hasOpenAppModal() {
+  const ids = [
+    'modal-onboarding', 'modal-smart-setup', 'modal-decision-drawer',
+    'modal-war-lock', 'modal-plans', 'modal-about', 'modal-privacy',
+    'modal-contact', 'modal-ics-export', 'modal-alliance-plan'
+  ];
+  return ids.some(id => {
+    const el = document.getElementById(id);
+    return Boolean(el && !el.classList.contains('hidden'));
+  });
+}
+
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     const ob = document.getElementById('modal-onboarding');
     if (ob && !ob.classList.contains('hidden')) skipServerOnboarding();
     const ss = document.getElementById('modal-smart-setup');
     if (ss && !ss.classList.contains('hidden')) skipSmartSetup();
+    if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.closeWarModal === 'function') {
+      window.TACTIKOPS_WAR.closeWarModal();
+    }
     ['modal-decision-drawer', 'modal-war-lock', 'modal-plans', 'modal-about', 'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'].forEach(closeModal);
+    return;
+  }
+
+  // PC Quick Tool Switch Shortcuts (1-4), safely ignored inside inputs or open modals
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = String(e.target?.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+  if (hasOpenAppModal()) return;
+
+  if (e.key === '1') {
+    enterToolFromDiorama('troops');
+  } else if (e.key === '2') {
+    enterToolFromDiorama('topup');
+  } else if (e.key === '3') {
+    const proOk = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
+    if (proOk) enterToolFromDiorama('pro');
+  } else if (e.key === '4') {
+    const warOk = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+    if (warOk) enterToolFromDiorama('war');
+  }
+});
+
+// PC Clipboard Image Paste (Ctrl+V) inside Pro Vision Scanner
+window.addEventListener('paste', e => {
+  if (window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.handlePaste === 'function') {
+    window.TACTIKOPS_PRO.handlePaste(e);
   }
 });
 
@@ -4107,6 +4564,9 @@ window.addEventListener('keydown', e => {
 // 13. INITIALIZATION (Spatial Command Table Lobby + Isolated Lab Deep-Links)
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
+  if (window.TACTIKOPS_MOTION && typeof window.TACTIKOPS_MOTION.init === 'function') {
+    window.TACTIKOPS_MOTION.init();
+  }
   applyDocumentLanguage();
   initHeroMediaSlot();
   startUtcResetTimer();

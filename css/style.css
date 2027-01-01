@@ -1798,12 +1798,23 @@ html[dir="ltr"] .rtl-mr-auto {
   background-color: rgba(248, 113, 113, 0.1);
   color: #FCA5A5;
 }
-@media (max-width: 440px) {
+@media (max-width: 600px) {
   .tool-switcher.has-pro-tab .tool-tab-btn,
   .tool-switcher.has-4-tabs .tool-tab-btn {
-    padding: 9px 5px;
-    font-size: 11px;
-    gap: 4px;
+    flex-direction: column;
+    padding: 8px 4px;
+    font-size: 10.5px;
+    gap: 3px;
+    overflow: hidden;
+  }
+  .tool-switcher.has-pro-tab .tool-tab-label,
+  .tool-switcher.has-4-tabs .tool-tab-label {
+    display: block;
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .tool-switcher.has-pro-tab .tool-tab-btn svg,
   .tool-switcher.has-4-tabs .tool-tab-btn svg {
@@ -2710,6 +2721,686 @@ html[dir="rtl"] .spatial-back-btn svg {
 @media (prefers-reduced-motion: reduce) and (max-width: 767px) {
   .spatial-hotspot {
     transform: none !important;
+  }
+}
+
+/* =====================================================================
+   v19 AAA KINETIC MOTION SYSTEM • VISUAL MINI-LOOPS • DUAL PC/MOBILE
+   GPU-Only (transform / opacity) • Linear & Studio Easing • Matte 90/9/1
+   ===================================================================== */
+:root {
+  --ease-kinetic: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 1. Staggered Reveal (GPU transform + opacity only) */
+.is-reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 320ms var(--ease-kinetic) calc(var(--stagger-idx, 0) * 38ms),
+    transform 360ms var(--ease-kinetic) calc(var(--stagger-idx, 0) * 38ms),
+    background-color 140ms var(--ease-mech),
+    border-color 140ms var(--ease-mech);
+}
+
+.wizard-panel:not(.hidden) {
+  animation: tacPanelEnter 240ms var(--ease-kinetic) both;
+}
+@keyframes tacPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.adv-drawer[open] .adv-drawer-body {
+  animation: tacDrawerReveal 240ms var(--ease-kinetic) both;
+}
+@keyframes tacDrawerReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tac-modal-backdrop:not(.hidden) .tac-modal {
+  animation: tacModalSnap 220ms var(--ease-kinetic) both;
+}
+@keyframes tacModalSnap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* 2. Sliding Active Pill inside #primary-tool-switcher (100% GPU) */
+.tool-switcher {
+  position: relative;
+}
+.tool-tab-pill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: var(--accent);
+  transform-origin: left top;
+  transform: translate3d(0, 0, 0) scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform, opacity;
+  transition: transform 280ms var(--ease-kinetic), opacity 160ms var(--ease-snap);
+}
+.tool-switcher.has-sliding-pill .tool-tab-btn.is-active {
+  border-bottom-color: transparent;
+}
+
+/* 3. Pointer-Aware Tactile Physics (Fine Mouse 3D Tilt vs Coarse Elastic Press) */
+@media (hover: hover) and (pointer: fine) {
+  .goal-card,
+  .unit-showcase-card,
+  .upcoming-card,
+  .visual-loop-card,
+  .topup-route-row.is-best {
+    transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+    transition:
+      transform 220ms var(--ease-kinetic),
+      background-color 140ms var(--ease-mech),
+      border-color 140ms var(--ease-mech);
+  }
+  .goal-card.is-tilting,
+  .unit-showcase-card.is-tilting,
+  .upcoming-card.is-tilting,
+  .visual-loop-card.is-tilting,
+  .topup-route-row.is-best.is-tilting {
+    transition:
+      transform 80ms linear,
+      background-color 140ms var(--ease-mech),
+      border-color 140ms var(--ease-mech);
+    will-change: transform;
+  }
+  .kbd-hint {
+    display: inline-flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .kbd-hint {
+    display: none !important;
+  }
+  .goal-card:active,
+  .unit-showcase-card:active,
+  .spatial-hotspot:active,
+  .btn-molten:active,
+  .btn-ghost:active,
+  .btn-plan-save:active,
+  .pack-choice-btn:active,
+  .country-choice-btn:active,
+  .icon-choice-btn:active,
+  .setup-option-btn:active,
+  .decision-action-btn:active {
+    transform: scale(0.975);
+    transition: transform 90ms var(--ease-snap);
+  }
+}
+
+/* Subtle Desktop Keyboard Shortcut Badges (Hidden on Mobile/Touch) */
+.kbd-hint {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: #080A0D;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.tool-tab-btn.is-active .kbd-hint {
+  border-color: rgba(255, 107, 26, 0.45);
+  color: var(--accent-hi);
+}
+
+/* 4. GPU-Scaled Animated Data Bars */
+.kinetic-bar-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.kinetic-bar-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background-color: #3A414E;
+  will-change: transform;
+}
+html[dir="rtl"] .kinetic-bar-fill {
+  transform-origin: right center;
+}
+.kinetic-bar-fill.is-winner {
+  background-color: var(--accent);
+}
+.kinetic-bar-fill.is-ok {
+  background-color: var(--ok);
+}
+.kinetic-bar-fill.is-warn {
+  background-color: #F59E0B;
+}
+.kinetic-bar-fill.is-danger {
+  background-color: #F87171;
+}
+
+/* 5. Visual Mini-Loops ("Show, Don't Read" — Ultra-Light SVG/CSS Loops) */
+.visual-loop-card {
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+/* 5A. Live Decision Bar — 6-Day Alliance Duel Timeline + Mini Radar Sweep */
+.duel-timeline-wrap {
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+.duel-timeline-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  position: relative;
+}
+.duel-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px 7px;
+  border-radius: var(--radius-sm);
+  background-color: #080A0D;
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+  transition: border-color 140ms var(--ease-snap), background-color 140ms var(--ease-snap);
+}
+.duel-node-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1;
+}
+.duel-node-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.duel-node-bar {
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.duel-node.is-hold .duel-node-bar { background-color: rgba(245, 158, 11, 0.45); }
+.duel-node.is-train .duel-node-bar { background-color: rgba(52, 211, 153, 0.6); }
+.duel-node.is-spend .duel-node-bar { background-color: rgba(255, 107, 26, 0.65); }
+
+.duel-node.is-current {
+  background-color: #141210;
+  border-color: var(--accent);
+}
+.duel-node.is-current .duel-node-num,
+.duel-node.is-current .duel-node-tag {
+  color: var(--text-primary);
+}
+.duel-node.is-current.is-train {
+  border-color: var(--ok);
+}
+.duel-node.is-current::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -40%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 107, 26, 0.16), transparent);
+  animation: duelNodeSweep 2.6s var(--ease-kinetic) infinite;
+  pointer-events: none;
+}
+@keyframes duelNodeSweep {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate3d(350%, 0, 0); opacity: 0; }
+}
+
+.mini-radar-svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: block;
+}
+.radar-sweep-arm {
+  transform-origin: 14px 14px;
+  animation: tacRadarSpin 4.2s linear infinite;
+}
+.hotspot-radar-ring .radar-sweep-arm {
+  transform-origin: 14px 14px;
+}
+@keyframes tacRadarSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* 5B. Training Calc — Ministry Buff Compression Loop (2.50x -> 3.00x = -16.67%) */
+.ministry-compress-viz {
+  background-color: #050608;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.compress-track {
+  position: relative;
+  height: 16px;
+  background-color: #12151A;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.compress-bar-base {
+  position: absolute;
+  inset: 0;
+  background-color: #272D38;
+}
+.compress-bar-boosted {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  background-color: var(--accent);
+  transform-origin: left center;
+  animation: tacCompressLoop 3.6s var(--ease-kinetic) infinite;
+  will-change: transform;
+}
+html[dir="rtl"] .compress-bar-boosted {
+  transform-origin: right center;
+}
+.compress-saved-zone {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(52, 211, 153, 0.24),
+    rgba(52, 211, 153, 0.24) 4px,
+    rgba(52, 211, 153, 0.08) 4px,
+    rgba(52, 211, 153, 0.08) 8px
+  );
+  border-inline-start: 1px solid var(--ok);
+  animation: tacSavedPulse 3.6s var(--ease-kinetic) infinite;
+}
+@keyframes tacCompressLoop {
+  0%, 16% { transform: scaleX(1); }
+  45%, 82% { transform: scaleX(var(--compress-ratio, 0.8333)); }
+  100% { transform: scaleX(1); }
+}
+@keyframes tacSavedPulse {
+  0%, 20% { opacity: 0.2; }
+  48%, 82% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+
+/* 5C. Top-Up Comparator — Pack Trap Visual Loop & 50/100 SAR Arc Gauge */
+.pack-trap-loop {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.pack-trap-box {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline);
+  text-align: center;
+}
+.pack-trap-box.is-trap {
+  border-color: rgba(248, 113, 113, 0.42);
+  animation: tacTrapAlert 3.2s var(--ease-kinetic) infinite;
+}
+.pack-trap-box.is-smart {
+  border-color: rgba(52, 211, 153, 0.5);
+  background-color: #09110E;
+  animation: tacSmartWin 3.2s var(--ease-kinetic) infinite;
+}
+@keyframes tacTrapAlert {
+  0%, 40%, 100% { opacity: 0.72; transform: scale(0.985); }
+  15%, 30% { opacity: 1; transform: scale(1); }
+}
+@keyframes tacSmartWin {
+  0%, 42% { opacity: 0.78; transform: scale(0.985); }
+  58%, 88% { opacity: 1; transform: scale(1.015); }
+  100% { opacity: 0.78; transform: scale(0.985); }
+}
+
+.topup-gauge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .topup-gauge-grid {
+    grid-template-columns: 1fr;
+  }
+  .pack-trap-loop {
+    grid-template-columns: 1fr;
+  }
+}
+
+.topup-breakdown-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+@media (max-width: 480px) {
+  .topup-breakdown-bars {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+/* 5D. Pro Vision Scanner — 1-Second Visual Mini-Loop (3 Screens -> Scan Beam -> Instant Card) */
+.pro-loop-stage {
+  display: grid;
+  grid-template-columns: 1.15fr 0.75fr 1.1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+.pro-loop-screens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.pro-mini-shot {
+  position: relative;
+  padding: 6px 4px;
+  border-radius: 3px;
+  background-color: #0E1116;
+  border: 1px solid var(--hairline);
+  text-align: center;
+  overflow: hidden;
+}
+.pro-mini-shot > svg,
+.pro-mini-shot > span:not(.pro-mini-shot-beam) {
+  position: relative;
+  z-index: 1;
+}
+.pro-mini-shot-beam {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  z-index: 0;
+  background-color: rgba(255, 107, 26, 0.72);
+  animation: proShotScan 2.8s var(--ease-kinetic) infinite;
+  will-change: transform, opacity;
+}
+.pro-mini-shot:nth-child(2) .pro-mini-shot-beam { animation-delay: 0.25s; }
+.pro-mini-shot:nth-child(3) .pro-mini-shot-beam { animation-delay: 0.5s; }
+
+@keyframes proShotScan {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  58% { transform: translate3d(0, 42px, 0); opacity: 1; }
+  70%, 100% { transform: translate3d(0, 42px, 0); opacity: 0; }
+}
+
+.pro-loop-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.pro-beam-rail {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.pro-beam-pulse {
+  position: absolute;
+  inset-block: 0;
+  left: -35%;
+  width: 35%;
+  background-color: var(--accent);
+  animation: proBeamFlow 2.8s var(--ease-kinetic) infinite;
+}
+html[dir="rtl"] .pro-beam-pulse {
+  left: auto;
+  right: -35%;
+  animation-name: proBeamFlowRtl;
+}
+@keyframes proBeamFlow {
+  0%, 15% { transform: translate3d(0, 0, 0); opacity: 0; }
+  35% { opacity: 1; }
+  75% { transform: translate3d(390%, 0, 0); opacity: 1; }
+  100% { transform: translate3d(390%, 0, 0); opacity: 0; }
+}
+@keyframes proBeamFlowRtl {
+  0%, 15% { transform: translate3d(0, 0, 0); opacity: 0; }
+  35% { opacity: 1; }
+  75% { transform: translate3d(-390%, 0, 0); opacity: 1; }
+  100% { transform: translate3d(-390%, 0, 0); opacity: 0; }
+}
+
+.pro-loop-result-mini {
+  padding: 7px 9px;
+  border-radius: 3px;
+  background-color: #0B0D10;
+  border: 1px solid rgba(255, 107, 26, 0.45);
+  border-inline-start: 2px solid var(--accent);
+  animation: proResultFlash 2.8s var(--ease-kinetic) infinite;
+}
+@keyframes proResultFlash {
+  0%, 52% { opacity: 0.65; transform: scale(0.985); }
+  72%, 92% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.65; transform: scale(0.985); }
+}
+
+@media (max-width: 560px) {
+  .pro-loop-stage {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+/* 5E. War Room — Animated Radial SVG MQS Gauge (0-100) */
+.war-mqs-spotlight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+  border-inline-start: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+.mqs-radial-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mqs-radial-svg {
+  width: 78px;
+  height: 78px;
+  transform: rotate(-90deg);
+}
+.mqs-radial-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.mqs-sub-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 540px) {
+  .mqs-sub-bars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 6. Dual PC / Mobile Widescreen Discipline (1440x900 & 1920x1080) */
+@media (min-width: 1280px) {
+  .tac-header > div {
+    max-width: 72rem;
+  }
+  main#top {
+    max-width: 72rem;
+  }
+  #workspace-view {
+    max-width: 60rem;
+  }
+  .spatial-stage-card {
+    min-height: clamp(560px, calc(100vh - 155px), 720px);
+  }
+  #calc-mode-input-area .tactik-input {
+    max-width: 28rem;
+    margin-inline: auto;
+    display: block;
+  }
+  #calc-mode-input-area .grid .tactik-input {
+    max-width: none;
+  }
+}
+
+/* 7. Profile Modal Tabs & Cross-Device Sync UI */
+.profile-modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  background-color: #080A0D;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+.profile-tab-btn {
+  padding: 7px 10px;
+  border-radius: 3px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-snap), color 140ms var(--ease-snap);
+}
+.profile-tab-btn:hover {
+  color: var(--text-primary);
+}
+.profile-tab-btn.is-active {
+  background-color: var(--surface-2);
+  color: var(--accent-hi);
+  border: 1px solid rgba(255, 107, 26, 0.45);
+}
+
+.sync-code-box {
+  background-color: #050608;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-secondary);
+  word-break: break-all;
+  max-height: 76px;
+  overflow-y: auto;
+  user-select: all;
+}
+
+/* 8. Global Strict prefers-reduced-motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .is-reveal-pending,
+  .is-revealed,
+  .wizard-panel,
+  .adv-drawer[open] .adv-drawer-body,
+  .tac-modal-backdrop .tac-modal,
+  .tool-tab-pill,
+  .duel-node::after,
+  .radar-sweep-arm,
+  .compress-bar-boosted,
+  .compress-saved-zone,
+  .pack-trap-box,
+  .pro-mini-shot-beam,
+  .pro-beam-pulse,
+  .pro-loop-result-mini,
+  .goal-card,
+  .unit-showcase-card,
+  .upcoming-card,
+  .visual-loop-card,
+  .topup-route-row {
+    animation: none !important;
+    transition: none !important;
+  }
+  .is-reveal-pending {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .compress-bar-boosted {
+    transform: scaleX(var(--compress-ratio, 0.8333)) !important;
+  }
+  .compress-saved-zone {
+    opacity: 1 !important;
   }
 }
 

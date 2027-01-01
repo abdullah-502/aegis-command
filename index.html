@@ -76,11 +76,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops18" />
-  <link rel="preload" as="image" type="image/webp" href="assets/diorama-command-table.webp?v=tactikops18" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops18" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops18" />
-  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops18" />
+  <link rel="manifest" href="manifest.json?v=tactikops19" />
+  <link rel="preload" as="image" type="image/webp" href="assets/diorama-command-table.webp?v=tactikops19" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-infantry.webp?v=tactikops19" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-marksman.webp?v=tactikops19" />
+  <link rel="preload" as="image" type="image/webp" href="assets/unit-lancer.webp?v=tactikops19" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -102,7 +102,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops18" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops19" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -187,7 +187,9 @@
               <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5">
                 <circle cx="14" cy="14" r="11" stroke-opacity="0.32" />
                 <circle cx="14" cy="14" r="6" stroke-opacity="0.55" />
-                <path d="M14 14L21.5 6.5" stroke="#FF6B1A" stroke-width="1.8" stroke-linecap="square" />
+                <g class="radar-sweep-arm">
+                  <path d="M14 14L21.5 6.5" stroke="#FF6B1A" stroke-width="1.8" stroke-linecap="square" />
+                </g>
                 <rect x="12.8" y="12.8" width="2.4" height="2.4" fill="#FF6B1A" stroke="none" />
               </svg>
             </span>
@@ -200,9 +202,9 @@
           <!-- Hotspot 1: 3D Troops Trio Figurine (WebP Trio -> Opens Troop Calculator) -->
           <button type="button" id="hotspot-troops" onclick="enterToolFromDiorama('troops')" class="spatial-hotspot hotspot-troops" data-i18n-aria="spatial.troopsAria" aria-label="فتح حاسبة التدريب">
             <span class="hotspot-troops-podium" aria-hidden="true">
-              <img src="assets/unit-lancer.webp?v=tactikops18" alt="" width="180" height="240" loading="eager" decoding="async" class="hotspot-unit-fig fig-left" />
-              <img src="assets/unit-infantry.webp?v=tactikops18" alt="" width="200" height="266" loading="eager" decoding="async" class="hotspot-unit-fig fig-center" />
-              <img src="assets/unit-marksman.webp?v=tactikops18" alt="" width="180" height="240" loading="eager" decoding="async" class="hotspot-unit-fig fig-right" />
+              <img src="assets/unit-lancer.webp?v=tactikops19" alt="" width="180" height="240" loading="eager" decoding="async" class="hotspot-unit-fig fig-left" />
+              <img src="assets/unit-infantry.webp?v=tactikops19" alt="" width="200" height="266" loading="eager" decoding="async" class="hotspot-unit-fig fig-center" />
+              <img src="assets/unit-marksman.webp?v=tactikops19" alt="" width="180" height="240" loading="eager" decoding="async" class="hotspot-unit-fig fig-right" />
               <span class="hotspot-ground-shadow"></span>
             </span>
             <span class="hotspot-plate">
@@ -269,14 +271,16 @@
         </button>
       </div>
 
-      <!-- Primary Tool Switcher -->
-      <nav id="primary-tool-switcher" data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher">
+      <!-- Primary Tool Switcher (With GPU Sliding Active Pill & PC Shortcut Hints) -->
+      <nav id="primary-tool-switcher" data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher has-sliding-pill">
+        <span id="tool-tab-pill" class="tool-tab-pill" aria-hidden="true"></span>
         <button type="button" id="tool-tab-troops" onclick="switchActiveTool('troops')" class="tool-tab-btn is-active" aria-pressed="true">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <polygon points="12,3 20,7 20,14 12,21 4,14 4,7" />
             <path stroke-linecap="square" d="M12 8v7M9 11.5h6" />
           </svg>
           <span data-i18n="nav.troopCalc" class="tool-tab-label">حاسبة التدريب</span>
+          <kbd class="kbd-hint" aria-hidden="true">1</kbd>
         </button>
         <button type="button" id="tool-tab-topup" onclick="switchActiveTool('topup')" class="tool-tab-btn" aria-pressed="false">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -285,6 +289,7 @@
           </svg>
           <span data-i18n="nav.topupCalc" class="tool-tab-label">مقارِن الشحن</span>
           <span id="topup-tab-soon-badge" data-i18n="nav.soonBadge" class="tab-soon-badge">قريباً</span>
+          <kbd class="kbd-hint" aria-hidden="true">2</kbd>
         </button>
         <button type="button" id="tool-tab-pro" onclick="switchActiveTool('pro')" class="tool-tab-btn hidden" aria-pressed="false">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -292,6 +297,7 @@
             <path stroke-linecap="square" d="M7 12h10" />
           </svg>
           <span data-i18n="nav.proCalc" class="tool-tab-label">ماسح الصور — Pro</span>
+          <kbd class="kbd-hint" aria-hidden="true">3</kbd>
         </button>
         <button type="button" id="tool-tab-war" onclick="switchActiveTool('war')" class="tool-tab-btn hidden" aria-pressed="false">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -302,6 +308,7 @@
             <rect x="17" y="17" width="4" height="4" />
           </svg>
           <span data-i18n="nav.warCalc" class="tool-tab-label">غرفة التحالف — R4/R5</span>
+          <kbd class="kbd-hint" aria-hidden="true">4</kbd>
         </button>
       </nav>
 
@@ -669,6 +676,14 @@
             </div>
 
             <div class="decision-bar-reset">
+              <svg class="mini-radar-svg text-muted" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="14" cy="14" r="10.5" stroke-opacity="0.3" />
+                <circle cx="14" cy="14" r="5.5" stroke-opacity="0.5" />
+                <g class="radar-sweep-arm">
+                  <path d="M14 14L21 7" stroke="#FF6B1A" stroke-width="1.7" stroke-linecap="square" />
+                </g>
+                <rect x="12.9" y="12.9" width="2.2" height="2.2" fill="#FF6B1A" stroke="none" />
+              </svg>
               <span data-i18n="decision.resetLocalLabel" class="text-[11px] text-muted">الريسيت (توقيت جهازك)</span>
               <span class="mono-num font-bold text-[#EAECEF] ltr-num" dir="ltr">
                 <span id="local-reset-clock" class="text-accent-2">--:--</span>
@@ -677,6 +692,9 @@
               </span>
             </div>
           </div>
+
+          <!-- Visual Mini-Loop: 6-Day Alliance Duel Horizontal Animated Timeline -->
+          <div id="decision-duel-timeline" class="duel-timeline-wrap"></div>
 
           <div class="decision-bar-line">
             <div class="decision-pill">
@@ -877,7 +895,15 @@
           <span id="smart-setup-step-counter" class="focus-step-index ltr-num pt-1" dir="ltr"><strong>01</strong> / 03</span>
         </div>
 
+        <!-- Profile Modal Tabs: Tactical Setup vs Cross-Device Sync (PC / Mobile) -->
+        <div class="profile-modal-tabs" role="tablist">
+          <button type="button" id="profile-tab-setup" role="tab" aria-selected="true" onclick="setProfileModalTab('setup')" data-i18n="sync.tabSetup" class="profile-tab-btn is-active">التهيئة التكتيكية</button>
+          <button type="button" id="profile-tab-sync" role="tab" aria-selected="false" onclick="setProfileModalTab('sync')" data-i18n="sync.tabSync" class="profile-tab-btn">مزامنة الأجهزة (PC / جوال)</button>
+        </div>
+
         <div id="smart-setup-body" class="space-y-3.5"></div>
+        <div id="smart-sync-body" class="hidden space-y-3.5"></div>
+        <input id="sync-json-file-input" type="file" accept="application/json,.json" onchange="onSyncJsonFileSelected(this.files && this.files[0])" class="hidden" />
 
         <div id="smart-setup-footer" class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2"></div>
       </div>
@@ -968,11 +994,12 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops18"></script>
-  <script src="js/data.js?v=tactikops18"></script>
-  <script src="js/topup.js?v=tactikops18"></script>
-  <script src="js/pro.js?v=tactikops18"></script>
-  <script src="js/warroom.js?v=tactikops18"></script>
-  <script src="js/app.js?v=tactikops18"></script>
+  <script src="js/i18n.js?v=tactikops19"></script>
+  <script src="js/data.js?v=tactikops19"></script>
+  <script src="js/motion.js?v=tactikops19"></script>
+  <script src="js/topup.js?v=tactikops19"></script>
+  <script src="js/pro.js?v=tactikops19"></script>
+  <script src="js/warroom.js?v=tactikops19"></script>
+  <script src="js/app.js?v=tactikops19"></script>
 </body>
 </html>

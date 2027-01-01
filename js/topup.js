@@ -1313,20 +1313,126 @@ window.TACTIKOPS_TOPUP = (() => {
               <span class="${savingsClass} font-bold">${esc(savePctTag)}</span>
               <span class="text-muted">${esc(t('topup.instantSavingsLabel'))}: <strong class="${savingsClass} inline-block ltr-num" dir="ltr">${r.isBaseline ? esc(t('topup.baselineZero')) : esc(fmtSignedDisplay(r.savingsPerTx, country, fx))}</strong></span>
             </div>
-            <div class="data-bar-track">
-              <div class="data-bar-fill ${isBest ? 'is-winner' : ''}" style="width: ${barWidth}%"></div>
+            <div class="kinetic-bar-track">
+              <div class="kinetic-bar-fill ${isBest ? 'is-winner' : ''}" data-bar-scale="${(barWidth / 100).toFixed(3)}" style="transform: scaleX(${(barWidth / 100).toFixed(3)})"></div>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-2 border-t border-white/[0.07] text-[11px] mono-num text-muted">
-            <span>${esc(t('topup.bkBase'))}: <span class="inline-block ltr-num" dir="ltr">${esc(fmtDisplay(r.grossLocal, country, fx))}</span></span>
-            <span>${esc(feeLabel)}: <span class="inline-block ltr-num" dir="ltr">+${esc(fmtDisplay(r.feeLocal, country, fx))}</span></span>
-            <span>${esc(t('topup.bkCb'))}: <span class="inline-block ltr-num" dir="ltr">-${esc(fmtDisplay(r.cashbackPerTx, country, fx))}</span></span>
+          <div class="topup-breakdown-bars text-[11px] mono-num text-muted">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span>${esc(t('topup.bkBase'))}</span>
+                <span class="text-[#EAECEF] ltr-num" dir="ltr">${esc(fmtDisplay(r.grossLocal, country, fx))}</span>
+              </div>
+              <div class="kinetic-bar-track">
+                <div class="kinetic-bar-fill" data-bar-scale="${Math.min(1, Math.max(0.08, r.grossLocal / Math.max(0.01, data.baseline.netCostLocal))).toFixed(3)}" style="transform: scaleX(${Math.min(1, Math.max(0.08, r.grossLocal / Math.max(0.01, data.baseline.netCostLocal))).toFixed(3)})"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="truncate">${esc(feeLabel)}</span>
+                <span class="${r.feeLocal > 0.005 ? 'text-[#F87171]' : 'text-[#34D399]'} ltr-num" dir="ltr">+${esc(fmtDisplay(r.feeLocal, country, fx))}</span>
+              </div>
+              <div class="kinetic-bar-track">
+                <div class="kinetic-bar-fill ${r.feeLocal > 0.005 ? 'is-danger' : 'is-ok'}" data-bar-scale="${r.feeLocal > 0.005 ? Math.min(1, Math.max(0.12, (r.feeRate / 0.05))).toFixed(3) : '0.04'}" style="transform: scaleX(${r.feeLocal > 0.005 ? Math.min(1, Math.max(0.12, (r.feeRate / 0.05))).toFixed(3) : '0.04'})"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span>${esc(t('topup.bkCb'))}</span>
+                <span class="${r.cashbackPerTx > 0.005 ? 'text-[#34D399]' : 'text-muted'} ltr-num" dir="ltr">-${esc(fmtDisplay(r.cashbackPerTx, country, fx))}</span>
+              </div>
+              <div class="kinetic-bar-track">
+                <div class="kinetic-bar-fill is-ok" data-bar-scale="${r.cashbackPerTx > 0.005 ? Math.min(1, Math.max(0.12, r.cashbackPerTx / Math.max(0.01, r.grossLocal * 0.12))).toFixed(3) : '0.03'}" style="transform: scaleX(${r.cashbackPerTx > 0.005 ? Math.min(1, Math.max(0.12, r.cashbackPerTx / Math.max(0.01, r.grossLocal * 0.12))).toFixed(3) : '0.03'})"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 pt-1 text-[11px] mono-num">
             <span class="${savingsClass} font-bold">${esc(t('topup.annualSavingsLabel', { count: monthlyCount }))}: <span class="inline-block ltr-num" dir="ltr">${r.isBaseline ? '—' : esc(fmtSignedDisplay(r.savingsAnnual, country, fx))}</span></span>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  function renderPackTrapVisualLoopHtml(country, fx) {
+    const isSa = country.code === 'SA';
+    const singleVal = isSa ? (country.storeTiers['19.99'] || 89.99) : roundDec(19.99 * fx, country.decimals);
+    const doubleVal = isSa ? roundDec((country.storeTiers['9.99'] || 39.99) * 2, 2) : roundDec(9.99 * 2 * fx, country.decimals);
+    const diffVal = roundDec(Math.max(0, singleVal - doubleVal), country.decimals);
+    if (!isSa && diffVal < 0.01) return '';
+
+    return `
+      <div class="visual-loop-card space-y-2.5" aria-label="${esc(t('visual.topupTrapTitle'))}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#EAECEF]">${esc(t('visual.topupTrapTitle'))}</span>
+          <span class="mono-num text-[11px] font-bold text-[#34D399]">${esc(t('visual.topupTrapSave', { diff: fmtDisplay(diffVal || 10.01, country, fx) }))}</span>
+        </div>
+        <div class="pack-trap-loop">
+          <div class="pack-trap-box is-trap">
+            <span class="text-[10.5px] text-muted block">${esc(t('visual.topupTrapSingle'))}</span>
+            <strong class="mono-num text-sm font-extrabold text-[#F87171] ltr-num" dir="ltr">${esc(fmtDisplay(singleVal, country, fx))}</strong>
+          </div>
+          <span class="mono-num text-xs font-extrabold text-accent-2 text-center">VS</span>
+          <div class="pack-trap-box is-smart">
+            <span class="text-[10.5px] text-muted block">${esc(t('visual.topupTrapDouble'))}</span>
+            <strong class="mono-num text-sm font-extrabold text-[#34D399] ltr-num" dir="ltr">${esc(fmtDisplay(doubleVal, country, fx))}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderThresholdGaugeHtml(data) {
+    const { country, fx, best, monthlyCount } = data;
+    const minTx = safeNum(st.minTxLocal, 0, 0, 1000000);
+    const capLocal = safeNum(st.cashbackCapLocal, 0, 0, 1000000);
+    const cbPct = safeNum(st.cashbackPct, 0, 0, 50);
+    const targetMin = minTx > 0 ? minTx : convertSarToCountry(GAMER_MIN_TX_SAR, country, fx);
+    const targetCap = capLocal > 0 ? capLocal : convertSarToCountry(GAMER_CAP_SAR, country, fx);
+
+    const txGross = best.grossLocal;
+    const minRatio = Math.max(0, Math.min(1, txGross / Math.max(0.01, targetMin)));
+    const minQualified = txGross >= targetMin - 0.001;
+
+    const monthlyCb = best.cashbackMonthly || 0;
+    const capRatio = Math.max(0, Math.min(1, monthlyCb / Math.max(0.01, targetCap)));
+    const arcLen = 126; // semi-circle r=40 circumference/2 = pi*40 ~= 125.66
+    const minDash = (arcLen * (1 - minRatio)).toFixed(2);
+    const capDash = (arcLen * (1 - capRatio)).toFixed(2);
+
+    return `
+      <div class="topup-gauge-grid">
+        <div class="visual-loop-card flex items-center gap-3">
+          <svg viewBox="0 0 100 58" class="w-20 h-12 shrink-0" aria-hidden="true">
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="6" stroke-linecap="butt" />
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="${minQualified ? '#34D399' : '#F59E0B'}" stroke-width="6" stroke-linecap="butt" stroke-dasharray="${arcLen}" stroke-dashoffset="${minDash}" data-gauge-start="${arcLen}" data-gauge-target="${minDash}" />
+          </svg>
+          <div class="min-w-0 space-y-0.5">
+            <span class="text-[11px] font-bold text-muted block">${esc(t('visual.topupMinTitle'))}</span>
+            <strong class="mono-num text-xs font-extrabold ${minQualified ? 'text-[#34D399]' : 'text-[#F59E0B]'} block">
+              ${esc(minQualified ? t('visual.topupMinHit', { pct: Number((cbPct || 10).toFixed(1)) }) : t('visual.topupMinMiss', { val: fmtDisplay(targetMin, country, fx) }))}
+            </strong>
+            <span class="mono-num text-[10.5px] text-muted ltr-num block" dir="ltr">${esc(fmtDisplay(txGross, country, fx))} / ${esc(fmtDisplay(targetMin, country, fx))}</span>
+          </div>
+        </div>
+
+        <div class="visual-loop-card flex items-center gap-3">
+          <svg viewBox="0 0 100 58" class="w-20 h-12 shrink-0" aria-hidden="true">
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="6" stroke-linecap="butt" />
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="${best.capReached ? '#FF6B1A' : '#FFB067'}" stroke-width="6" stroke-linecap="butt" stroke-dasharray="${arcLen}" stroke-dashoffset="${capDash}" data-gauge-start="${arcLen}" data-gauge-target="${capDash}" />
+          </svg>
+          <div class="min-w-0 space-y-0.5">
+            <span class="text-[11px] font-bold text-muted block">${esc(t('visual.topupCapTitle'))} (${monthlyCount}×)</span>
+            <strong class="mono-num text-xs font-extrabold ${best.capReached ? 'text-accent' : 'text-[#EAECEF]'} block">
+              ${esc(t('visual.topupCapUsed', { used: fmtDisplay(monthlyCb, country, fx), cap: fmtDisplay(targetCap, country, fx) }))}
+            </strong>
+            <span class="mono-num text-[10.5px] text-muted ltr-num block" dir="ltr">${Math.round(capRatio * 100)}%</span>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function formatCrumbPackHtml(data) {
@@ -1523,6 +1629,7 @@ window.TACTIKOPS_TOPUP = (() => {
 
           <div class="space-y-2.5">
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${packBtns}</div>
+            ${renderPackTrapVisualLoopHtml(country, fx)}
 
             ${st.packPreset === 'custom' ? `
               <div class="pt-2 flex flex-wrap items-center gap-2.5 p-3 rounded bg-[#080A0D] border border-white/[0.08]">
@@ -1618,6 +1725,13 @@ window.TACTIKOPS_TOPUP = (() => {
             : t('topup.effectiveAfterBonus', { val: fmtDisplay(best.effectiveCostLocal, country, fx), pct: Number(best.bonusPct.toFixed(1)) }))}</span>`
         : '';
 
+      const bestNetRoll = useLocal ? best.netCostLocal : (best.netCostLocal / Math.max(0.0001, fx));
+      const bestMoRoll = useLocal ? best.savingsMonthly : (best.savingsMonthly / Math.max(0.0001, fx));
+      const bestYrRoll = useLocal ? best.savingsAnnual : (best.savingsAnnual / Math.max(0.0001, fx));
+      const rollDec = useLocal ? country.decimals : 2;
+      const rollPrefix = (!useLocal || country.code === 'US') ? '$' : '';
+      const rollSuffix = (!useLocal || country.code === 'US') ? '' : ` ${L(country.symbol)}`;
+
       bodyHtml = `
         <div class="space-y-4">
           <!-- Chamfered #1 Winner Panel (Big Number + Currency Toggle) -->
@@ -1637,19 +1751,23 @@ window.TACTIKOPS_TOPUP = (() => {
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-white/[0.07]">
               <div>
                 <span class="text-[11px] text-muted block">${esc(t('topup.netCostLabel'))}</span>
-                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#EAECEF] inline-block mt-0.5 ltr-num" dir="ltr">${esc(fmtDisplay(best.netCostLocal, country, fx))}</strong>
+                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#EAECEF] inline-block mt-0.5 ltr-num" dir="ltr" data-roll-key="topup-net" data-roll-val="${bestNetRoll.toFixed(4)}" data-roll-dec="${rollDec}" data-roll-prefix="${esc(rollPrefix)}" data-roll-suffix="${esc(rollSuffix)}">${esc(fmtDisplay(best.netCostLocal, country, fx))}</strong>
                 ${bestEffNote}
               </div>
               <div>
                 <span class="text-[11px] text-muted block">${esc(t('topup.kpiMonthlyTitle', { count: monthlyCount }))}</span>
-                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr">${esc(fmtSignedDisplay(best.savingsMonthly, country, fx))}</strong>
+                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr" data-roll-key="topup-mo" data-roll-val="${bestMoRoll.toFixed(4)}" data-roll-dec="${rollDec}" data-roll-signed="1" data-roll-prefix="${esc(rollPrefix)}" data-roll-suffix="${esc(rollSuffix)}">${esc(fmtSignedDisplay(best.savingsMonthly, country, fx))}</strong>
               </div>
               <div>
                 <span class="text-[11px] text-muted block">${esc(t('topup.kpiAnnualTitle'))}</span>
-                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr">${esc(fmtSignedDisplay(best.savingsAnnual, country, fx))}</strong>
+                <strong class="tabular-big text-2xl sm:text-3xl font-extrabold text-[#34D399] inline-block mt-0.5 ltr-num" dir="ltr" data-roll-key="topup-yr" data-roll-val="${bestYrRoll.toFixed(4)}" data-roll-dec="${rollDec}" data-roll-signed="1" data-roll-prefix="${esc(rollPrefix)}" data-roll-suffix="${esc(rollSuffix)}">${esc(fmtSignedDisplay(best.savingsAnnual, country, fx))}</strong>
               </div>
             </div>
           </div>
+
+          <!-- Visual Mini-Loops: Pack Trap + 50/100 SAR Threshold & Cap Arc Gauges -->
+          ${renderPackTrapVisualLoopHtml(country, fx)}
+          ${renderThresholdGaugeHtml(data)}
 
           <!-- Single Primary Action -->
           <button type="button" id="btn-copy-topup" onclick="TACTIKOPS_TOPUP.copyComparison()" class="btn-molten w-full py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
@@ -1715,6 +1833,13 @@ window.TACTIKOPS_TOPUP = (() => {
         <p>${t('topup.disclaimerCompact')}</p>
       </div>
     `;
+
+    if (window.TACTIKOPS_MOTION) {
+      window.TACTIKOPS_MOTION.reveal(root);
+      window.TACTIKOPS_MOTION.hydrateCounters(root);
+      window.TACTIKOPS_MOTION.hydrateRadialGauges(root);
+      window.TACTIKOPS_MOTION.hydrateAnimatedBars(root);
+    }
   }
 
   function goToStep(stepNum, autoFocusId = null) {
