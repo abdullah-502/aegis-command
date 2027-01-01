@@ -3704,6 +3704,50 @@ window.TACTIKOPS_WAR = (() => {
     return '';
   }
 
+  function renderAttendanceHeatmap(layout) {
+    const placements = (layout && Array.isArray(layout.placements)) ? layout.placements : [];
+    const totalSquares = 100;
+    const avgAtt = placements.length
+      ? Math.round(placements.reduce((s, p) => s + (p.member.trapAttendancePct || 0), 0) / placements.length)
+      : 0;
+    const highCount = placements.filter(p => (p.member.trapAttendancePct || 0) >= 85).length;
+
+    const cells = [];
+    for (let i = 0; i < totalSquares; i++) {
+      const p = placements[i];
+      if (!p) {
+        cells.push(`<span class="war-heat-cell is-empty" title="#${i + 1}"></span>`);
+        continue;
+      }
+      const att = p.member.trapAttendancePct || 0;
+      const lvl = att >= 85 ? 'is-l4' : (att >= 70 ? 'is-l3' : (att >= 50 ? 'is-l2' : 'is-l1'));
+      const sel = ui.selectedMemberId === p.memberId ? 'is-selected' : '';
+      const tip = `${p.member.name} • R${p.ring} • ${att}% • MQS ${p.score.mqs}`;
+      cells.push(
+        `<button type="button" onclick="window.TACTIKOPS_WAR.selectMemberFromSearch('${p.memberId}')" class="war-heat-cell ${lvl} ${sel}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>`
+      );
+    }
+
+    return `
+      <div id="war-attendance-heatmap" class="war-heatmap-box space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <strong class="font-extrabold text-[#EAECEF]">${esc(t('v23.warHeatmapTitle'))}</strong>
+          <span class="mono-num text-[11px] text-accent-2 ltr-num" dir="ltr">AVG ${avgAtt}% • ≥85%: ${highCount}/${placements.length}</span>
+        </div>
+        <div class="war-heatmap-grid" dir="ltr">${cells.join('')}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-muted">
+          <span>${esc(t('v23.warHeatmapSub'))}</span>
+          <span class="inline-flex items-center gap-1.5 mono-num" dir="ltr">
+            <span class="war-heat-legend is-l1"></span>&lt;50%
+            <span class="war-heat-legend is-l2"></span>50–69%
+            <span class="war-heat-legend is-l3"></span>70–84%
+            <span class="war-heat-legend is-l4"></span>≥85%
+          </span>
+        </div>
+      </div>
+    `;
+  }
+
   function renderMqsRadialSpotlight(layout, diffObj) {
     if (!layout || !layout.placements || layout.placements.length === 0) return '';
     const sel = ui.selectedMemberId ? layout.placementByMember[ui.selectedMemberId] : null;
@@ -3855,6 +3899,9 @@ window.TACTIKOPS_WAR = (() => {
         <!-- Animated Radial SVG MQS Gauge (0-100) for Selected Member -->
         ${renderMqsRadialSpotlight(layout, diffObj)}
 
+        <!-- Compact 100-Member Attendance / Commitment Square Heatmap -->
+        ${renderAttendanceHeatmap(layout)}
+
         <!-- Single Primary Action: 1-Click Trap Orders (PNG + Text) or Load 100-Member Demo -->
         ${warState.members.length === 0 ? `
           <button type="button" id="war-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance(100)" class="btn-molten w-full py-3 px-5 text-sm sm:text-base">
@@ -3996,6 +4043,30 @@ window.TACTIKOPS_WAR = (() => {
     }
   }
 
+  function getMiniSummary() {
+    const unlocked = isQaUnlocked();
+    const layout = unlocked ? (ui.cachedLayout || computeLayout(warState)) : null;
+    const ring1 = layout
+      ? layout.placements.filter(p => p.ring === 1).slice(0, 12).map(p => ({
+          x: p.x,
+          y: p.y,
+          name: p.member.name,
+          role: p.member.role,
+          mqs: p.score.mqs,
+          att: p.member.trapAttendancePct,
+          dist: p.dist
+        }))
+      : [];
+    return {
+      unlocked,
+      memberCount: warState.members.length,
+      avgMqs: layout ? layout.stats.avgMqs : 0,
+      ring1Att: layout ? layout.stats.ring1Att : 0,
+      trapTimeNote: warState.config.trapTimeNote || '',
+      ring1
+    };
+  }
+
   function rerender() {
     if (isQaUnlocked()) render();
   }
@@ -4006,6 +4077,7 @@ window.TACTIKOPS_WAR = (() => {
     exitQaMode,
     render,
     rerender,
+    getMiniSummary,
     setActive,
     onToggleControls,
     loadDemoAlliance,

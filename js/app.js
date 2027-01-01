@@ -19,6 +19,13 @@ const {
   STUDIO_UNITS,
   STUDIO_CHAPTERS,
   OFFICIAL_EVENTS,
+  DEFAULT_DUEL_START_WEEKDAY,
+  EVENT_SCORING_PROFILES,
+  NON_WEEKLY_EVENTS,
+  SPEED_PRESETS,
+  HERO_COMBAT_TIERS,
+  WEEKDAYS_AR,
+  WEEKDAYS_EN,
   MINISTRY_BUFF_PCT,
   HERO_GENERATIONS,
   DUEL_DAY_OPTIONS,
@@ -32,18 +39,25 @@ const {
   TROOP_EVENT_PRESETS,
   UPCOMING_TOOLS,
   sanitizePromotionTiers,
+  deduceTrainingSpeed,
   computeAdditiveTime,
   computeTrainingPlan,
   resolveCalibrationAndSpeed,
   resolveEventPoints,
   getUtcDayStartMs,
   resolveDistrictProfile,
+  resolveGenFromServerAge,
   getTrackedAllianceDuelDay,
   getFilteredAllianceDuelStages,
   computeServerEpochFromStartDate,
   getVerificationBadge,
   getDuelRealStatus,
-  getDuelDecisionForDay
+  getDuelDecisionForDay,
+  computeT9Breakeven,
+  evaluateLeviathanJoiners,
+  compareGarrisonDefenders,
+  parseQuickCommand,
+  computeNextLeviathanTrap
 } = window.TACTIKOPS_DATA;
 
 function L(val) {
@@ -121,9 +135,19 @@ function toggleQuickMode() {
   syncQuickModeBtnUi();
   playUiCue('click');
   showToast(next ? t('header.quickModeOnToast') : t('header.quickModeOffToast'), next ? 'success' : 'info');
-  if (next && runtime.viewMode === 'lobby') {
-    enterToolFromDiorama(getSafeLastTool());
+  if (next) {
+    openBentoQuickHud();
+  } else {
+    returnToSpatialLobby(true);
   }
+}
+
+function exitBentoQuickHud() {
+  try {
+    localStorage.setItem(STORAGE_QUICK_MODE, '0');
+  } catch {}
+  syncQuickModeBtnUi();
+  returnToSpatialLobby(true);
 }
 
 function createDefaultProfile() {
@@ -197,9 +221,20 @@ function createDefaultState() {
     currentSpeedBuffPct: 150,
     stateNum: '',
     heroGen: '',
+    serverAgeDays: '',
     serverStartDate: '',
+    duelStartWeekday: DEFAULT_DUEL_START_WEEKDAY,
     duelDayAnchorValue: null,
     duelDayAnchorUtc: null,
+    activeNonWeeklyEvent: 'supreme_sea_king',
+    seaKingDay: 4,
+    combatCheckerMode: 'trap',
+    trapJoinerSelection: ['Noah', 'Adrian', 'Edith', 'Aoi'],
+    garrisonA: { battleTech: 120, hero: 145, heroGear: 95 },
+    garrisonB: { battleTech: 110, hero: 138, heroGear: 88 },
+    bentoTankHours: 24,
+    bentoTankMode: 'speedups',
+    bentoTrapAnchorUtc: null,
 
     tempBuffs: {
       ministry50: false,
@@ -297,7 +332,28 @@ function loadPersistedState() {
     merged.batchConfigured = Boolean(merged.batchConfigured);
     merged.serverOnboardingDone = Boolean(merged.serverOnboardingDone);
     merged.stateNum = String(merged.stateNum || '').replace(/\D/g, '').slice(0, 8);
-    if (!['', 'G1', 'G2', 'G3'].includes(merged.heroGen)) merged.heroGen = '';
+    if (!['', 'G1', 'G2', 'G3', 'G4'].includes(merged.heroGen)) merged.heroGen = '';
+    merged.serverAgeDays = String(merged.serverAgeDays || '').replace(/\D/g, '').slice(0, 4);
+    const parsedStartDow = Number(merged.duelStartWeekday);
+    merged.duelStartWeekday = Number.isInteger(parsedStartDow) && parsedStartDow >= 0 && parsedStartDow <= 6
+      ? parsedStartDow
+      : DEFAULT_DUEL_START_WEEKDAY;
+    const validNonWeekly = (NON_WEEKLY_EVENTS || []).map(e => e.id);
+    if (!validNonWeekly.includes(merged.activeNonWeeklyEvent)) merged.activeNonWeeklyEvent = 'supreme_sea_king';
+    const parsedSkDay = parseInt(merged.seaKingDay, 10);
+    merged.seaKingDay = Number.isInteger(parsedSkDay) && parsedSkDay >= 1 && parsedSkDay <= 7 ? parsedSkDay : 4;
+    if (!['trap', 'defense'].includes(merged.combatCheckerMode)) merged.combatCheckerMode = 'trap';
+    if (!Array.isArray(merged.trapJoinerSelection)) merged.trapJoinerSelection = ['Noah', 'Adrian', 'Edith', 'Aoi'];
+    const sanitizeGar = (g, defG) => ({
+      battleTech: Math.max(0, Math.min(99999, Number(g?.battleTech ?? defG.battleTech) || 0)),
+      hero: Math.max(0, Math.min(99999, Number(g?.hero ?? defG.hero) || 0)),
+      heroGear: Math.max(0, Math.min(99999, Number(g?.heroGear ?? defG.heroGear) || 0))
+    });
+    merged.garrisonA = sanitizeGar(p.garrisonA, defaults.garrisonA);
+    merged.garrisonB = sanitizeGar(p.garrisonB, defaults.garrisonB);
+    const parsedTankH = Number(merged.bentoTankHours);
+    merged.bentoTankHours = Number.isFinite(parsedTankH) ? Math.max(0, Math.min(8760, parsedTankH)) : 24;
+    if (!['speedups', 'troops'].includes(merged.bentoTankMode)) merged.bentoTankMode = 'speedups';
     merged.serverStartDate = /^\d{4}-\d{2}-\d{2}$/.test(String(merged.serverStartDate || ''))
       ? String(merged.serverStartDate)
       : '';
@@ -499,6 +555,9 @@ function rerenderAllDynamicViews() {
   renderLiveStudioCalc();
   renderUnitGallery();
   renderOpsChapter();
+  if (runtime.viewMode === 'bento') {
+    renderBentoHud();
+  }
   syncAudioStudioUi();
   if (runtime.megaMenuOpen) {
     renderMegaMenu();
@@ -678,6 +737,29 @@ function scrollToStudioChapter(idx) {
   }
 }
 
+function openBentoQuickHud() {
+  toggleMegaMenu(false);
+  runtime.viewMode = 'bento';
+  const chaptersView = document.getElementById('studio-chapters-view');
+  const rail = document.getElementById('studio-chapter-rail');
+  const ws = document.getElementById('workspace-view');
+  const bento = document.getElementById('bento-hud-view');
+  if (chaptersView) chaptersView.classList.add('hidden');
+  if (rail) rail.classList.add('hidden');
+  if (ws) ws.classList.add('hidden');
+  if (bento) bento.classList.remove('hidden');
+  if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
+    window.TACTIKOPS_WAR.setActive(false);
+  }
+  if (window.TACTIKOPS_STAGE && typeof window.TACTIKOPS_STAGE.setLockedChapter === 'function') {
+    window.TACTIKOPS_STAGE.setLockedChapter(0);
+  }
+  syncQuickModeBtnUi();
+  renderBentoHud();
+  updateUtcResetCountdown();
+  window.scrollTo({ top: 0, behavior: runtime.reducedMotion ? 'auto' : 'smooth' });
+}
+
 function enterToolFromDiorama(tool) {
   playUiCue('whoosh');
   toggleMegaMenu(false);
@@ -685,8 +767,10 @@ function enterToolFromDiorama(tool) {
   const chaptersView = document.getElementById('studio-chapters-view');
   const rail = document.getElementById('studio-chapter-rail');
   const ws = document.getElementById('workspace-view');
+  const bento = document.getElementById('bento-hud-view');
   if (chaptersView) chaptersView.classList.add('hidden');
   if (rail) rail.classList.add('hidden');
+  if (bento) bento.classList.add('hidden');
   if (ws) ws.classList.remove('hidden');
   switchActiveTool(tool || 'troops');
 }
@@ -697,7 +781,9 @@ function returnToSpatialLobby(scrollTop = true) {
   const chaptersView = document.getElementById('studio-chapters-view');
   const rail = document.getElementById('studio-chapter-rail');
   const ws = document.getElementById('workspace-view');
+  const bento = document.getElementById('bento-hud-view');
   if (ws) ws.classList.add('hidden');
+  if (bento) bento.classList.add('hidden');
   if (chaptersView) chaptersView.classList.remove('hidden');
   if (rail) rail.classList.remove('hidden');
   if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.setActive === 'function') {
@@ -834,6 +920,35 @@ function renderLiveStudioCalc() {
     speedReadout.textContent = `+${Math.round(cal.currentSpeedBuffPct)}% (${cal.baseDenom.toFixed(2)}x)`;
   }
 
+  // Zero-Typing Speed Presets (+50% / +120% / +200% / +280%)
+  const presetsHost = document.getElementById('live-speed-presets');
+  if (presetsHost && Array.isArray(SPEED_PRESETS)) {
+    const curRound = Math.round(cal.currentSpeedBuffPct);
+    presetsHost.innerHTML = SPEED_PRESETS.map(p => `
+      <button type="button" onclick="onLiveSpeedSlider(${p.pct})" class="quick-chip mono-num text-center ${curRound === p.pct ? 'is-active' : ''}">
+        ${escapeHtml(getLang() === 'en' ? p.en : p.ar)}
+      </button>
+    `).join('');
+  }
+
+  // Live T9 (131s) Breakeven 1-line Verdict
+  const beLine = document.getElementById('live-t9-breakeven-line');
+  if (beLine && typeof computeT9Breakeven === 'function') {
+    const be = computeT9Breakeven(cal.currentSpeedBuffPct);
+    beLine.textContent = `${be.verdictLine} (${be.exampleLine})`;
+  }
+
+  // Sync Server Age Auto-Gen badge
+  const ageInp = document.getElementById('live-server-age');
+  if (ageInp && document.activeElement !== ageInp) {
+    ageInp.value = state.serverAgeDays || '';
+  }
+  const ageGenBadge = document.getElementById('live-server-age-gen');
+  if (ageGenBadge) {
+    const effGen = state.heroGen || (state.serverAgeDays ? resolveGenFromServerAge(Number(state.serverAgeDays)) : 'G1–G4');
+    ageGenBadge.textContent = effGen;
+  }
+
   const outPts = document.getElementById('live-out-points');
   const outTime = document.getElementById('live-out-time');
   const outTroops = document.getElementById('live-out-troops');
@@ -915,6 +1030,248 @@ function toggleLiveMinistryBuff() {
   state.tempBuffs.ministry50 = !state.tempBuffs.ministry50;
   autoSave();
   renderLiveStudioCalc();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function applyLiveBarracksDeduction() {
+  const defVal = parseFloat(normalizeDigits(document.getElementById('live-barracks-def')?.value || ''));
+  const actVal = parseFloat(normalizeDigits(document.getElementById('live-barracks-act')?.value || ''));
+  if (!Number.isFinite(defVal) || !Number.isFinite(actVal) || defVal <= 0 || actVal <= 0 || actVal > defVal) {
+    showToast(getLang() === 'en' ? 'Enter valid default & actual seconds (default >= actual).' : 'أدخل وقتي الثكنة بالثواني (الافتراضي ≥ الفعلي).', 'info');
+    return;
+  }
+  const res = deduceTrainingSpeed(defVal, actVal);
+  state.currentSpeedBuffPct = res.speedPct;
+  state.batchConfigured = true;
+  autoSave();
+  renderLiveStudioCalc();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+  showToast(
+    getLang() === 'en'
+      ? `Deduced training speed: +${res.speedPct}%`
+      : `تم استنتاج سرعة التدريب: +${res.speedPct}%`,
+    'success'
+  );
+}
+
+function onServerAgeAutoGenInput(rawVal) {
+  const cleaned = normalizeDigits(rawVal).replace(/[^\d]/g, '').slice(0, 4);
+  state.serverAgeDays = cleaned;
+  if (cleaned) {
+    state.heroGen = resolveGenFromServerAge(parseInt(cleaned, 10));
+  }
+  autoSave();
+  renderLiveStudioCalc();
+  renderServerTacticalStrip();
+  renderOpsChapter();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function setDuelStartWeekday(rawVal) {
+  const d = parseInt(rawVal, 10);
+  if (!Number.isInteger(d) || d < 0 || d > 6) return;
+  state.duelStartWeekday = d;
+  autoSave();
+  renderServerTacticalStrip();
+  renderOpsChapter();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function setActiveNonWeeklyEvent(eventId) {
+  playUiCue('click');
+  state.activeNonWeeklyEvent = eventId;
+  if (eventId === 'supreme_sea_king') {
+    state.troopEventPreset = 'kots';
+  }
+  autoSave();
+  renderOpsNonWeeklyAndCombat();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function setSeaKingDay(dayNum) {
+  playUiCue('click');
+  const d = Math.max(1, Math.min(7, parseInt(dayNum, 10) || 4));
+  state.seaKingDay = d;
+  state.activeNonWeeklyEvent = 'supreme_sea_king';
+  state.troopEventPreset = 'kots';
+  autoSave();
+  renderOpsNonWeeklyAndCombat();
+  renderLiveStudioCalc();
+  if (runtime.viewMode === 'bento') renderBentoHud();
+}
+
+function setCombatCheckerMode(mode) {
+  playUiCue('click');
+  state.combatCheckerMode = mode === 'defense' ? 'defense' : 'trap';
+  autoSave();
+  renderOpsNonWeeklyAndCombat();
+}
+
+function toggleTrapJoinerHero(heroName) {
+  playUiCue('click');
+  const list = Array.isArray(state.trapJoinerSelection) ? [...state.trapJoinerSelection] : [];
+  const idx = list.indexOf(heroName);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.push(heroName);
+  state.trapJoinerSelection = list;
+  autoSave();
+  renderOpsNonWeeklyAndCombat();
+}
+
+function onGarrisonInput(side, field, rawVal) {
+  const target = side === 'B' ? 'garrisonB' : 'garrisonA';
+  if (!state[target]) state[target] = { battleTech: 0, hero: 0, heroGear: 0 };
+  const n = parseFloat(normalizeDigits(rawVal).replace(/[^0-9.]/g, ''));
+  state[target][field] = Number.isFinite(n) ? Math.max(0, Math.min(99999, n)) : 0;
+  autoSave();
+  renderOpsNonWeeklyAndCombat();
+}
+
+function renderOpsNonWeeklyAndCombat() {
+  const bar = document.getElementById('ops-nonweekly-bar');
+  const detail = document.getElementById('ops-nonweekly-detail');
+  const combatHost = document.getElementById('ops-combat-checker-panel');
+  const tabTrap = document.getElementById('combat-tab-trap');
+  const tabDef = document.getElementById('combat-tab-defense');
+  const isEn = getLang() === 'en';
+
+  if (bar && Array.isArray(NON_WEEKLY_EVENTS)) {
+    bar.innerHTML = NON_WEEKLY_EVENTS.map(ev => {
+      const active = state.activeNonWeeklyEvent === ev.id;
+      return `
+        <button type="button" onclick="setActiveNonWeeklyEvent('${ev.id}')" class="war-chip ${active ? 'is-active' : ''}">
+          ${escapeHtml(L(ev.name))}
+        </button>
+      `;
+    }).join('');
+  }
+
+  if (detail && Array.isArray(NON_WEEKLY_EVENTS)) {
+    const cur = NON_WEEKLY_EVENTS.find(e => e.id === state.activeNonWeeklyEvent) || NON_WEEKLY_EVENTS[0];
+    const badge = getVerificationBadge(cur.verification);
+    const be = computeT9Breakeven(state.currentSpeedBuffPct);
+
+    if (cur.id === 'supreme_sea_king') {
+      const sk = EVENT_SCORING_PROFILES.supreme_sea_king;
+      const curDayObj = sk.days.find(d => d.day === state.seaKingDay) || sk.days[3];
+      const tierStrip = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10']
+        .map(k => `<span class="mono-num text-[10.5px] px-1.5 py-0.5 rounded bg-[#12151A] border border-white/[0.07]">${k}=${sk.troopPoints[k]}</span>`)
+        .join('');
+      const matRows = sk.materials.map(m => `
+        <div class="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded bg-[#12151A] border border-white/[0.06]">
+          <span class="text-[#C7CDD8] truncate">${escapeHtml(isEn ? m.en : m.ar)}</span>
+          <strong class="mono-num text-accent-2 ltr-num shrink-0" dir="ltr">${fmtNum(m.pts)}</strong>
+        </div>
+      `).join('');
+
+      detail.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(L(cur.name))}</strong>
+            <span class="mono-num text-[10.5px] text-accent-2">${escapeHtml(L(cur.tag))}</span>
+          </div>
+          <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-muted">${escapeHtml(t('v23.seaKingDayLabel'))}</span>
+          ${sk.days.map(d => `
+            <button type="button" onclick="setSeaKingDay(${d.day})" class="quick-chip mono-num ${state.seaKingDay === d.day ? 'is-active' : ''}" dir="ltr">D${d.day}</button>
+          `).join('')}
+        </div>
+
+        <p class="text-xs font-bold text-[#EAECEF]">${escapeHtml(isEn ? curDayObj.en : curDayObj.ar)}</p>
+        <p class="text-[11px] text-accent-2 font-semibold">${escapeHtml(be.verdictLine)} <span class="mono-num text-muted">(${escapeHtml(be.exampleLine)})</span></p>
+        <div class="flex flex-wrap gap-1" dir="ltr">${tierStrip}</div>
+
+        <details class="adv-drawer controls-drawer">
+          <summary>
+            <span class="text-[11px] font-bold text-[#EAECEF]">${escapeHtml(t('v23.materialsTitle'))}</span>
+            <span class="mono-num text-[10.5px] text-accent-2 ltr-num" dir="ltr">60,000 → 50</span>
+          </summary>
+          <div class="adv-drawer-body grid grid-cols-2 sm:grid-cols-3 gap-1.5">${matRows}</div>
+        </details>
+      `;
+    } else {
+      detail.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(L(cur.name))}</strong>
+            <span class="mono-num text-[10.5px] text-accent-2">${escapeHtml(L(cur.tag))}</span>
+          </div>
+          <span class="verify-chip ${badge.cls}">${escapeHtml(badge.label)}</span>
+        </div>
+        <p class="text-xs text-[#C7CDD8] leading-relaxed">${escapeHtml(L(cur.rule))}</p>
+      `;
+    }
+  }
+
+  if (tabTrap) tabTrap.classList.toggle('is-active', state.combatCheckerMode !== 'defense');
+  if (tabDef) tabDef.classList.toggle('is-active', state.combatCheckerMode === 'defense');
+
+  if (combatHost) {
+    if (state.combatCheckerMode === 'defense') {
+      const cmp = compareGarrisonDefenders(state.garrisonA, state.garrisonB);
+      combatHost.innerHTML = `
+        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-accent-2">${escapeHtml(t('v23.defHeroesLine'))}</span>
+          <span class="verify-chip is-verified ltr-num" dir="ltr">GARRISON</span>
+        </div>
+        <p class="text-[11px] font-bold text-muted">${escapeHtml(t('v23.defCalcTitle'))}</p>
+        <div class="grid grid-cols-2 gap-2">
+          ${['A', 'B'].map(side => {
+            const obj = side === 'A' ? state.garrisonA : state.garrisonB;
+            const tot = side === 'A' ? cmp.a.total : cmp.b.total;
+            const win = cmp.winner === side;
+            return `
+              <div class="p-2.5 rounded bg-[#080A0D] border ${win ? 'border-[#FF6B1A]' : 'border-white/[0.08]'} space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <strong class="text-[#EAECEF]">${escapeHtml(side === 'A' ? t('v23.defPlayerA') : t('v23.defPlayerB'))}</strong>
+                  <span class="mono-num font-extrabold ${win ? 'text-accent-2' : 'text-muted'}" dir="ltr">${tot}</span>
+                </div>
+                <label class="block text-[10px] text-muted">${escapeHtml(t('v23.defBattleTech'))}
+                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.battleTech}" oninput="onGarrisonInput('${side}','battleTech',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1 mono-num text-xs text-center" />
+                </label>
+                <label class="block text-[10px] text-muted">${escapeHtml(t('v23.defHero'))}
+                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.hero}" oninput="onGarrisonInput('${side}','hero',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1 mono-num text-xs text-center" />
+                </label>
+                <label class="block text-[10px] text-muted">${escapeHtml(t('v23.defHeroGear'))}
+                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.heroGear}" oninput="onGarrisonInput('${side}','heroGear',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1 mono-num text-xs text-center" />
+                </label>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <p class="text-xs font-extrabold text-[#34D399]">${escapeHtml(cmp.summary)}</p>
+      `;
+    } else {
+      const tiers = HERO_COMBAT_TIERS.leviathan;
+      const sel = Array.isArray(state.trapJoinerSelection) ? state.trapJoinerSelection : [];
+      const evalRes = evaluateLeviathanJoiners(sel);
+      const renderGroup = (label, arr, tierKey) => `
+        <div class="space-y-1">
+          <span class="mono-num text-[10.5px] font-bold ${tierKey === 'S' ? 'text-accent-2' : (tierKey === 'A' ? 'text-[#34D399]' : 'text-muted')}">${escapeHtml(label)}</span>
+          <div class="flex flex-wrap gap-1.5">
+            ${arr.map(name => {
+              const on = sel.includes(name);
+              return `<button type="button" onclick="toggleTrapJoinerHero('${name}')" class="war-chip mono-num ${on ? 'is-active' : ''}" dir="ltr">${escapeHtml(name)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      combatHost.innerHTML = `
+        <div class="space-y-2 p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
+          ${renderGroup(t('v23.trapTierS'), tiers.S, 'S')}
+          ${renderGroup(t('v23.trapTierA'), tiers.A, 'A')}
+          ${renderGroup(t('v23.trapTierB'), tiers.B, 'B')}
+        </div>
+        <div class="p-2.5 rounded bg-[#15110E] border border-[#FF6B1A]/45 space-y-1">
+          <p class="text-xs font-extrabold text-[#EAECEF]">${escapeHtml(evalRes.status)}</p>
+          <p class="text-[11px] text-accent-2 font-semibold">${escapeHtml(evalRes.warning)}</p>
+        </div>
+      `;
+    }
+  }
 }
 
 // --- CHAPTER 03: FULL-BODY UNIT GALLERY + SPLIT INSPECTOR SIMULATOR ---
@@ -1143,18 +1500,16 @@ function renderOpsChapter() {
     const nowUtc = new Date();
     const utcDay = nowUtc.getUTCDay();
     const tracked = getCurrentTrackedDuelDay();
-    const duelReal = getDuelRealStatus(tracked, nowUtc);
-    const weekdays = getLang() === 'en'
-      ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-      : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const duelReal = getDuelRealStatus(tracked, nowUtc, getLang(), state.duelStartWeekday);
+    const weekdays = getLang() === 'en' ? WEEKDAYS_EN : WEEKDAYS_AR;
 
     eventsHost.innerHTML = OFFICIAL_EVENTS.map(ev => {
       let isActive = Array.isArray(ev.activeWeekdays) && ev.activeWeekdays.includes(utcDay);
       let statusLine = isActive
         ? (getLang() === 'en' ? 'Active' : 'نشط الآن')
         : (getLang() === 'en'
-            ? `Inactive — starts ${weekdays[ev.nextStartWeekday ?? 6]}`
-            : `غير نشط الآن — يبدأ ${weekdays[ev.nextStartWeekday ?? 6]}`);
+            ? `Inactive — starts ${weekdays[ev.nextStartWeekday ?? 1]}`
+            : `غير نشط الآن — يبدأ ${weekdays[ev.nextStartWeekday ?? 1]}`);
       let badge = getVerificationBadge(ev.verification);
       if (ev.id === 'alliance_duel') {
         isActive = duelReal.isActive;
@@ -1202,7 +1557,7 @@ function renderOpsChapter() {
     const topupQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
     const warQa = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
     const proQa = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
-    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops22';
+    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops23';
 
     const cards = [
       {
@@ -1245,6 +1600,8 @@ function renderOpsChapter() {
       </div>
     `).join('');
   }
+
+  renderOpsNonWeeklyAndCombat();
 }
 
 // --- FULL-SCREEN EDITORIAL MEGAMENU (#editorial-mega-menu) ---
@@ -1984,11 +2341,14 @@ function renderEventPointsPanel() {
       : t('step2.newPtsDetail', { tier: state.troopTier, pts: ev.troopPts });
 
     if (ev.preset.verified) {
+      const refSummary = ev.preset.profileId === 'supreme_sea_king'
+        ? 'T1=1 … T9=45 • T10=58'
+        : 'T5=6 … T9=22 • T10=30';
       box.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1">
           <span>${activeDetail}</span>
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="mono-num text-[11px]">T1=5 … T9=88 • T10=118</span>
+            <span class="mono-num text-[11px]" dir="ltr">${refSummary}</span>
             ${calBadge}
           </div>
         </div>
@@ -2288,7 +2648,7 @@ function onServerFieldInput(val) {
 }
 
 function selectStep3HeroGen(genId) {
-  if (!['G1', 'G2', 'G3'].includes(genId)) return;
+  if (!['G1', 'G2', 'G3', 'G4'].includes(genId)) return;
   state.heroGen = genId;
   markServerOnboardingCompleted();
   renderStep3DistrictPickers();
@@ -3271,7 +3631,7 @@ function selectOnboardingDuelDay(dayVal) {
 }
 
 function selectOnboardingHeroGen(genId) {
-  if (!['G1', 'G2', 'G3'].includes(genId)) return;
+  if (!['G1', 'G2', 'G3', 'G4'].includes(genId)) return;
   runtime.obDraftHeroGen = genId;
   renderOnboardingPickers();
   renderOnboardingAutoPreview();
@@ -3313,7 +3673,7 @@ function renderOnboardingAutoPreview() {
 function saveServerOnboarding() {
   const rawState = String(document.getElementById('ob-stateNum')?.value || '').replace(/\D/g, '').slice(0, 8);
   state.stateNum = rawState;
-  state.heroGen = ['G1', 'G2', 'G3'].includes(runtime.obDraftHeroGen) ? runtime.obDraftHeroGen : '';
+  state.heroGen = ['G1', 'G2', 'G3', 'G4'].includes(runtime.obDraftHeroGen) ? runtime.obDraftHeroGen : '';
   if (Number.isInteger(runtime.obDraftDuelDay) && runtime.obDraftDuelDay >= 0 && runtime.obDraftDuelDay <= 6) {
     state.serverStartDate = '';
     profile.cycleMode = 'day';
@@ -3337,6 +3697,17 @@ function skipServerOnboarding() {
   renderServerTacticalStrip();
 }
 
+function populateStartDaySelect(selectId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const days = getLang() === 'en' ? WEEKDAYS_EN : WEEKDAYS_AR;
+  const cur = Number.isInteger(state.duelStartWeekday) ? state.duelStartWeekday : DEFAULT_DUEL_START_WEEKDAY;
+  const prefix = t('decision.startDayLabel');
+  sel.innerHTML = days.map((name, idx) =>
+    `<option value="${idx}" ${idx === cur ? 'selected' : ''}>${escapeHtml(prefix)} ${escapeHtml(name)}</option>`
+  ).join('');
+}
+
 function renderServerTacticalStrip() {
   const stateBadge = document.getElementById('strip-state-badge');
   const genBadge = document.getElementById('strip-gen-badge');
@@ -3353,8 +3724,11 @@ function renderServerTacticalStrip() {
 
   const prof = getCurrentServerProfile();
   const tracked = getCurrentTrackedDuelDay();
-  const realStatus = getDuelRealStatus(tracked);
+  const realStatus = getDuelRealStatus(tracked, new Date(), getLang(), state.duelStartWeekday);
   const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : (realStatus.isActive ? null : 0));
+
+  populateStartDaySelect('ch01-start-day-select');
+  populateStartDaySelect('strip-start-day-select');
 
   // Sync Realistic Event Status ("غير نشط الآن — يبدأ [اليوم]") + Verification Badge in Chapter 01 & Decision Bar
   const statusDotCls = `decision-dot ${realStatus.isActive ? 'is-train' : 'is-rest'}`;
@@ -3474,8 +3848,11 @@ function updateUtcResetCountdown() {
   const spatialClock = document.getElementById('spatial-reset-clock');
   const wsClock = document.getElementById('workspace-reset-clock');
   const opsClock = document.getElementById('ops-reset-clock');
+  const bentoReset = document.getElementById('bento-reset-clock');
+  const bentoTrap = document.getElementById('bento-trap-clock');
+  const bentoTrapState = document.getElementById('bento-trap-state');
   const localClockEl = document.getElementById('local-reset-clock');
-  if (!el && !spatialClock && !wsClock && !opsClock) return;
+  if (!el && !spatialClock && !wsClock && !opsClock && !bentoReset && !bentoTrap) return;
   const now = new Date();
   const utcDateKey = `${now.getUTCFullYear()}-${now.getUTCMonth()}-${now.getUTCDate()}`;
   if (runtime.lastUtcDateKey !== null && runtime.lastUtcDateKey !== utcDateKey) {
@@ -3483,6 +3860,7 @@ function updateUtcResetCountdown() {
     renderServerTacticalStrip();
     renderAllianceDuelReminder();
     renderOpsChapter();
+    if (runtime.viewMode === 'bento') renderBentoHud();
     if (runtime.currentStep === 3) renderStep3DistrictPickers();
   } else {
     runtime.lastUtcDateKey = utcDateKey;
@@ -3503,6 +3881,19 @@ function updateUtcResetCountdown() {
   if (spatialClock) spatialClock.textContent = clockStr;
   if (wsClock) wsClock.textContent = clockStr;
   if (opsClock) opsClock.textContent = clockStr;
+  if (bentoReset) bentoReset.textContent = clockStr;
+
+  if (bentoTrap && typeof computeNextLeviathanTrap === 'function') {
+    const trap = computeNextLeviathanTrap(now, state.bentoTrapAnchorUtc);
+    const th = String(Math.floor(trap.remainingSec / 3600)).padStart(2, '0');
+    const tm = String(Math.floor((trap.remainingSec % 3600) / 60)).padStart(2, '0');
+    const ts = String(trap.remainingSec % 60).padStart(2, '0');
+    bentoTrap.textContent = `${th}:${tm}:${ts}`;
+    if (bentoTrapState) {
+      bentoTrapState.textContent = trap.isActiveWindow ? t('v23.bentoTrapLive') : t('v23.bentoTrapLabel');
+      bentoTrapState.classList.toggle('text-accent-2', trap.isActiveWindow);
+    }
+  }
 }
 
 function startUtcResetTimer() {
@@ -3531,7 +3922,7 @@ function getDuelDayShortLabel(dayVal, genVal) {
   const d = Number(dayVal);
   if (!Number.isInteger(d) || d < 0 || d > 6) return '';
   if (d === 0) {
-    const hasSvs = genVal === 'G3';
+    const hasSvs = genVal === 'G3' || genVal === 'G4';
     if (getLang() === 'en') return hasSvs ? 'Battlefield Relief' : 'Off-Cycle';
     return hasSvs ? 'إسعاف ساحة المعركة' : 'خارج الجولة';
   }
@@ -4465,7 +4856,7 @@ function selectSetupSpend(tierId) {
 }
 
 function selectSetupGen(genId) {
-  if (!['G1', 'G2', 'G3'].includes(genId)) return;
+  if (!['G1', 'G2', 'G3', 'G4'].includes(genId)) return;
   runtime.setupDraftGen = genId;
   renderSmartSetupModal();
 }
@@ -4487,7 +4878,10 @@ function onSetupStartDateChange(val) {
   runtime.setupDraftStartDate = /^\d{4}-\d{2}-\d{2}$/.test(String(val || '')) ? String(val) : '';
   if (runtime.setupDraftStartDate) {
     const ep = computeServerEpochFromStartDate(runtime.setupDraftStartDate);
-    if (ep) runtime.setupDraftDuelDay = ep.duelDay;
+    if (ep) {
+      runtime.setupDraftDuelDay = ep.duelDay;
+      if (ep.autoGen) runtime.setupDraftGen = ep.autoGen;
+    }
   }
   renderSmartSetupModal();
 }
@@ -4505,7 +4899,7 @@ function finishSmartSetup() {
   profile.cycleMode = runtime.setupDraftCycleMode === 'start_date' && runtime.setupDraftStartDate ? 'start_date' : 'day';
   saveProfile();
 
-  if (['G1', 'G2', 'G3'].includes(runtime.setupDraftGen)) {
+  if (['G1', 'G2', 'G3', 'G4'].includes(runtime.setupDraftGen)) {
     state.heroGen = runtime.setupDraftGen;
   }
   if (profile.cycleMode === 'start_date' && runtime.setupDraftStartDate) {
@@ -4613,7 +5007,7 @@ function renderSmartSetupModal() {
 
       <div class="space-y-1.5">
         <span class="text-xs font-bold text-[#B4BAC5] block">${escapeHtml(t('modals.obGenLabel'))}</span>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${HERO_GENERATIONS.map(g => `
             <button type="button" data-setup-gen="${g.gen}" onclick="selectSetupGen('${g.gen}')" class="gen-pick-btn mono-num ${runtime.setupDraftGen === g.gen ? 'is-active' : ''}">
               <span class="block">${g.gen}</span>
@@ -5193,8 +5587,391 @@ window.addEventListener('keydown', e => {
   }
 });
 
-// PC Clipboard Image Paste (Ctrl+V) inside Pro Vision Scanner
+// ---------------------------------------------------------------------
+// 12E. v23 BENTO QUICK-HUD COMMAND DASHBOARD (Matte 90/9/1 • 1-Screen PC)
+// ---------------------------------------------------------------------
+const BENTO_INNER_SEATS = [
+  { id: 'R1-01', gx: 1, gy: 0, ortho: true, dist: 1.58 },
+  { id: 'R1-02', gx: 2, gy: 0, ortho: true, dist: 1.58 },
+  { id: 'R1-03', gx: 3, gy: 1, ortho: true, dist: 1.58 },
+  { id: 'R1-04', gx: 3, gy: 2, ortho: true, dist: 1.58 },
+  { id: 'R1-05', gx: 2, gy: 3, ortho: true, dist: 1.58 },
+  { id: 'R1-06', gx: 1, gy: 3, ortho: true, dist: 1.58 },
+  { id: 'R1-07', gx: 0, gy: 2, ortho: true, dist: 1.58 },
+  { id: 'R1-08', gx: 0, gy: 1, ortho: true, dist: 1.58 },
+  { id: 'R1-09', gx: 0, gy: 0, ortho: false, dist: 2.12 },
+  { id: 'R1-10', gx: 3, gy: 0, ortho: false, dist: 2.12 },
+  { id: 'R1-11', gx: 3, gy: 3, ortho: false, dist: 2.12 },
+  { id: 'R1-12', gx: 0, gy: 3, ortho: false, dist: 2.12 }
+];
+
+function getBentoCalcSnapshot() {
+  const tier = TROOP_TIERS.includes(state.troopTier) ? state.troopTier : 'T9';
+  const curSpeed = Math.max(0, Number(state.currentSpeedBuffPct) || 0);
+  const minBuff = state.tempBuffs.ministry50 ? MINISTRY_BUFF_PCT : 0;
+  const tmpBuff = (state.tempBuffs.speed10 ? 10 : 0) + (state.tempBuffs.speed20 ? 20 : 0);
+  const baseSec = TIER_BASE_TIME_WEIGHT[tier] || T9_VERIFIED_BASE_TIME_SEC;
+  const effSecPerTroop = computeAdditiveTime(baseSec, curSpeed, minBuff, tmpBuff);
+
+  const ev = resolveEventPoints({ ...state, troopMode: 'new', troopTier: tier });
+  const tankSec = Math.max(0, Number(state.bentoTankHours) || 0) * 3600;
+
+  let troops = 0;
+  let totalSec = 0;
+  if (state.bentoTankMode === 'troops') {
+    troops = Math.max(0, Math.floor(Number(state.targetTroopCount) || 0));
+    totalSec = troops * effSecPerTroop;
+  } else {
+    totalSec = tankSec;
+    troops = effSecPerTroop > 0 ? Math.floor(tankSec / effSecPerTroop) : 0;
+  }
+
+  const troopPoints = troops * ev.troopPts;
+  const speedPoints = Math.floor(totalSec / 60) * ev.speedupPtsPerMin;
+  const totalPoints = troopPoints + speedPoints;
+  const fillPct = Math.max(4, Math.min(100, Math.round((totalSec / (168 * 3600)) * 100)));
+
+  return {
+    tier,
+    curSpeed,
+    minBuff,
+    effSecPerTroop,
+    ev,
+    troops,
+    totalSec,
+    totalHours: Number((totalSec / 3600).toFixed(1)),
+    totalPoints,
+    fillPct
+  };
+}
+
+function adjustBentoTankHours(deltaHours) {
+  playUiCue('click');
+  const cur = state.bentoTankMode === 'troops'
+    ? getBentoCalcSnapshot().totalHours
+    : (Number(state.bentoTankHours) || 0);
+  const next = Math.max(0, Math.min(8760, Number((cur + deltaHours).toFixed(2))));
+  state.bentoTankHours = next;
+  state.bentoTankMode = 'speedups';
+  const totalMins = Math.round(next * 60);
+  state.speedDays = Math.floor(totalMins / 1440);
+  state.speedHours = Math.floor((totalMins % 1440) / 60);
+  state.speedMins = totalMins % 60;
+  autoSave();
+  renderBentoHud();
+}
+
+function setBentoTier(tier) {
+  if (!TROOP_TIERS.includes(tier)) return;
+  playUiCue('click');
+  state.troopMode = 'new';
+  state.troopTier = tier;
+  autoSave();
+  renderBentoHud();
+  renderLiveStudioCalc();
+}
+
+function setBentoSpeedBuff(pct) {
+  playUiCue('click');
+  state.currentSpeedBuffPct = Math.max(0, Math.min(5000, Number(pct) || 0));
+  autoSave();
+  renderBentoHud();
+  renderLiveStudioCalc();
+}
+
+function runBentoQuickCommand(rawText) {
+  const parsed = parseQuickCommand(rawText);
+  const inp = document.getElementById('bento-cmd-input');
+  if (!parsed || !parsed.ok) {
+    showToast(t('v23.bentoCmdInvalid'), 'info');
+    return false;
+  }
+
+  playUiCue('click');
+  if (parsed.type === 'troops') {
+    state.troopMode = 'new';
+    state.troopTier = parsed.tier;
+    state.targetTroopCount = parsed.count;
+    state.bentoTankMode = 'troops';
+    const snap = getBentoCalcSnapshot();
+    state.bentoTankHours = snap.totalHours;
+  } else if (parsed.type === 'promote') {
+    state.troopMode = 'promote';
+    state.promoteFromTier = parsed.fromTier;
+    state.promoteToTier = parsed.toTier;
+    state.troopTier = parsed.toTier;
+    if (parsed.count !== null) {
+      state.targetTroopCount = parsed.count;
+      state.bentoTankMode = 'troops';
+    }
+  } else if (parsed.type === 'speedup_delta') {
+    adjustBentoTankHours(parsed.deltaHours);
+    if (inp) inp.value = '';
+    showToast(t('v23.bentoCmdApplied', { cmd: rawText }), 'success');
+    return true;
+  } else if (parsed.type === 'speed_buff') {
+    state.currentSpeedBuffPct = parsed.speedPct;
+  } else if (parsed.type === 'tier') {
+    state.troopMode = 'new';
+    state.troopTier = parsed.tier;
+  } else if (parsed.type === 'count') {
+    state.targetTroopCount = parsed.count;
+    state.bentoTankMode = 'troops';
+    const snap = getBentoCalcSnapshot();
+    state.bentoTankHours = snap.totalHours;
+  }
+
+  autoSave();
+  if (inp) inp.value = '';
+  renderBentoHud();
+  renderLiveStudioCalc();
+  showToast(t('v23.bentoCmdApplied', { cmd: rawText }), 'success');
+  return true;
+}
+
+function submitBentoQuickCommand(event) {
+  if (event) event.preventDefault();
+  const inp = document.getElementById('bento-cmd-input');
+  const raw = String(inp?.value || '').trim();
+  if (!raw) return;
+  runBentoQuickCommand(raw);
+}
+
+function highlightBentoMapSeat(seatIndex) {
+  runtime.bentoSeatIndex = seatIndex;
+  const cells = document.querySelectorAll('#bento-mini-hive .bento-seat-btn');
+  cells.forEach(btn => {
+    const idx = Number(btn.getAttribute('data-seat-idx'));
+    btn.classList.toggle('is-lit', idx === seatIndex);
+  });
+
+  const out = document.getElementById('bento-map-seat-readout');
+  const seat = BENTO_INNER_SEATS[seatIndex];
+  if (!out || !seat) return;
+
+  const isEn = getLang() === 'en';
+  const warSummary = (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.getMiniSummary === 'function')
+    ? window.TACTIKOPS_WAR.getMiniSummary()
+    : { unlocked: false, ring1: [] };
+  const assigned = warSummary.unlocked && warSummary.ring1[seatIndex] ? warSummary.ring1[seatIndex] : null;
+  const posTag = seat.ortho
+    ? (isEn ? 'Ortho 1.58 (Lead)' : 'متعامد 1.58 (قائد حشد)')
+    : (isEn ? 'Corner 2.12 (R1)' : 'زاوية 2.12 (حلقة 1)');
+
+  if (assigned) {
+    out.textContent = `${seat.id} • ${assigned.name} • MQS ${assigned.mqs} • ${assigned.att}% • ${posTag}`;
+  } else {
+    out.textContent = `${seat.id} (${seat.gx},${seat.gy}) • ${posTag}`;
+  }
+}
+
+function renderBentoHud() {
+  const tankEl = document.getElementById('bento-tank-card');
+  const glassEl = document.getElementById('bento-hourglass-card');
+  const mapEl = document.getElementById('bento-map-card');
+  const decEl = document.getElementById('bento-decision-card');
+  if (!tankEl || !glassEl || !mapEl || !decEl) return;
+
+  const isEn = getLang() === 'en';
+  const snap = getBentoCalcSnapshot();
+  const be = computeT9Breakeven(snap.curSpeed);
+  const tracked = getCurrentTrackedDuelDay();
+  const realStatus = getDuelRealStatus(tracked, new Date(), getLang(), state.duelStartWeekday);
+  const decision = getDuelDecisionForDay(tracked.configured ? tracked.day : (realStatus.isActive ? null : 0));
+
+  // CARD 1: Speedups & Troops Tank
+  const tankBtnLabels = isEn
+    ? [{ d: 1, l: '+1h' }, { d: 6, l: '+6h' }, { d: 24, l: '+1d' }, { d: -1, l: '-1h' }]
+    : [{ d: 1, l: '+1س' }, { d: 6, l: '+6س' }, { d: 24, l: '+1ي' }, { d: -1, l: '-1س' }];
+
+  tankEl.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <strong class="font-display text-sm font-extrabold text-[#EAECEF] block">${escapeHtml(t('v23.bentoTankTitle'))}</strong>
+        <span class="text-[11px] text-muted">${escapeHtml(t('v23.bentoTankSub'))}</span>
+      </div>
+      <span class="status-chip is-qa ltr-num" dir="ltr">${escapeHtml(snap.tier)} • +${Math.round(snap.curSpeed)}%</span>
+    </div>
+
+    <!-- Visual Matte Amber Tank Fill Bar -->
+    <div class="bento-tank-meter" aria-label="${snap.fillPct}%">
+      <div class="bento-tank-fill" style="width:${snap.fillPct}%"></div>
+      <div class="bento-tank-overlay">
+        <span class="mono-num text-xs font-extrabold text-[#EAECEF]" dir="${isEn ? 'ltr' : 'rtl'}">${escapeHtml(formatDurationCompact(snap.totalSec))}</span>
+        <span class="mono-num text-xs font-bold text-accent-2" dir="${isEn ? 'ltr' : 'rtl'}">${fmtNum(snap.troops)} ${escapeHtml(snap.tier)} • ${fmtNum(snap.totalPoints)} ${isEn ? 'pts' : 'نقطة'}</span>
+      </div>
+    </div>
+
+    <!-- Zero-Typing Tank Controls (+1h / +6h / +1d / -1h) -->
+    <div class="grid grid-cols-4 gap-1.5">
+      ${tankBtnLabels.map(b => `
+        <button type="button" onclick="adjustBentoTankHours(${b.d})" class="bento-tank-btn mono-num">${escapeHtml(b.l)}</button>
+      `).join('')}
+    </div>
+
+    <!-- Tier Quick Strip T5–T10 -->
+    <div class="grid grid-cols-6 gap-1" dir="ltr">
+      ${['T5', 'T6', 'T7', 'T8', 'T9', 'T10'].map(tr => `
+        <button type="button" onclick="setBentoTier('${tr}')" class="studio-tier-btn py-1.5 text-xs ${snap.tier === tr ? 'is-active' : ''}">${tr}</button>
+      `).join('')}
+    </div>
+
+    <!-- Zero-Typing Speed Presets + Ministry +50% -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      ${SPEED_PRESETS.map(p => `
+        <button type="button" onclick="setBentoSpeedBuff(${p.pct})" class="quick-chip mono-num ${Math.round(snap.curSpeed) === p.pct ? 'is-active' : ''}">${escapeHtml(isEn ? p.en : p.ar)}</button>
+      `).join('')}
+      <button type="button" onclick="toggleLiveMinistryBuff()" class="quick-chip mono-num ${state.tempBuffs.ministry50 ? 'is-active' : ''}">
+        ${escapeHtml(t('buffs.ministry50'))}
+      </button>
+    </div>
+
+    <p class="text-[11px] text-accent-2 font-semibold leading-snug pt-1.5 border-t border-white/[0.07]">
+      ${escapeHtml(be.verdictLine)}
+    </p>
+  `;
+
+  // CARD 2: Amber Hourglass (UTC Reset + Next Leviathan Trap 30m / 48h)
+  glassEl.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <strong class="font-display text-sm font-extrabold text-[#EAECEF]">${escapeHtml(t('v23.bentoHourglassTitle'))}</strong>
+      <span class="mono-num text-[10.5px] text-accent-2 ltr-num" dir="ltr">UTC</span>
+    </div>
+
+    <div class="flex items-center justify-center py-1">
+      <svg class="bento-hourglass-svg" viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="10" y="4" width="44" height="5" fill="#181C24" stroke="#FF6B1A" stroke-width="1.5"/>
+        <rect x="10" y="67" width="44" height="5" fill="#181C24" stroke="#FF6B1A" stroke-width="1.5"/>
+        <path d="M16 9H48L35 36V40L48 67H16L29 40V36L16 9Z" fill="#080A0D" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+        <polygon points="22,15 42,15 33,33 31,33" fill="#FF6B1A" fill-opacity="0.78"/>
+        <rect x="31.3" y="34" width="1.4" height="19" fill="#FFB067"/>
+        <polygon points="21,63 43,63 36,53 28,53" fill="#FF6B1A"/>
+      </svg>
+    </div>
+
+    <div class="space-y-2">
+      <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
+        <span class="block text-[10.5px] font-bold text-muted">${escapeHtml(t('v23.bentoResetLabel'))}</span>
+        <strong id="bento-reset-clock" class="mono-num text-xl font-extrabold text-[#EAECEF] ltr-num block mt-0.5" dir="ltr">--:--:--</strong>
+      </div>
+      <div class="p-2.5 rounded bg-[#080A0D] border border-[#FF6B1A]/35">
+        <span id="bento-trap-state" class="block text-[10.5px] font-bold text-muted">${escapeHtml(t('v23.bentoTrapLabel'))}</span>
+        <strong id="bento-trap-clock" class="mono-num text-lg font-extrabold text-accent-2 ltr-num block mt-0.5" dir="ltr">--:--:--</strong>
+      </div>
+    </div>
+  `;
+
+  // CARD 3: Interactive Mini Leviathan Trap Map (12 Inner Seats + 100 Members)
+  const warUnlocked = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
+  const seatAt = (gx, gy) => BENTO_INNER_SEATS.findIndex(s => s.gx === gx && s.gy === gy);
+  const gridCells = [];
+  for (let gy = 0; gy < 4; gy++) {
+    for (let gx = 0; gx < 4; gx++) {
+      if ((gx === 1 || gx === 2) && (gy === 1 || gy === 2)) {
+        if (gx === 1 && gy === 1) {
+          gridCells.push(`<div class="bento-trap-core mono-num" dir="ltr">TRAP<br/>2×2</div>`);
+        }
+        continue;
+      }
+      const sIdx = seatAt(gx, gy);
+      const seat = BENTO_INNER_SEATS[sIdx];
+      const isLit = runtime.bentoSeatIndex === sIdx;
+      gridCells.push(`
+        <button type="button"
+          data-seat-idx="${sIdx}"
+          onmouseenter="highlightBentoMapSeat(${sIdx})"
+          onfocus="highlightBentoMapSeat(${sIdx})"
+          onclick="highlightBentoMapSeat(${sIdx})"
+          class="bento-seat-btn ${seat.ortho ? 'is-ortho' : 'is-corner'} ${isLit ? 'is-lit' : ''}"
+          dir="ltr"
+          aria-label="${seat.id}">${sIdx + 1}</button>
+      `);
+    }
+  }
+
+  mapEl.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <strong class="font-display text-sm font-extrabold text-[#EAECEF] block">${escapeHtml(t('v23.bentoMapTitle'))}</strong>
+        <span class="text-[11px] text-muted">${escapeHtml(t('v23.bentoMapSub'))}</span>
+      </div>
+      <span class="status-chip ${warUnlocked ? 'is-qa' : 'is-soon'} ltr-num" dir="ltr">${warUnlocked ? 'QA' : 'LOCK'}</span>
+    </div>
+
+    <div id="bento-mini-hive" class="bento-mini-hive" dir="ltr">${gridCells.join('')}</div>
+
+    <p id="bento-map-seat-readout" class="mono-num text-[11px] text-accent-2 truncate">${escapeHtml(t('v23.bentoMapHoverHint'))}</p>
+
+    <button type="button" id="bento-open-war-btn" onclick="onWarHotspotClick()" class="${warUnlocked ? 'btn-molten' : 'btn-ghost'} w-full py-2 px-3 text-xs font-bold">
+      <span>${escapeHtml(warUnlocked ? t('v23.bentoMapOpenWar') : t('v23.bentoMapLocked'))}</span>
+    </button>
+  `;
+
+  // CARD 4: Compact Daily Decision + Non-Weekly Switcher
+  const activeNw = (NON_WEEKLY_EVENTS || []).find(e => e.id === state.activeNonWeeklyEvent) || NON_WEEKLY_EVENTS[0];
+  decEl.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="hotspot-decision-word is-${decision.tone}">${escapeHtml(decision.word)}</span>
+        <strong class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${escapeHtml(decision.detail)}</strong>
+        <span class="text-white/15 hidden sm:inline">|</span>
+        <span class="text-xs font-bold text-[#C7CDD8]">${escapeHtml(realStatus.statusText)}</span>
+        <span class="verify-chip ${realStatus.badge.cls}">${escapeHtml(realStatus.badge.label)}</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="bento-start-day-select" onchange="setDuelStartWeekday(this.value)" aria-label="يوم بداية مبارزة التحالف" class="start-day-select mono-num"></select>
+        <button type="button" onclick="openDecisionDrawerModal()" class="decision-action-btn">${escapeHtml(t('decision.icsBtn'))}</button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/[0.07]">
+      ${NON_WEEKLY_EVENTS.map(ev => `
+        <button type="button" onclick="setActiveNonWeeklyEvent('${ev.id}')" class="war-chip ${state.activeNonWeeklyEvent === ev.id ? 'is-active' : ''}">
+          ${escapeHtml(L(ev.name))}
+        </button>
+      `).join('')}
+      <span class="text-[11px] text-muted ms-auto">${escapeHtml(L(activeNw.rule))}</span>
+    </div>
+  `;
+
+  populateStartDaySelect('bento-start-day-select');
+  if (typeof runtime.bentoSeatIndex === 'number') {
+    highlightBentoMapSeat(runtime.bentoSeatIndex);
+  }
+  updateUtcResetCountdown();
+}
+
+window.exitBentoQuickHud = exitBentoQuickHud;
+window.openBentoQuickHud = openBentoQuickHud;
+window.runBentoQuickCommand = runBentoQuickCommand;
+window.submitBentoQuickCommand = submitBentoQuickCommand;
+window.adjustBentoTankHours = adjustBentoTankHours;
+window.setBentoTier = setBentoTier;
+window.setBentoSpeedBuff = setBentoSpeedBuff;
+window.highlightBentoMapSeat = highlightBentoMapSeat;
+window.setDuelStartWeekday = setDuelStartWeekday;
+window.applyLiveBarracksDeduction = applyLiveBarracksDeduction;
+window.onServerAgeAutoGenInput = onServerAgeAutoGenInput;
+window.setActiveNonWeeklyEvent = setActiveNonWeeklyEvent;
+window.setSeaKingDay = setSeaKingDay;
+window.setCombatCheckerMode = setCombatCheckerMode;
+window.toggleTrapJoinerHero = toggleTrapJoinerHero;
+window.onGarrisonInput = onGarrisonInput;
+
+// PC Clipboard Paste (Ctrl+V): Text commands in Bento Quick-HUD + Image paste in Pro Vision Scanner
 window.addEventListener('paste', e => {
+  if (runtime.viewMode === 'bento' && !hasOpenAppModal()) {
+    const tag = String(document.activeElement?.tagName || '').toUpperCase();
+    const isCmdInput = document.activeElement && document.activeElement.id === 'bento-cmd-input';
+    if (isCmdInput || (tag !== 'INPUT' && tag !== 'TEXTAREA')) {
+      const txt = e.clipboardData ? String(e.clipboardData.getData('text/plain') || '').trim() : '';
+      if (txt && parseQuickCommand(txt).ok) {
+        e.preventDefault();
+        runBentoQuickCommand(txt);
+        return;
+      }
+    }
+  }
   if (window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.handlePaste === 'function') {
     window.TACTIKOPS_PRO.handlePaste(e);
   }
@@ -5250,7 +6027,7 @@ window.addEventListener('DOMContentLoaded', () => {
   } else if (autoOpenQa || window.location.hash === '#topup') {
     enterToolFromDiorama('topup');
   } else if (isQuickModeEnabled()) {
-    enterToolFromDiorama(getSafeLastTool());
+    openBentoQuickHud();
   } else {
     returnToSpatialLobby();
   }

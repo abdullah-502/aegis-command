@@ -4285,3 +4285,231 @@ html[dir="rtl"] .studio-chapter-title {
   border-color: #A855F7;
   color: #F3E8FF;
 }
+
+/* =====================================================================
+   v23 ADDITIONS: BENTO QUICK-HUD DASHBOARD, START-DAY SELECTOR,
+   MINI LEVIATHAN TRAP GRID & 100-MEMBER ATTENDANCE HEATMAP
+   STRICT MATTE CHARCOAL / AMBER 90/9/1 • ZERO NEON / GLASSMORPHISM
+   ===================================================================== */
+.start-day-select {
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+.start-day-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.quick-chip.is-active {
+  background-color: #1D120B;
+  border-color: var(--accent);
+  color: var(--accent-hi);
+}
+
+#bento-hud-view {
+  position: relative;
+  z-index: 12;
+  padding-top: 4.5rem;
+}
+
+.bento-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+
+.bento-cmd-bar {
+  padding: 10px 12px;
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+.bento-hud-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .bento-hud-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .bento-span-5 { grid-column: span 5 / span 5; }
+  .bento-span-4 { grid-column: span 4 / span 4; }
+  .bento-span-3 { grid-column: span 3 / span 3; }
+  .bento-span-12 { grid-column: span 12 / span 12; }
+}
+
+.bento-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+}
+
+.bento-tank-meter {
+  position: relative;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+  overflow: hidden;
+}
+.bento-tank-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background-color: rgba(255, 107, 26, 0.24);
+  border-inline-end: 2px solid var(--accent);
+  transition: width 220ms var(--ease-mech);
+}
+.bento-tank-overlay {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bento-tank-btn {
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-mech), background-color 120ms var(--ease-mech), color 120ms var(--ease-mech);
+}
+.bento-tank-btn:hover {
+  border-color: var(--accent);
+  background-color: #1D120B;
+  color: var(--accent-hi);
+}
+
+.bento-hourglass-svg {
+  width: 58px;
+  height: 70px;
+  display: block;
+}
+
+.bento-mini-hive {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, 34px);
+  gap: 4px;
+  max-width: 210px;
+  margin-inline: auto;
+  width: 100%;
+}
+.bento-trap-core {
+  grid-column: 2 / span 2;
+  grid-row: 2 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background-color: #1D120B;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  color: var(--accent-hi);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.bento-seat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 100ms var(--ease-mech), background-color 100ms var(--ease-mech), color 100ms var(--ease-mech);
+}
+.bento-seat-btn.is-ortho {
+  border-color: rgba(255, 176, 103, 0.38);
+  color: #EAECEF;
+}
+.bento-seat-btn:hover,
+.bento-seat-btn.is-lit {
+  background-color: var(--accent);
+  border-color: var(--accent-hi);
+  color: #050608;
+}
+
+/* War Room 100-Member Attendance Heatmap */
+.war-heatmap-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+}
+.war-heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+}
+@media (max-width: 639px) {
+  .war-heatmap-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+.war-heat-cell {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  min-height: 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0;
+  cursor: pointer;
+  transition: border-color 100ms var(--ease-mech), transform 100ms var(--ease-mech);
+}
+.war-heat-cell.is-empty {
+  background-color: #0E1116;
+  cursor: default;
+}
+.war-heat-cell.is-l1 { background-color: #3A1919; border-color: rgba(248, 113, 113, 0.35); }
+.war-heat-cell.is-l2 { background-color: #252B36; border-color: rgba(148, 163, 184, 0.28); }
+.war-heat-cell.is-l3 { background-color: #7A3912; border-color: rgba(255, 176, 103, 0.45); }
+.war-heat-cell.is-l4 { background-color: #FF6B1A; border-color: #FFB067; }
+.war-heat-cell:not(.is-empty):hover,
+.war-heat-cell.is-selected {
+  border-color: #FFFFFF;
+  transform: scale(1.12);
+}
+.war-heat-legend {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.war-heat-legend.is-l1 { background-color: #3A1919; }
+.war-heat-legend.is-l2 { background-color: #252B36; }
+.war-heat-legend.is-l3 { background-color: #7A3912; }
+.war-heat-legend.is-l4 { background-color: #FF6B1A; }

@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops22';
+  const ASSET_VERSION = 'tactikops23';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
@@ -53,7 +53,8 @@ window.TACTIKOPS_DATA = (() => {
   const HERO_GENERATIONS = [
     {
       gen: 'G1',
-      eraTag: null,
+      ageRange: { min: 0, max: 44 },
+      eraTag: { ar: '<45ي', en: '<45d' },
       stageTitle: { ar: 'الجيل G1', en: 'Gen 1 (G1)' },
       tip: {
         ar: 'احفظ التسريعات لأيام 4–6 • بلا هدر.',
@@ -74,7 +75,8 @@ window.TACTIKOPS_DATA = (() => {
     },
     {
       gen: 'G2',
-      eraTag: null,
+      ageRange: { min: 45, max: 134 },
+      eraTag: { ar: '45–134ي', en: '45–134d' },
       stageTitle: { ar: 'الجيل G2', en: 'Gen 2 (G2)' },
       tip: {
         ar: 'طابق سفن الشحن وحرب الواحة مع المبارزة.',
@@ -95,7 +97,8 @@ window.TACTIKOPS_DATA = (() => {
     },
     {
       gen: 'G3',
-      eraTag: { ar: 'عصر اللومن', en: 'Lumen Era' },
+      ageRange: { min: 135, max: 224 },
+      eraTag: { ar: '135–224ي • اللومن', en: '135–224d • Lumen' },
       stageTitle: { ar: 'الجيل G3 — اللومن', en: 'Gen 3 (G3) — Lumen' },
       tip: {
         ar: 'طابق الدفعات مع SvS • إسعاف 100%.',
@@ -113,24 +116,198 @@ window.TACTIKOPS_DATA = (() => {
         ar: ['أبطال G3', 'اللومن', 'عتاد حصري', 'SvS + إسعاف 100%'],
         en: ['G3 Heroes', 'Lumen Era', 'Exclusive Gear', 'SvS + 100% Relief']
       }
+    },
+    {
+      gen: 'G4',
+      ageRange: { min: 225, max: 9999 },
+      eraTag: { ar: '≥225ي • نخبة', en: '≥225d • Endgame' },
+      stageTitle: { ar: 'الجيل G4 — النخبة', en: 'Gen 4 (G4) — Endgame' },
+      tip: {
+        ar: 'توقيت SvS + نواة كمومية + عتاد حصري.',
+        en: 'SvS timing + Quantum Core + Exclusive Gear.'
+      },
+      features: {
+        baseSystems: true,
+        cargoShips: true,
+        oasisShop: true,
+        lumenEra: true,
+        exclusiveGear: true,
+        svsRaid: true
+      },
+      unlocks: {
+        ar: ['أبطال G4', 'اللومن', 'عتاد حصري', 'SvS + نواة كمومية'],
+        en: ['G4 Heroes', 'Lumen Era', 'Exclusive Gear', 'SvS + Quantum Core']
+      }
     }
   ];
 
   // Unified Literal Event Catalog (11 Official Names + Realistic Verification Badges)
-  // Verification values: 'verified' (مؤكّد بلقطة) | 'expected' (متوقّع) | 'needs_confirm' (يحتاج تأكيداً)
+  // Verification values: 'verified' (مؤكَّد بلقطة) | 'expected' (متوقَّع) | 'needs_confirm' (يحتاج تأكيداً)
+  // Default Alliance Duel start day = Monday (1, e.g. 01/04 weekly cycle; Sunday = pause/off-day)
+  const DEFAULT_DUEL_START_WEEKDAY = 1;
+
   const OFFICIAL_EVENTS = [
-    { id: 'alliance_duel', name: { ar: 'مبارزة التحالف', en: 'Alliance Duel' }, cadence: { ar: '6 أيام + راحة', en: '6d + Off-day' }, verification: 'verified', activeWeekdays: [6, 0, 1, 2, 3, 4], nextStartWeekday: 6 },
-    { id: 'leviathan_trap', name: { ar: 'فخ ليفياثان', en: 'Leviathan Trap' }, cadence: { ar: 'كل 48س / 30د', en: 'Every 48h / 30m' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 6 },
-    { id: 'mine_battle', name: { ar: 'معركة المناجم', en: 'Mine Battle' }, cadence: { ar: 'دوري', en: 'Scheduled' }, verification: 'expected', activeWeekdays: [2, 4, 6], nextStartWeekday: 6 },
-    { id: 'wandering_beast', name: { ar: 'الوحش الهائم', en: 'Wandering Beast' }, cadence: { ar: 'دوري', en: 'Periodic' }, verification: 'expected', activeWeekdays: [1, 3, 5], nextStartWeekday: 6 },
+    { id: 'alliance_duel', name: { ar: 'مبارزة التحالف', en: 'Alliance Duel' }, cadence: { ar: 'الإثنين–السبت + راحة', en: 'Mon–Sat + Off-day' }, verification: 'verified', activeWeekdays: [1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
+    { id: 'leviathan_trap', name: { ar: 'فخ ليفياثان', en: 'Leviathan Trap' }, cadence: { ar: 'كل 48س / 30د', en: 'Every 48h / 30m' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
+    { id: 'mine_battle', name: { ar: 'معركة المناجم', en: 'Mine Battle' }, cadence: { ar: 'دوري', en: 'Scheduled' }, verification: 'expected', activeWeekdays: [2, 4, 6], nextStartWeekday: 2 },
+    { id: 'wandering_beast', name: { ar: 'الوحش الهائم', en: 'Wandering Beast' }, cadence: { ar: 'دوري', en: 'Periodic' }, verification: 'expected', activeWeekdays: [1, 3, 5], nextStartWeekday: 1 },
     { id: 'alliance_showdown', name: { ar: 'مواجهة التحالف', en: 'Alliance Showdown' }, cadence: { ar: 'موسمي', en: 'Seasonal' }, verification: 'needs_confirm', activeWeekdays: [1, 2, 3, 4, 5], nextStartWeekday: 1 },
-    { id: 'oasis_war', name: { ar: 'حرب الواحة', en: 'Oasis War' }, cadence: { ar: 'أسبوعي', en: 'Weekly' }, verification: 'expected', activeWeekdays: [6, 0], nextStartWeekday: 6 },
-    { id: 'trade_waves', name: { ar: 'أمواج التجارة', en: 'Trade Waves' }, cadence: { ar: 'أيام 1–3', en: 'Days 1–3' }, verification: 'verified', activeWeekdays: [6, 0, 1], nextStartWeekday: 6 },
-    { id: 'sea_king', name: { ar: 'ملك البحار', en: 'Sea King' }, cadence: { ar: 'موسمي', en: 'Seasonal' }, verification: 'verified', activeWeekdays: [1, 2, 3, 4, 5, 6], nextStartWeekday: 1 },
-    { id: 'interstellar_journey', name: { ar: 'رحلة بين النجوم', en: 'Interstellar Journey' }, cadence: { ar: 'فعالية خاصة', en: 'Special' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 6 },
-    { id: 'undersea_adventure', name: { ar: 'مغامرة تحت البحر', en: 'Undersea Adventure' }, cadence: { ar: 'فعالية خاصة', en: 'Special' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 6 },
-    { id: 'colosseum', name: { ar: 'الكولوسيوم', en: 'Colosseum' }, cadence: { ar: 'يومي', en: 'Daily' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 0 }
+    { id: 'oasis_war', name: { ar: 'حرب الواحة', en: 'Oasis War' }, cadence: { ar: '45د / 20+ في الفيلق 1', en: '45m / 20+ in Legion 1' }, verification: 'expected', activeWeekdays: [6, 0], nextStartWeekday: 6 },
+    { id: 'trade_waves', name: { ar: 'أمواج التجارة', en: 'Trade Waves' }, cadence: { ar: 'أيام 1–3', en: 'Days 1–3' }, verification: 'verified', activeWeekdays: [1, 2, 3], nextStartWeekday: 1 },
+    { id: 'sea_king', name: { ar: 'ملك البحار الأعظم', en: 'Supreme Sea King' }, cadence: { ar: '7 أيام • تسريع 45/د', en: '7d • Speedups 45/m' }, verification: 'verified', activeWeekdays: [1, 2, 3, 4, 5, 6, 0], nextStartWeekday: 1 },
+    { id: 'interstellar_journey', name: { ar: 'رحلة بين النجوم', en: 'Interstellar Journey' }, cadence: { ar: 'فعالية خاصة', en: 'Special' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 1 },
+    { id: 'undersea_adventure', name: { ar: 'مغامرة تحت البحر', en: 'Undersea Adventure' }, cadence: { ar: 'فعالية خاصة', en: 'Special' }, verification: 'needs_confirm', activeWeekdays: [], nextStartWeekday: 1 },
+    { id: 'colosseum', name: { ar: 'الكولوسيوم', en: 'Colosseum' }, cadence: { ar: 'يومي', en: 'Daily' }, verification: 'verified', activeWeekdays: [0, 1, 2, 3, 4, 5, 6], nextStartWeekday: 1 }
   ];
+
+  // -------------------------------------------------------------------
+  // v21/v23 SURGICAL EVENT SCORING PROFILES (Synced to Late-2026 v2.8.0)
+  // -------------------------------------------------------------------
+  const EVENT_SCORING_PROFILES = {
+    alliance_duel: {
+      id: 'alliance_duel',
+      name: { ar: 'مبارزة التحالف', en: 'Alliance Duel' },
+      verification: 'verified',
+      noRubies: true,
+      trainingDays: [4],
+      speedupDays: [1, 5, 6],
+      speedupPtsPerMin: 0,
+      troopPoints: {
+        T1: 1, T2: 2, T3: 3, T4: 4, T5: 6,
+        T6: 9, T7: 12, T8: 17, T9: 22, T10: 30
+      }
+    },
+    supreme_sea_king: {
+      id: 'supreme_sea_king',
+      name: { ar: 'ملك البحار الأعظم (7 أيام)', en: 'Supreme King of the Seas (7d)' },
+      verification: 'verified',
+      noRubies: true,
+      speedupDays: [1, 2, 5, 7],
+      speedupPtsPerMin: 45,
+      trainingDays: [4, 6],
+      troopPoints: {
+        T1: 1, T2: 3, T3: 5, T4: 7, T5: 10,
+        T6: 17, T7: 24, T8: 35, T9: 45, T10: 58
+      },
+      days: [
+        { day: 1, mode: 'speedup', ar: 'يوم 1: تسريعات (45/د بلا ياقوت)', en: 'Day 1: Speedups (45/m no Rubies)' },
+        { day: 2, mode: 'speedup', ar: 'يوم 2: تسريعات (45/د بلا ياقوت) + أبطال', en: 'Day 2: Speedups (45/m no Rubies) + Heroes' },
+        { day: 3, mode: 'materials', ar: 'يوم 3: مواد ونواة كمومية وعتاد حصري', en: 'Day 3: Materials, Quantum Core & Exclusive Gear' },
+        { day: 4, mode: 'training', ar: 'يوم 4: تدريب الجنود (T1=1…T9=45•T10=58)', en: 'Day 4: Troop Training (T1=1…T9=45•T10=58)' },
+        { day: 5, mode: 'speedup', ar: 'يوم 5: تسريعات (45/د بلا ياقوت)', en: 'Day 5: Speedups (45/m no Rubies)' },
+        { day: 6, mode: 'training', ar: 'يوم 6: تدريب الجنود (T1–T10) + مواد', en: 'Day 6: Troop Training (T1–T10) + Materials' },
+        { day: 7, mode: 'speedup', ar: 'يوم 7: تسريعات شاملة (45/د بلا ياقوت)', en: 'Day 7: All Speedups (45/m no Rubies)' }
+      ],
+      materials: [
+        { id: 'quantum_core', pts: 60000, ar: 'نواة كمومية', en: 'Quantum Core' },
+        { id: 'exclusive_gear', pts: 12000, ar: 'عتاد حصري', en: 'Exclusive Gear' },
+        { id: 'treasure_spin', pts: 12000, ar: 'Treasure Spin', en: 'Treasure Spin' },
+        { id: 'gene_sequence', pts: 7000, ar: 'تسلسل جيني', en: 'Gene Sequence' },
+        { id: 'smart_core', pts: 6000, ar: 'نواة ذكية', en: 'Smart Core' },
+        { id: 'hero_shard_orange', pts: 4500, ar: 'شظية برتقالي', en: 'Orange Shard' },
+        { id: 'lumen', pts: 3000, ar: 'لومن', en: 'Lumen' },
+        { id: 'hero_shard_purple', pts: 1800, ar: 'شظية بنفسجي', en: 'Purple Shard' },
+        { id: 'hero_shard_blue', pts: 530, ar: 'شظية أزرق', en: 'Blue Shard' },
+        { id: 'drone_chip', pts: 100, ar: 'شريحة درون', en: 'Drone Chip' },
+        { id: 'parts', pts: 50, ar: 'أجزاء', en: 'Parts' }
+      ]
+    }
+  };
+
+  // 1-Click Non-Weekly Event Toggles (Synced to Late-2026 v2.8.0)
+  const NON_WEEKLY_EVENTS = [
+    {
+      id: 'supreme_sea_king',
+      hasDayPicker: true,
+      name: { ar: 'ملك البحار الأعظم', en: 'Supreme Sea King' },
+      tag: { ar: '7 أيام • 45/د', en: '7d • 45/m' },
+      rule: {
+        ar: 'تسريعات أيام 1/2/5/7 = 45/د (بلا ياقوت) • تدريب 4 و6 (T9=45, T10=58).',
+        en: 'Speedups D1/2/5/7 = 45/m (no Rubies) • Training D4 & D6 (T9=45, T10=58).'
+      },
+      verification: 'verified'
+    },
+    {
+      id: 'gold_war',
+      name: { ar: 'حرب الذهب', en: 'Gold War' },
+      tag: { ar: 'مناجم ذهب', en: 'Gold Nodes' },
+      rule: {
+        ar: 'توقيت جمع الذهب قبل التصفير • احتفظ بالتسريعات ليوم 4–6.',
+        en: 'Time gold marches pre-reset • hold speedups for D4–6.'
+      },
+      verification: 'expected'
+    },
+    {
+      id: 'oasis_war',
+      name: { ar: 'الواحة', en: 'Oasis War' },
+      tag: { ar: '45د / 20+ فيلق 1', en: '45m / 20+ Legion 1' },
+      rule: {
+        ar: '45 دقيقة قتال متواصل • سجّل 20+ نشطاً في الفيلق 1 وتنقلات سريعة.',
+        en: '45m active battle • lock 20+ actives in Legion 1 with rapid TPs.'
+      },
+      verification: 'verified'
+    },
+    {
+      id: 'pirates',
+      name: { ar: 'القراصنة', en: 'Pirates' },
+      tag: { ar: '20 موجة', en: '20 Waves' },
+      rule: {
+        ar: '20 موجة متصاعدة • أرسل تعزيزات الحامية للمدن المستهدفة (موجات 7/14/17/20).',
+        en: '20 escalating waves • reinforce targeted cities (Waves 7/14/17/20).'
+      },
+      verification: 'verified'
+    },
+    {
+      id: 'power_surge',
+      name: { ar: 'طفرة القوة', en: 'Power Surge' },
+      tag: { ar: 'قوة صافية', en: 'Net Power' },
+      rule: {
+        ar: 'طابق طفرة القوة مع يوم 4/6 • لا تصرف تسريعات منفردة.',
+        en: 'Overlap Power Surge with D4/6 • never burn speedups solo.'
+      },
+      verification: 'expected'
+    },
+    {
+      id: 'alliance_mobilization',
+      name: { ar: 'تعبئة التحالف', en: 'Alliance Mobilization' },
+      tag: { ar: 'مهام نقاط', en: 'Task Board' },
+      rule: {
+        ar: 'اختر مهام النقاط العالية المتقاطعة مع المبارزة (شظايا/تسريعات).',
+        en: 'Pick high-pt tasks overlapping Duel (shards/speedups).'
+      },
+      verification: 'expected'
+    },
+    {
+      id: 'ark',
+      name: { ar: 'الفُلك', en: 'Ark' },
+      tag: { ar: 'تكتيك فُلك', en: 'Ark Ops' },
+      rule: {
+        ar: 'تثبيت المسارات وتوزيع حامية Jessica/Ernest على النقاط المحورية.',
+        en: 'Hold lanes & assign Jessica/Ernest garrison on key nodes.'
+      },
+      verification: 'needs_confirm'
+    }
+  ];
+
+  // Zero-Typing Speed Presets (+50% / +120% / +200% / +280%)
+  const SPEED_PRESETS = [
+    { id: 'starter', pct: 50, ar: 'بداية +50%', en: 'Starter +50%' },
+    { id: 'mid', pct: 120, ar: 'متوسط +120%', en: 'Mid +120%' },
+    { id: 'advanced', pct: 200, ar: 'متقدم +200%', en: 'Advanced +200%' },
+    { id: 'elite', pct: 280, ar: 'نخبة +280%', en: 'Elite +280%' }
+  ];
+
+  // Leviathan Trap Joiner Checker (Slot 1) vs War/Defense Garrison Roster
+  const HERO_COMBAT_TIERS = {
+    leviathan: {
+      S: ['Noah', 'Adrian', 'Edith', 'Aoi', 'Na-yeon'],
+      A: ['Zoey'],
+      B: ['Karina', 'Ernest']
+    },
+    defense: {
+      primary: ['Jessica', 'Ernest']
+    }
+  };
 
   // Late-2026 Last Beacon: Survival v2.8.0 — 6 Alliance Duel Phases + Relief/Rest Day
   const DUEL_DAY_OPTIONS = [
@@ -658,24 +835,28 @@ window.TACTIKOPS_DATA = (() => {
   const TROOP_EVENT_PRESETS = [
     {
       id: 'seasonal',
-      title: { ar: 'مواجهة التحالف / اللومن', en: 'Alliance Showdown / Lumen' },
-      badge: { ar: 'مؤكّد بلقطة', en: 'Screenshot Verified' },
+      profileId: 'alliance_duel',
+      title: { ar: 'مبارزة التحالف (VS)', en: 'Alliance Duel (VS)' },
+      badge: { ar: 'T5=6…T10=30 • مؤكَّد', en: 'T5=6…T10=30 • Verified' },
+      verified: true
+    },
+    {
+      id: 'kots',
+      profileId: 'supreme_sea_king',
+      title: { ar: 'ملك البحار الأعظم (7ي)', en: 'Supreme Sea King (7d)' },
+      badge: { ar: 'T1=1…T10=58 • 45/د', en: 'T1=1…T10=58 • 45/m' },
       verified: true
     },
     {
       id: 'vs',
-      title: { ar: 'مبارزة التحالف', en: 'Alliance Duel' },
-      badge: { ar: 'يوم 4 جنود / 5–6 تسريع', en: 'D4 Troops / D5–6 Speedups' },
-      verified: false
-    },
-    {
-      id: 'kots',
-      title: { ar: 'ملك البحار', en: 'Sea King' },
-      badge: { ar: 'قابل للمعايرة', en: 'Calibratable' },
-      verified: false
+      profileId: 'alliance_duel',
+      title: { ar: 'مواجهة التحالف / اللومن', en: 'Alliance Showdown / Lumen' },
+      badge: { ar: 'T5=6…T10=30 • معايرة', en: 'T5=6…T10=30 • Calibratable' },
+      verified: true
     },
     {
       id: 'custom',
+      profileId: null,
       title: { ar: 'فعالية مخصصة', en: 'Custom Event' },
       badge: { ar: 'يدوي', en: 'Manual' },
       verified: false
@@ -937,6 +1118,10 @@ window.TACTIKOPS_DATA = (() => {
   function resolveEventPoints(params) {
     const presetId = params.troopEventPreset || 'seasonal';
     const preset = TROOP_EVENT_PRESETS.find(p => p.id === presetId) || TROOP_EVENT_PRESETS[0];
+    const profile = preset.profileId && EVENT_SCORING_PROFILES[preset.profileId]
+      ? EVENT_SCORING_PROFILES[preset.profileId]
+      : null;
+    const baseTable = (profile && profile.troopPoints) || VERIFIED_SEASONAL_POINTS;
     const troopMode = params.troopMode === 'promote' ? 'promote' : 'new';
     const safeTier = TROOP_TIERS.includes(params.troopTier) ? params.troopTier : 'T9';
     const promo = sanitizePromotionTiers(params.promoteFromTier || 'T8', params.promoteToTier || 'T9');
@@ -947,8 +1132,13 @@ window.TACTIKOPS_DATA = (() => {
     const ovFrom = troopMode === 'promote' ? parseOptionalPositiveNumber(overrides[promo.fromTier]) : null;
     const hasPointsOverride = ovTo !== null || ovFrom !== null;
 
-    const defaultToPts = VERIFIED_SEASONAL_POINTS[targetTier] || 0;
-    const defaultFromPts = troopMode === 'promote' ? (VERIFIED_SEASONAL_POINTS[promo.fromTier] || 0) : 0;
+    const defaultToPts = baseTable[targetTier] || 0;
+    const defaultFromPts = troopMode === 'promote' ? (baseTable[promo.fromTier] || 0) : 0;
+
+    // For Supreme Sea King: speedup days 1/2/5/7 grant 45/min (no Rubies); training days 4/6 grant troop points
+    const seaKingDay = Math.max(1, Math.min(7, parseInt(params.seaKingDay, 10) || 4));
+    const isKotsSpeedupDay = preset.profileId === 'supreme_sea_king' && EVENT_SCORING_PROFILES.supreme_sea_king.speedupDays.includes(seaKingDay);
+    const defaultSpeedupPtsPerMin = isKotsSpeedupDay ? EVENT_SCORING_PROFILES.supreme_sea_king.speedupPtsPerMin : 0;
 
     // If user explicitly calibrated tier points in Advanced Settings, apply exact Points(Target) - Points(From)
     if (hasPointsOverride) {
@@ -958,9 +1148,10 @@ window.TACTIKOPS_DATA = (() => {
         : 0;
       const troopPts = troopMode === 'promote' ? Math.max(0, toPts - fromPts) : toPts;
       const cfg = (params.customEventConfig && params.customEventConfig[presetId]) || {};
-      const speedupPtsPerMin = preset.verified ? 0 : (parseOptionalPositiveNumber(cfg.speedupPtsPerMin) || 0);
+      const speedupPtsPerMin = parseOptionalPositiveNumber(cfg.speedupPtsPerMin) ?? defaultSpeedupPtsPerMin;
       return {
         preset,
+        profile,
         hasTroopPts: true,
         troopPts,
         freshTargetPts: toPts,
@@ -972,32 +1163,36 @@ window.TACTIKOPS_DATA = (() => {
     }
 
     if (preset.verified) {
+      const cfg = (params.customEventConfig && params.customEventConfig[presetId]) || {};
+      const speedupPtsPerMin = parseOptionalPositiveNumber(cfg.speedupPtsPerMin) ?? defaultSpeedupPtsPerMin;
       if (troopMode === 'promote') {
         const diffPts = Math.max(0, defaultToPts - defaultFromPts);
         return {
           preset,
+          profile,
           hasTroopPts: true,
           troopPts: diffPts,
           freshTargetPts: defaultToPts,
           fromPts: defaultFromPts,
           toPts: defaultToPts,
-          speedupPtsPerMin: 0,
+          speedupPtsPerMin,
           isPointsCalibrated: false
         };
       }
       return {
         preset,
+        profile,
         hasTroopPts: true,
         troopPts: defaultToPts,
         freshTargetPts: defaultToPts,
         fromPts: 0,
         toPts: defaultToPts,
-        speedupPtsPerMin: 0,
+        speedupPtsPerMin,
         isPointsCalibrated: false
       };
     }
 
-    // Custom / VS / Supreme Sea King event inputs
+    // Custom event inputs
     const cfg = (params.customEventConfig && params.customEventConfig[presetId]) || {};
     const troopPtsVal = parseOptionalPositiveNumber(cfg.troopPts);
     const speedupPtsPerMin = parseOptionalPositiveNumber(cfg.speedupPtsPerMin) || 0;
@@ -1014,6 +1209,7 @@ window.TACTIKOPS_DATA = (() => {
 
     return {
       preset,
+      profile,
       hasTroopPts: troopPtsVal !== null,
       troopPts: troopPtsVal !== null ? troopPtsVal : 0,
       freshTargetPts,
@@ -1337,8 +1533,21 @@ window.TACTIKOPS_DATA = (() => {
   }
 
   /**
+   * Auto-resolve Hero Generation from Server Age (days):
+   *   G1 < 45 | G2 45–134 | G3 135–224 | G4 >= 225
+   */
+  function resolveGenFromServerAge(ageDays) {
+    const d = Math.max(0, Math.floor(Number(ageDays) || 0));
+    if (d < 45) return 'G1';
+    if (d <= 134) return 'G2';
+    if (d <= 224) return 'G3';
+    return 'G4';
+  }
+
+  /**
    * Server-Epoch derivation from optional YYYY-MM-DD server start date:
-   * Maps elapsed UTC days into 7-day Alliance Duel cycle (Days 1..6 + Day 0 Relief/Rest).
+   * Maps elapsed UTC days into 7-day Alliance Duel cycle (Days 1..6 + Day 0 Relief/Rest)
+   * and auto-resolves G1..G4 generation.
    */
   function computeServerEpochFromStartDate(startDateStr, nowDate = new Date()) {
     const s = String(startDateStr || '').trim();
@@ -1351,46 +1560,68 @@ window.TACTIKOPS_DATA = (() => {
     const cycleMod = ageDays % 7;
     // Day 0 of server = Duel Day 1, ..., Day 5 = Duel Day 6, Day 6 = Relief/Off (0)
     const duelDay = cycleMod === 6 ? 0 : (cycleMod + 1);
+    const serverAgeDays = ageDays + 1;
     return {
       startUtcMs,
       todayUtcMs,
-      serverAgeDays: ageDays + 1,
+      serverAgeDays,
+      autoGen: resolveGenFromServerAge(serverAgeDays),
       duelDay
     };
   }
 
-  const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const WEEKDAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   function getVerificationBadge(level, lang) {
     const L = activeLang(lang);
     if (level === 'verified') {
-      return { id: 'verified', label: L === 'en' ? 'Screenshot Verified' : 'مؤكّد بلقطة', cls: 'is-verified' };
+      return { id: 'verified', label: L === 'en' ? 'Screenshot Verified' : 'مؤكَّد بلقطة', cls: 'is-verified' };
     }
     if (level === 'expected') {
-      return { id: 'expected', label: L === 'en' ? 'Expected' : 'متوقّع', cls: 'is-expected' };
+      return { id: 'expected', label: L === 'en' ? 'Expected' : 'متوقَّع', cls: 'is-expected' };
     }
     return { id: 'needs_confirm', label: L === 'en' ? 'Needs Confirmation' : 'يحتاج تأكيداً', cls: 'is-confirm' };
   }
 
+  function getNextWeekdayDateLabel(targetWeekday, nowDate = new Date()) {
+    const target = ((Math.floor(Number(targetWeekday)) % 7) + 7) % 7;
+    const utcDay = nowDate.getUTCDay();
+    let delta = (target - utcDay + 7) % 7;
+    if (delta === 0) delta = 7;
+    const nextMs = getUtcDayStartMs(nowDate) + delta * 86400000;
+    const dt = new Date(nextMs);
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    return `${mm}/${dd}`;
+  }
+
   /**
-   * Realistic Alliance Duel Live Status (Explicit Inactive State e.g. Friday / Day 0)
-   * Returns: { isActive, statusText, nextStartDay, verification, badge }
+   * Realistic Alliance Duel Live Status (Monday Reset Default: 01/04 & weekly Monday start)
+   * Supports custom server start weekday override (0..6) + Verification Badge.
+   * Returns: { isActive, statusText, nextStartDay, nextStartWeekday, nextStartDate, verification, badge }
    */
-  function getDuelRealStatus(tracked, nowDate = new Date(), lang) {
+  function getDuelRealStatus(tracked, nowDate = new Date(), lang, startWeekday = DEFAULT_DUEL_START_WEEKDAY) {
     const L = activeLang(lang);
     const days = L === 'en' ? WEEKDAYS_EN : WEEKDAYS_AR;
-    const utcDay = nowDate.getUTCDay(); // 0=Sun .. 5=Fri, 6=Sat
-    const tomorrowName = days[(utcDay + 1) % 7];
+    const startDay = Number.isInteger(Number(startWeekday))
+      ? (((Number(startWeekday) % 7) + 7) % 7)
+      : DEFAULT_DUEL_START_WEEKDAY;
+    const pauseDay = (startDay + 6) % 7; // Sunday (0) when Monday (1) is start
+    const utcDay = nowDate.getUTCDay();
+    const startName = days[startDay];
+    const nextStartDate = getNextWeekdayDateLabel(startDay, nowDate);
 
     // Configured Rest / Off-Cycle Day (Day 0)
     if (tracked && tracked.configured && tracked.isRestDay) {
       return {
         isActive: false,
-        nextStartDay: tomorrowName,
+        nextStartDay: startName,
+        nextStartWeekday: startDay,
+        nextStartDate,
         statusText: L === 'en'
-          ? `Inactive now — starts ${tomorrowName}`
-          : `غير نشط الآن — يبدأ ${tomorrowName}`,
+          ? `Inactive now — starts ${startName} (${nextStartDate})`
+          : `غير نشط الآن — يبدأ ${startName} (${nextStartDate})`,
         verification: 'verified',
         badge: getVerificationBadge('verified', L)
       };
@@ -1401,6 +1632,8 @@ window.TACTIKOPS_DATA = (() => {
       return {
         isActive: true,
         nextStartDay: null,
+        nextStartWeekday: startDay,
+        nextStartDate,
         statusText: L === 'en'
           ? `Active now — ${tracked.shortLabel}`
           : `نشط الآن — ${tracked.shortLabel}`,
@@ -1409,29 +1642,220 @@ window.TACTIKOPS_DATA = (() => {
       };
     }
 
-    // Unconfigured: Friday (UTC day 5) is Alliance Duel pause day -> starts Saturday
-    if (utcDay === 5) {
-      const satName = days[6];
-      return {
-        isActive: false,
-        nextStartDay: satName,
-        statusText: L === 'en'
-          ? `Inactive now — starts ${satName}`
-          : `غير نشط الآن — يبدأ ${satName}`,
-        verification: 'expected',
-        badge: getVerificationBadge('expected', L)
-      };
-    }
+    // Unconfigured default: Monday start (01/04 & weekly equivalent)
+    const verification = (startDay === DEFAULT_DUEL_START_WEEKDAY && utcDay === pauseDay)
+      ? 'verified'
+      : (startDay === DEFAULT_DUEL_START_WEEKDAY ? 'expected' : 'needs_confirm');
 
-    // Unconfigured on other days -> needs confirmation
     return {
       isActive: false,
-      nextStartDay: tomorrowName,
+      nextStartDay: startName,
+      nextStartWeekday: startDay,
+      nextStartDate,
       statusText: L === 'en'
-        ? `Inactive now — starts ${tomorrowName}`
-        : `غير نشط الآن — يبدأ ${tomorrowName}`,
-      verification: 'needs_confirm',
-      badge: getVerificationBadge('needs_confirm', L)
+        ? `Inactive now — starts ${startName} (${nextStartDate})`
+        : `غير نشط الآن — يبدأ ${startName} (${nextStartDate})`,
+      verification,
+      badge: getVerificationBadge(verification, L)
+    };
+  }
+
+  /**
+   * T9 (131s) Breakeven Equation (Supreme King of the Seas):
+   *   Breakeven = 131 / 60 - 1 = +118.33% (+118.3%)
+   *   Example: at +204.4% -> 45 / (131 / 3.044) * 60 = 62.74 (~62.7 pts/min)
+   */
+  function computeT9Breakeven(speedBuffPct = 150, troopPts = 45, speedupPtsPerMin = 45, baseSec = T9_VERIFIED_BASE_TIME_SEC, lang) {
+    const L = activeLang(lang);
+    const safeSpeed = clampFinite(speedBuffPct, 0, 0, 5000);
+    const safeBase = Math.max(1, clampFinite(baseSec, T9_VERIFIED_BASE_TIME_SEC, 1, 10000));
+    const safeTroopPts = Math.max(1, clampFinite(troopPts, 45, 1, 100000));
+    const safeSpeedupPts = Math.max(1, clampFinite(speedupPtsPerMin, 45, 1, 100000));
+
+    const breakevenRatio = (safeBase / 60) * (safeSpeedupPts / safeTroopPts) - 1;
+    const breakevenPctExact = breakevenRatio * 100;
+    const breakevenPct = Number(breakevenPctExact.toFixed(1)); // 118.3 for 131s & 45/45
+
+    const effSec = safeBase / (1 + safeSpeed / 100);
+    const trainingPtsPerMin = Number(((safeTroopPts / effSec) * 60).toFixed(1));
+    const exampleSpeedPct = 204.4;
+    const examplePtsPerMin = Number(((safeTroopPts / (safeBase / (1 + exampleSpeedPct / 100))) * 60).toFixed(1)); // 62.7
+
+    const burnOnTrainingDay = safeSpeed > breakevenPctExact;
+    const verdict = burnOnTrainingDay ? 'training_day' : 'speedup_day';
+
+    const verdictLine = L === 'en'
+      ? (burnOnTrainingDay
+          ? `Above +${breakevenPct}%: burn on Training D4/6 (~${trainingPtsPerMin} pts/m vs ${safeSpeedupPts}/m) — verify scoring moment.`
+          : `Below +${breakevenPct}%: burn on Speedup D1/2/5/7 (${safeSpeedupPts} pts/m vs ${trainingPtsPerMin}/m) — verify scoring moment.`)
+      : (burnOnTrainingDay
+          ? `فوق +${breakevenPct}%: احرق بيوم 4/6 (${trainingPtsPerMin} ن/د مقابل ${safeSpeedupPts}/د) — تحقّق من لحظة احتساب النقاط.`
+          : `تحت +${breakevenPct}%: احرق بأيام التسريع 1/2/5/7 (${safeSpeedupPts} ن/د مقابل ${trainingPtsPerMin}/د) — تحقّق من لحظة احتساب النقاط.`);
+
+    const exampleLine = L === 'en'
+      ? `Ref: 131/60 - 1 = +${breakevenPct}% • Ex: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} pts/min`
+      : `المعادلة: 131/60 - 1 = +${breakevenPct}% • مثال: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} نقطة/دقيقة`;
+
+    return {
+      baseSec: safeBase,
+      breakevenPct,
+      breakevenPctExact: Number(breakevenPctExact.toFixed(4)),
+      currentSpeedPct: safeSpeed,
+      trainingPtsPerMin,
+      speedupPtsPerMin: safeSpeedupPts,
+      exampleSpeedPct,
+      examplePtsPerMin,
+      verdict,
+      verdictLine,
+      exampleLine
+    };
+  }
+
+  /**
+   * Leviathan Trap Joiner Checker (S/A/B + Top-4 Level Order Warning)
+   */
+  function evaluateLeviathanJoiners(selectedHeroes = [], lang) {
+    const L = activeLang(lang);
+    const list = Array.isArray(selectedHeroes) ? selectedHeroes : [];
+    const tiers = HERO_COMBAT_TIERS.leviathan;
+    const classified = list.map(name => {
+      if (tiers.S.includes(name)) return { name, tier: 'S' };
+      if (tiers.A.includes(name)) return { name, tier: 'A' };
+      if (tiers.B.includes(name)) return { name, tier: 'B' };
+      return { name, tier: 'X' };
+    });
+    const sCount = classified.filter(x => x.tier === 'S').length;
+    const aCount = classified.filter(x => x.tier === 'A').length;
+    const bCount = classified.filter(x => x.tier === 'B').length;
+    const overLimit = classified.length > 4;
+    const warning = L === 'en'
+      ? 'Only top 4 joiner Slot-1 skills count — sort by highest hero level & skill.'
+      : 'تُحسب أعلى 4 مهارات منضمة بالخانة 1 فقط — رتّب الأبطال حسب أعلى مستوى ومهارة.';
+    const status = classified.length === 0
+      ? (L === 'en' ? 'Pick Slot-1 joiners (S: Noah/Adrian/Edith/Aoi/Na-yeon)' : 'اختر أبطال الخانة 1 (S: Noah/Adrian/Edith/Aoi/Na-yeon)')
+      : (bCount > 0
+          ? (L === 'en' ? `Upgrade B-tier joiners (${bCount}) to S/A for max trap DPS.` : `بدّل أبطال B (${bCount}) إلى S أو A لأعلى ضرر بالفخ.`)
+          : (L === 'en' ? `Optimal Trap Joiners: ${sCount} S • ${aCount} A` : `تشكيلة فخ مثالية: ${sCount} فئة S • ${aCount} فئة A`));
+
+    return { classified, sCount, aCount, bCount, overLimit, warning, status };
+  }
+
+  /**
+   * War / Defense Mode: Garrison Defender Calculator (Battle Tech + Hero + Hero Gear)
+   */
+  function computeGarrisonDefenderScore(input = {}) {
+    const battleTech = clampFinite(input.battleTech, 0, 0, 100000);
+    const hero = clampFinite(input.hero, 0, 0, 100000);
+    const heroGear = clampFinite(input.heroGear, 0, 0, 100000);
+    const total = Number((battleTech + hero + heroGear).toFixed(1));
+    return { battleTech, hero, heroGear, total };
+  }
+
+  function compareGarrisonDefenders(candA, candB, lang) {
+    const L = activeLang(lang);
+    const a = computeGarrisonDefenderScore(candA);
+    const b = computeGarrisonDefenderScore(candB);
+    const delta = Number((a.total - b.total).toFixed(1));
+    const winner = delta > 0 ? 'A' : (delta < 0 ? 'B' : 'tie');
+    const summary = winner === 'tie'
+      ? (L === 'en' ? `Tie (${a.total}) — assign Jessica/Ernest highest march cap.` : `تعادل (${a.total}) — عيّن الأعلى بسعة المسيرة (Jessica/Ernest).`)
+      : (L === 'en'
+          ? `Defender ${winner} leads by +${Math.abs(delta)} (${Math.max(a.total, b.total)} vs ${Math.min(a.total, b.total)}).`
+          : `المدافع ${winner} الأقوى بفارق +${Math.abs(delta)} (${Math.max(a.total, b.total)} مقابل ${Math.min(a.total, b.total)}).`);
+    return { a, b, delta, winner, summary };
+  }
+
+  /**
+   * Bento Quick-HUD Command Bar Parser:
+   * Understands: "T9 871", "871 T9", "T8->T9 2000", "+6h", "+1d", "-1h", "+6س", "+1ي", "-1س", "+200%", "T10", "5000"
+   */
+  function parseQuickCommand(rawText) {
+    const normalized = String(rawText ?? '')
+      .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/,/g, '')
+      .trim();
+    if (!normalized) return { ok: false, raw: normalized };
+
+    // 1. Promotion command: "T8->T9 2000" or "T8>T9 2000"
+    const promoMatch = normalized.match(/^T([1-9]|10)\s*(?:->|>|→|to)\s*T([1-9]|10)(?:\s+(\d+))?$/i);
+    if (promoMatch) {
+      const promo = sanitizePromotionTiers(`T${promoMatch[1]}`, `T${promoMatch[2]}`);
+      const count = promoMatch[3] ? Math.max(0, parseInt(promoMatch[3], 10)) : null;
+      return { ok: true, type: 'promote', fromTier: promo.fromTier, toTier: promo.toTier, count };
+    }
+
+    // 2. Tier + Count: "T9 871" or "T9:871" or "871 T9"
+    const tierCountMatch = normalized.match(/^T([1-9]|10)\s*[:x×\s]\s*(\d+)$/i)
+      || normalized.match(/^(\d+)\s+T([1-9]|10)$/i);
+    if (tierCountMatch) {
+      const isTierFirst = /^T/i.test(normalized);
+      const tierNum = isTierFirst ? tierCountMatch[1] : tierCountMatch[2];
+      const count = Math.max(0, parseInt(isTierFirst ? tierCountMatch[2] : tierCountMatch[1], 10));
+      return { ok: true, type: 'troops', tier: `T${tierNum}`, count };
+    }
+
+    // 3. Speedup tank delta: "+6h", "-1h", "+1d", "+30m", "+6س", "+1ي", "-1س", "+30د"
+    const deltaMatch = normalized.match(/^([+-]?)\s*(\d+(?:\.\d+)?)\s*(d|day|days|ي|يوم|h|hr|hrs|س|ساعة|m|min|mins|د|دقيقة)$/i);
+    if (deltaMatch) {
+      const sign = deltaMatch[1] === '-' ? -1 : 1;
+      const val = parseFloat(deltaMatch[2]);
+      const unit = deltaMatch[3].toLowerCase();
+      let hours = val;
+      if (unit === 'd' || unit === 'day' || unit === 'days' || unit === 'ي' || unit === 'يوم') hours = val * 24;
+      else if (unit === 'm' || unit === 'min' || unit === 'mins' || unit === 'د' || unit === 'دقيقة') hours = val / 60;
+      const deltaHours = Number((sign * hours).toFixed(2));
+      return { ok: true, type: 'speedup_delta', deltaHours, raw: normalized };
+    }
+
+    // 4. Speed buff percentage: "+200%" or "200%"
+    const speedMatch = normalized.match(/^\+?\s*(\d+(?:\.\d+)?)\s*%$/);
+    if (speedMatch) {
+      const speedPct = clampFinite(parseFloat(speedMatch[1]), 0, 0, 5000);
+      return { ok: true, type: 'speed_buff', speedPct };
+    }
+
+    // 5. Tier only: "T10"
+    const tierOnly = normalized.match(/^T([1-9]|10)$/i);
+    if (tierOnly) {
+      return { ok: true, type: 'tier', tier: `T${tierOnly[1]}` };
+    }
+
+    // 6. Plain positive integer count: "871" or "10000"
+    if (/^\d{1,8}$/.test(normalized)) {
+      return { ok: true, type: 'count', count: parseInt(normalized, 10) };
+    }
+
+    return { ok: false, raw: normalized };
+  }
+
+  /**
+   * Next Leviathan Trap Countdown (30m active window / every 48h)
+   */
+  function computeNextLeviathanTrap(nowDate = new Date(), anchorUtcMs = null) {
+    const PERIOD_MS = 48 * 3600 * 1000;
+    const WINDOW_MS = 30 * 60 * 1000;
+    const nowMs = nowDate.getTime();
+    // Default anchor: 2027-01-01 17:00 UTC (20:00 KSA), repeating every 48h
+    const baseAnchor = Number.isFinite(Number(anchorUtcMs)) && Number(anchorUtcMs) > 0
+      ? Number(anchorUtcMs)
+      : Date.UTC(2027, 0, 1, 17, 0, 0, 0);
+
+    const diff = nowMs - baseAnchor;
+    const cycles = Math.floor(diff / PERIOD_MS);
+    const currentStart = baseAnchor + cycles * PERIOD_MS;
+    const isActiveWindow = nowMs >= currentStart && nowMs < (currentStart + WINDOW_MS);
+    const nextStart = isActiveWindow ? currentStart : (currentStart + PERIOD_MS);
+    const remainingSec = isActiveWindow
+      ? Math.max(0, Math.floor(((currentStart + WINDOW_MS) - nowMs) / 1000))
+      : Math.max(0, Math.floor((nextStart - nowMs) / 1000));
+
+    return {
+      isActiveWindow,
+      remainingSec,
+      nextStartMs: nextStart,
+      windowMinutes: 30,
+      cadenceHours: 48
     };
   }
 
@@ -1499,6 +1923,13 @@ window.TACTIKOPS_DATA = (() => {
     STUDIO_UNITS,
     STUDIO_CHAPTERS,
     OFFICIAL_EVENTS,
+    DEFAULT_DUEL_START_WEEKDAY,
+    EVENT_SCORING_PROFILES,
+    NON_WEEKLY_EVENTS,
+    SPEED_PRESETS,
+    HERO_COMBAT_TIERS,
+    WEEKDAYS_AR,
+    WEEKDAYS_EN,
     MINISTRY_BUFF_PCT,
     HERO_GENERATIONS,
     DUEL_DAY_OPTIONS,
@@ -1522,11 +1953,19 @@ window.TACTIKOPS_DATA = (() => {
     computeTrainingPlan,
     getUtcDayStartMs,
     resolveDistrictProfile,
+    resolveGenFromServerAge,
     getTrackedAllianceDuelDay,
     getFilteredAllianceDuelStages,
     computeServerEpochFromStartDate,
     getVerificationBadge,
+    getNextWeekdayDateLabel,
     getDuelRealStatus,
-    getDuelDecisionForDay
+    getDuelDecisionForDay,
+    computeT9Breakeven,
+    evaluateLeviathanJoiners,
+    computeGarrisonDefenderScore,
+    compareGarrisonDefenders,
+    parseQuickCommand,
+    computeNextLeviathanTrap
   };
 })();

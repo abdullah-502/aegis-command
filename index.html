@@ -76,9 +76,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops22" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops22" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-barracks.webp?v=tactikops22" />
+  <link rel="manifest" href="manifest.json?v=tactikops23" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops23" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-barracks.webp?v=tactikops23" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -100,7 +100,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops22" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops23" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -187,7 +187,7 @@
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <polygon points="11,2 4,11 10,11 9,18 16,9 10,9" stroke-linejoin="miter" />
           </svg>
-          <span data-i18n="header.quickModeBtn" class="text-[11px] font-bold">سريع</span>
+          <span data-i18n="header.quickModeBtn" class="text-[11px] font-bold hidden sm:inline">سريع</span>
         </button>
 
         <button type="button" id="header-profile-btn" onclick="openSmartSetup(true)" class="header-icon-btn" data-i18n-aria="header.profileBtnAria" data-i18n-title="header.profileBtnTitle" aria-label="الملف التكتيكي" title="تعديل الملف التكتيكي">
@@ -290,13 +290,14 @@
                 قرار فوري. صفر تخمين.
               </h1>
 
-              <!-- Explicit Event Real Status + Verification Badge (مؤكّد بلقطة | متوقّع | يحتاج تأكيداً) -->
+              <!-- Explicit Event Real Status + Verification Badge (مؤكَّد بلقطة | متوقَّع | يحتاج تأكيداً) + Server Start-Day Switcher -->
               <div id="ch01-event-status-bar" class="event-status-pill-bar">
                 <span id="ch01-event-dot" class="decision-dot is-rest" aria-hidden="true"></span>
                 <span data-i18n="decision.eventStatusLabel" class="text-[11px] font-bold text-muted">مبارزة التحالف</span>
                 <span class="text-white/20">•</span>
-                <strong id="ch01-event-status-text" class="text-xs font-extrabold text-[#EAECEF]">غير نشط الآن — يبدأ السبت</strong>
-                <span id="ch01-event-verify-badge" class="verify-chip is-expected">متوقّع</span>
+                <strong id="ch01-event-status-text" class="text-xs font-extrabold text-[#EAECEF]">غير نشط الآن — يبدأ الإثنين</strong>
+                <span id="ch01-event-verify-badge" class="verify-chip is-expected">متوقَّع</span>
+                <select id="ch01-start-day-select" onchange="setDuelStartWeekday(this.value)" aria-label="يوم بداية مبارزة التحالف" class="start-day-select mono-num"></select>
               </div>
 
               <!-- Live UTC Reset & Daily Action Dock (SAVE / TRAIN / SPEND) -->
@@ -412,13 +413,15 @@
                     <div id="live-tier-grid" class="studio-tier-grid" dir="ltr"></div>
                   </div>
 
-                  <!-- Live Speed Buff Slider -->
+                  <!-- Live Speed Buff Slider + Zero-Typing Presets (+50% / +120% / +200% / +280%) -->
                   <div class="space-y-2 p-3 rounded bg-[#080A0D] border border-white/[0.07]">
                     <div class="flex items-center justify-between gap-2 text-xs">
                       <label for="live-speed-slider" data-i18n="studio.ch02SpeedLabel" class="font-bold text-[#B4BAC5]">سرعة التدريب الحالية</label>
                       <span id="live-speed-readout" class="mono-num font-bold text-accent-2 ltr-num" dir="ltr">+150% (2.50x)</span>
                     </div>
                     <input id="live-speed-slider" type="range" min="0" max="400" step="5" value="150" oninput="onLiveSpeedSlider(this.value)" class="tac-range" />
+                    <div id="live-speed-presets" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1"></div>
+                    <p id="live-t9-breakeven-line" class="text-[11px] text-accent-2 font-semibold leading-snug pt-1 border-t border-white/[0.06]"></p>
                   </div>
 
                   <!-- Troop Count Input + Quick Presets -->
@@ -470,6 +473,28 @@
                         </button>
                         <span id="live-ministry-save-line" class="mono-num text-xs text-muted ltr-num" dir="ltr">--</span>
                       </div>
+
+                      <!-- Barracks Default vs Actual Time Speed Deduction + Server Age Auto-Gen -->
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.07]">
+                        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] space-y-1.5">
+                          <span data-i18n="v23.barracksDeduceTitle" class="text-[11px] font-bold text-[#B4BAC5] block">استنتاج السرعة من الثكنة (افتراضي / فعلي)</span>
+                          <div class="grid grid-cols-2 gap-1.5">
+                            <input id="live-barracks-def" type="text" dir="ltr" inputmode="numeric" data-i18n-placeholder="v23.barracksDefPh" placeholder="114101" class="tactik-input px-2 py-1.5 mono-num text-xs text-center" />
+                            <input id="live-barracks-act" type="text" dir="ltr" inputmode="numeric" data-i18n-placeholder="v23.barracksActPh" placeholder="37484" class="tactik-input px-2 py-1.5 mono-num text-xs text-center" />
+                          </div>
+                          <button type="button" onclick="applyLiveBarracksDeduction()" data-i18n="v23.barracksDeduceBtn" class="btn-ghost w-full py-1.5 text-[11px] font-bold">استنتاج</button>
+                        </div>
+
+                        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.07] space-y-1.5">
+                          <span data-i18n="v23.serverAgeTitle" class="text-[11px] font-bold text-[#B4BAC5] block">عمر السيرفر ← الجيل التلقائي</span>
+                          <div class="flex items-center gap-1.5">
+                            <input id="live-server-age" type="text" dir="ltr" inputmode="numeric" data-i18n-placeholder="v23.serverAgePh" placeholder="45 / 135 / 225" oninput="onServerAgeAutoGenInput(this.value)" class="tactik-input flex-1 px-2 py-1.5 mono-num text-xs text-center" />
+                            <span id="live-server-age-gen" class="status-chip is-qa ltr-num" dir="ltr">G1–G4</span>
+                          </div>
+                          <span class="block mono-num text-[10px] text-muted ltr-num" dir="ltr">G1&lt;45 • G2:45-134 • G3:135-224 • G4≥225</span>
+                        </div>
+                      </div>
+
                       <button type="button" onclick="enterToolFromDiorama('troops'); goToStep(3, true, false);" class="btn-molten w-full py-2.5 px-4 text-xs sm:text-sm">
                         <span data-i18n="studio.ch02OpenFullBtn">فتح الحاسبة الكاملة والخطط</span>
                       </button>
@@ -519,6 +544,26 @@
             <h2 data-i18n="studio.ch04Title" class="studio-chapter-title text-2xl sm:text-4xl">
               الفعاليات الـ 11 والمختبرات
             </h2>
+          </div>
+
+          <!-- 1-Click Non-Weekly Event Switcher + Leviathan Trap / Garrison Defender Engine -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 studio-matte-panel p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span data-i18n="v23.nonWeeklyTitle" class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">الفعاليات غير الأسبوعية (بنقرة)</span>
+                <span class="mono-num text-[10.5px] text-accent-2 ltr-num" dir="ltr">T9 131s • +118.3%</span>
+              </div>
+              <div id="ops-nonweekly-bar" class="flex flex-wrap gap-1.5"></div>
+              <div id="ops-nonweekly-detail" class="p-3 rounded bg-[#080A0D] border border-white/[0.08] space-y-2.5"></div>
+            </div>
+
+            <div class="lg:col-span-5 studio-matte-panel p-4 space-y-3">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="combat-tab-trap" onclick="setCombatCheckerMode('trap')" data-i18n="v23.combatTabTrap" class="mode-tab-btn is-active text-xs py-2">مدقق فخ ليفياثان</button>
+                <button type="button" id="combat-tab-defense" onclick="setCombatCheckerMode('defense')" data-i18n="v23.combatTabDefense" class="mode-tab-btn text-xs py-2">حرب / حامية الدفاع</button>
+              </div>
+              <div id="ops-combat-checker-panel" class="space-y-2.5"></div>
+            </div>
           </div>
 
           <!-- Collapsible 11 Literal Events Status Directory -->
@@ -581,6 +626,66 @@
           </details>
         </div>
       </section>
+    </div>
+
+    <!-- ===================================================================
+         BENTO QUICK-HUD COMMAND DASHBOARD (Quick Mode — Matte 90/9/1)
+         =================================================================== -->
+    <div id="bento-hud-view" class="hidden max-w-7xl mx-auto px-3.5 sm:px-6 pb-10 space-y-3">
+      <!-- Persistent Top Bar: Return to v20 Cinematic Stage + MegaMenu + Full Calc -->
+      <div class="bento-top-bar">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="bento-return-stage-btn" onclick="exitBentoQuickHud()" class="spatial-back-btn">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
+            </svg>
+            <span data-i18n="v23.bentoReturnStage">مسرح v20 السينمائي</span>
+          </button>
+          <button type="button" id="bento-open-menu-btn" onclick="toggleMegaMenu(true)" class="btn-ghost px-3 py-1.5 text-xs font-bold">
+            <span data-i18n="v23.bentoOpenMenu">القائمة (M)</span>
+          </button>
+          <button type="button" onclick="enterToolFromDiorama('troops')" class="btn-ghost px-3 py-1.5 text-xs font-bold">
+            <span data-i18n="v23.bentoFullCalc">الحاسبة الكاملة</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="studio-kicker-dot" aria-hidden="true"></span>
+          <strong data-i18n="v23.bentoTitle" class="font-display text-xs sm:text-sm font-extrabold text-[#EAECEF]">لوحة القيادة السريعة</strong>
+          <span class="status-chip is-qa ltr-num" dir="ltr">HUD</span>
+        </div>
+      </div>
+
+      <!-- Single Quick Command Bar ("T9 871", "+6h", "+1d", "+200%", Ctrl+V) -->
+      <form id="bento-cmd-form" onsubmit="submitBentoQuickCommand(event)" class="bento-cmd-bar">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="relative flex-1 flex items-center">
+            <span class="mono-num text-xs font-bold text-accent-2 px-2.5 select-none" dir="ltr">&gt;_</span>
+            <input id="bento-cmd-input" type="text" autocomplete="off" dir="auto" data-i18n-placeholder="v23.bentoCmdPlaceholder" placeholder='أمر سريع: "T9 871" أو "+6h" أو "+200%" أو لصق Ctrl+V...' class="tactik-input flex-1 px-3 py-2 mono-num text-xs sm:text-sm font-bold" />
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="runBentoQuickCommand('T9 871')" class="quick-chip mono-num" dir="ltr">T9 871</button>
+            <button type="button" onclick="runBentoQuickCommand('+6h')" class="quick-chip mono-num" dir="ltr">+6h</button>
+            <button type="button" onclick="runBentoQuickCommand('+1d')" class="quick-chip mono-num" dir="ltr">+1d</button>
+            <button type="button" onclick="runBentoQuickCommand('+200%')" class="quick-chip mono-num" dir="ltr">+200%</button>
+            <button type="submit" id="bento-cmd-submit" data-i18n="v23.bentoCmdRun" class="btn-molten px-4 py-2 text-xs">تنفيذ</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 4 Focused Bento Cards (Fits 1 PC Viewport • Stacks Cleanly on Mobile) -->
+      <div class="bento-hud-grid">
+        <!-- CARD 1: Speedups & Troops Tank -->
+        <section id="bento-tank-card" class="bento-card bento-span-5 space-y-3"></section>
+
+        <!-- CARD 2: Amber Hourglass (Reset UTC + Next Leviathan Trap 30m / 48h) -->
+        <section id="bento-hourglass-card" class="bento-card bento-span-3 space-y-3"></section>
+
+        <!-- CARD 3: Interactive Mini Leviathan Trap Map (12 Inner Seats + 100 Members) -->
+        <section id="bento-map-card" class="bento-card bento-span-4 space-y-3"></section>
+
+        <!-- CARD 4: Compact Daily Decision + Non-Weekly Event Switcher -->
+        <section id="bento-decision-card" class="bento-card bento-span-12 space-y-2.5"></section>
+      </div>
     </div>
 
     <!-- ===================================================================
@@ -759,11 +864,10 @@
                   <div class="flex flex-wrap items-center gap-2">
                     <input id="inp-currentSpeedBuff" type="text" lang="en" dir="ltr" inputmode="decimal" oninput="onCurrentSpeedBuffInput(this.value)" class="tactik-input w-28 px-3 py-2 mono-num text-base font-bold text-center" />
                     <div class="flex flex-wrap gap-1.5 flex-1">
-                      <button type="button" onclick="setCurrentSpeedBuff(0)" class="quick-chip mono-num">0%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(100)" class="quick-chip mono-num">100%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(150)" class="quick-chip mono-num">150%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(200)" class="quick-chip mono-num">200%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(300)" class="quick-chip mono-num">300%</button>
+                      <button type="button" onclick="setCurrentSpeedBuff(50)" class="quick-chip mono-num">+50%</button>
+                      <button type="button" onclick="setCurrentSpeedBuff(120)" class="quick-chip mono-num">+120%</button>
+                      <button type="button" onclick="setCurrentSpeedBuff(200)" class="quick-chip mono-num">+200%</button>
+                      <button type="button" onclick="setCurrentSpeedBuff(280)" class="quick-chip mono-num">+280%</button>
                     </div>
                   </div>
                   <p data-i18n="step3.currentSpeedHint" class="text-[11.5px] text-muted">تُطبق معادلة المقام التراكمي: الوقت الأساسي ÷ (1 + الحالية + الوزارة + المؤقت)</p>
@@ -789,7 +893,7 @@
                     </div>
                     <div>
                       <span data-i18n="step3.genLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
-                      <div id="step3-gen-grid" class="grid grid-cols-3 gap-2"></div>
+                      <div id="step3-gen-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                     </div>
                   </div>
                   <div class="space-y-1.5">
@@ -891,7 +995,7 @@
             <a href="refund.html" data-i18n="footer.refund" class="hover:text-[#EAECEF] transition-colors font-semibold">الاسترجاع</a>
             <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-[#EAECEF] transition-colors font-semibold">اقتراح / تواصل</button>
           </div>
-          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v22</span>
+          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v23</span>
         </div>
         <p data-i18n="footer.disclaimer" class="text-[11.5px] text-muted/85 text-center sm:text-start">
           مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. جميع الأيقونات أصلية 100%.
@@ -949,8 +1053,9 @@
             <span id="strip-event-dot" class="decision-dot is-rest" aria-hidden="true"></span>
             <span data-i18n="decision.eventStatusLabel" class="text-[11px] font-bold text-muted">مبارزة التحالف</span>
             <span class="text-white/20">•</span>
-            <strong id="strip-event-status-text" class="text-xs font-extrabold text-[#EAECEF]">غير نشط الآن — يبدأ السبت</strong>
-            <span id="strip-event-verify-badge" class="verify-chip is-expected">متوقّع</span>
+            <strong id="strip-event-status-text" class="text-xs font-extrabold text-[#EAECEF]">غير نشط الآن — يبدأ الإثنين</strong>
+            <span id="strip-event-verify-badge" class="verify-chip is-expected">متوقَّع</span>
+            <select id="strip-start-day-select" onchange="setDuelStartWeekday(this.value)" aria-label="يوم بداية مبارزة التحالف" class="start-day-select mono-num"></select>
           </div>
 
           <div id="decision-duel-timeline" class="duel-timeline-wrap"></div>
@@ -1099,7 +1204,7 @@
         </div>
         <div>
           <span data-i18n="modals.obGenLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
-          <div id="ob-gen-grid" class="grid grid-cols-3 gap-1.5"></div>
+          <div id="ob-gen-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
         </div>
       </div>
       <div class="space-y-1.5">
@@ -1216,14 +1321,14 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops22"></script>
-  <script src="js/data.js?v=tactikops22"></script>
-  <script src="js/audio.js?v=tactikops22"></script>
-  <script src="js/stage.js?v=tactikops22"></script>
-  <script src="js/motion.js?v=tactikops22"></script>
-  <script src="js/topup.js?v=tactikops22"></script>
-  <script src="js/pro.js?v=tactikops22"></script>
-  <script src="js/warroom.js?v=tactikops22"></script>
-  <script src="js/app.js?v=tactikops22"></script>
+  <script src="js/i18n.js?v=tactikops23"></script>
+  <script src="js/data.js?v=tactikops23"></script>
+  <script src="js/audio.js?v=tactikops23"></script>
+  <script src="js/stage.js?v=tactikops23"></script>
+  <script src="js/motion.js?v=tactikops23"></script>
+  <script src="js/topup.js?v=tactikops23"></script>
+  <script src="js/pro.js?v=tactikops23"></script>
+  <script src="js/warroom.js?v=tactikops23"></script>
+  <script src="js/app.js?v=tactikops23"></script>
 </body>
 </html>
