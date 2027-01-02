@@ -940,7 +940,7 @@ window.TACTIKOPS_PRO = (() => {
           <div class="pro-metric-cell">
             <span class="pro-metric-label">${esc(t('pro.ratioLabel'))}</span>
             <strong class="pro-metric-val mono-num text-accent-2" dir="ltr">${esc(d.troopRatio.ratioText)}</strong>
-            <span class="mono-num text-[11px] text-muted" dir="ltr">${esc(d.troopRatio.ally)} vs ${esc(d.troopRatio.enemy)}</span>
+            <span class="mono-num text-[11px] text-muted">${esc(d.troopRatio.ally)} ${getLang() === 'en' ? 'vs' : 'مقابل'} ${esc(d.troopRatio.enemy)}</span>
           </div>
           <div class="pro-metric-cell">
             <span class="pro-metric-label">${esc(t('pro.allyLossesLabel'))}</span>
@@ -979,7 +979,7 @@ window.TACTIKOPS_PRO = (() => {
         <div class="tactical-radar">
           <div class="tactical-radar-head">
             <span class="text-xs font-extrabold text-[#EAECEF]">${esc(t('pro.decisionsTitle'))}</span>
-            <span class="mono-num text-[10px] font-bold text-accent-2 tracking-wider">OPS-3</span>
+            <span class="mono-num text-[10px] font-bold text-accent-2 tracking-wider">${getLang() === 'en' ? 'OPS-3' : '3 قرارات'}</span>
           </div>
           <ol class="tactical-radar-list">
             ${d.recommendations.map((rec, idx) => `
@@ -992,7 +992,7 @@ window.TACTIKOPS_PRO = (() => {
         </div>
 
         <div class="pt-2 border-t border-white/[0.07] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <span class="mono-num text-[11px] text-muted">TactikOps Pro • Zero-Retention Ops Brief</span>
+          <span class="mono-num text-[11px] text-muted">${getLang() === 'en' ? 'TactikOps Pro • Zero-Retention Ops Brief' : 'ملخص عمليات TactikOps Pro • حذف فوري'}</span>
           <button type="button" id="btn-pro-copy-report" onclick="window.TACTIKOPS_PRO.copyBattleReport()" class="btn-molten py-2.5 px-5 text-xs sm:text-sm flex items-center justify-center gap-2">
             <span>${esc(t('pro.copyReportBtn'))}</span>
           </button>
@@ -1021,9 +1021,9 @@ window.TACTIKOPS_PRO = (() => {
     root.innerHTML = `
       <div class="qa-preview-bar">
         <div class="flex items-center gap-2 min-w-0 flex-wrap">
-          <span class="tab-soon-badge">QA</span>
+          <span class="tab-soon-badge">${getLang() === 'en' ? 'QA' : 'معاينة'}</span>
           <span class="text-xs font-bold text-accent-2">${esc(t('pro.qaBannerLabel'))}</span>
-          <span class="mono-num text-[11px] text-muted">${esc(apiBase ? 'API' : 'SANDBOX')}</span>
+          <span class="mono-num text-[11px] text-muted">${esc(apiBase ? (getLang() === 'en' ? 'API' : 'خادم') : (getLang() === 'en' ? 'SANDBOX' : 'تجريبي'))}</span>
         </div>
         <button type="button" id="btn-pro-qa-exit" onclick="window.TACTIKOPS_PRO.exitQaMode()" class="qa-exit-btn">
           ${esc(t('pro.qaExitBtn'))}
@@ -1073,7 +1073,7 @@ window.TACTIKOPS_PRO = (() => {
             <div class="pro-beam-rail">
               <span class="pro-beam-pulse"></span>
             </div>
-            <span class="mono-num text-[9.5px] text-muted">RAM-ONLY</span>
+            <span class="mono-num text-[9.5px] text-muted">${getLang() === 'en' ? 'RAM-ONLY' : 'ذاكرة فقط'}</span>
           </div>
 
           <div class="pro-loop-result-mini space-y-0.5">
@@ -1201,7 +1201,7 @@ window.TACTIKOPS_PRO = (() => {
               <div class="pro-telemetry-cell">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] font-bold text-muted">${esc(t('pro.lockPolicyLabel'))}</span>
-                  <strong class="mono-num text-xs text-[#34D399]">RAM-ONLY</strong>
+                  <strong class="mono-num text-xs text-[#34D399]">${getLang() === 'en' ? 'RAM-ONLY' : 'ذاكرة فقط'}</strong>
                 </div>
                 <span class="text-[11px] text-muted">${esc(t('pro.lockPolicyHint'))}</span>
               </div>

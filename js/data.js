@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops26';
+  const ASSET_VERSION = 'tactikops27';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
@@ -255,21 +255,21 @@ window.TACTIKOPS_DATA = (() => {
     }
   ];
 
-  // Tier 3: Alliance-Specific Editable Timers (Default editable example: #41 / [RIP] 19:00:00 Server Time on 01-02)
+  // Tier 3: Alliance-Specific Editable Timers (Neutral by default — #41 stays opt-in template only)
   const ALLIANCE_TIMERS = {
-    serverOffsetHours: 0, // UTC+0 default (estimable / configurable)
-    allianceTag: '[RIP]',
-    serverLabel: '#41',
+    serverOffsetHours: 0, // Estimated default (0) until player selects their server offset
+    allianceTag: '',
+    serverLabel: '',
     leviathanTrap: {
-      anchorDate: '2027-01-02', // 01-02
-      serverTime: '19:00:00',   // 19:00:00 Server Time
+      anchorDate: '',
+      serverTime: '',
       cadenceCalendarDays: 2,
       durationMin: 30,
-      verification: 'verified'
+      verification: 'needs_confirm'
     },
     pirateSiege: {
-      weekday: 3,               // Wednesday (editable)
-      serverTime: '20:00:00',
+      weekday: 3,
+      serverTime: '',
       waves: 20,
       verification: 'needs_confirm'
     }
@@ -330,7 +330,7 @@ window.TACTIKOPS_DATA = (() => {
       materials: [
         { id: 'quantum_core', pts: 60000, ar: 'نواة كمومية', en: 'Quantum Core' },
         { id: 'exclusive_gear', pts: 12000, ar: 'عتاد حصري', en: 'Exclusive Gear' },
-        { id: 'treasure_spin', pts: 12000, ar: 'Treasure Spin', en: 'Treasure Spin' },
+        { id: 'treasure_spin', pts: 12000, ar: 'عجلة الكنز', en: 'Treasure Spin' },
         { id: 'gene_sequence', pts: 7000, ar: 'تسلسل جيني', en: 'Gene Sequence' },
         { id: 'smart_core', pts: 6000, ar: 'نواة ذكية', en: 'Smart Core' },
         { id: 'hero_shard_orange', pts: 4500, ar: 'شظية برتقالي', en: 'Orange Shard' },
@@ -893,7 +893,7 @@ window.TACTIKOPS_DATA = (() => {
       title: { ar: 'حاسبة التدريب', en: 'Training Calc' },
       subtitle: { ar: 'T5–T10 • المقام التراكمي', en: 'T5–T10 • Additive Law' },
       desc: {
-        ar: 'T9 = 131s • نقاط وتسريعات وبوف الوزارة +50%.',
+        ar: 'T9 = 131 ث • نقاط وتسريعات وبوف الوزارة +50%.',
         en: 'T9 = 131s • points, speedups & +50% Ministry.'
       }
     },
@@ -1843,6 +1843,9 @@ window.TACTIKOPS_DATA = (() => {
   function computeAllianceLeviathanTrap(nowDate = new Date(), timerCfg = null, serverOffsetHours = 0) {
     const def = ALLIANCE_TIMERS.leviathanTrap;
     const cfg = timerCfg && typeof timerCfg === 'object' ? { ...def, ...timerCfg } : { ...def };
+    if (!String(cfg.serverTime || '').trim()) {
+      return null;
+    }
     const offH = Math.max(-12, Math.min(14, Number(serverOffsetHours) || 0));
     const offMs = Math.round(offH * 3600000);
     const cadenceDays = Math.max(1, Math.min(7, parseInt(cfg.cadenceCalendarDays, 10) || 2));
@@ -1853,8 +1856,9 @@ window.TACTIKOPS_DATA = (() => {
     const [hh, mm, ss] = parseHmsParts(cfg.serverTime, [19, 0, 0]);
     const cleanTimeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 
-    const anchorStr = String(cfg.anchorDate || def.anchorDate).trim();
-    let ay = 2027; let am = 1; let ad = 2;
+    const anchorStr = String(cfg.anchorDate || '').trim();
+    const fallbackNow = new Date(nowDate.getTime() + offMs);
+    let ay = fallbackNow.getUTCFullYear(); let am = fallbackNow.getUTCMonth() + 1; let ad = fallbackNow.getUTCDate();
     if (/^\d{4}-\d{2}-\d{2}$/.test(anchorStr)) {
       const parts = anchorStr.split('-').map(Number);
       ay = parts[0]; am = parts[1]; ad = parts[2];
@@ -2178,8 +2182,8 @@ window.TACTIKOPS_DATA = (() => {
           : `سرعتك تحت +${breakevenPct}%: احرق التسريعات في أيام التسريع (1 أو 2 أو 5 أو 7) لأعلى نقاط (${safeSpeedupPts} مقابل ${trainingPtsPerMin} نقطة/دقيقة).`);
 
     const exampleLine = L === 'en'
-      ? `Ref: 131/60 - 1 = +${breakevenPct}% • Ex: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} pts/min`
-      : `المعادلة: 131/60 - 1 = +${breakevenPct}% • مثال: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} نقطة/دقيقة`;
+      ? `Ref: ${safeBase}/60 - 1 = +${breakevenPct}% • Ex: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} pts/min`
+      : `المعادلة: ${safeBase}/60 - 1 = +${breakevenPct}% • مثال: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} نقطة/دقيقة`;
 
     return {
       baseSec: safeBase,
@@ -2340,6 +2344,7 @@ window.TACTIKOPS_DATA = (() => {
       };
     }
     const res = computeAllianceLeviathanTrap(nowDate, ALLIANCE_TIMERS.leviathanTrap, ALLIANCE_TIMERS.serverOffsetHours);
+    if (!res) return null;
     return {
       isActiveWindow: res.isActiveWindow,
       remainingSec: res.remainingSec,

@@ -1029,7 +1029,34 @@ html[dir="ltr"] .kpi-cell + .kpi-cell {
   line-height: 1;
 }
 
-/* Compact AR | EN Switcher */
+/* Single Language Toggle Button (3-element header: Logo | Lang | More) */
+.lang-single-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 130ms var(--ease-mech), background-color 130ms var(--ease-mech), color 130ms var(--ease-mech);
+}
+.lang-single-btn:hover,
+.lang-single-btn:focus-visible {
+  border-color: var(--accent);
+  background-color: #1A130D;
+  color: var(--accent-hi);
+  outline: none;
+}
+
+/* Compact AR | EN Switcher (Legacy fallback) */
 .lang-switch {
   display: inline-flex;
   align-items: center;
@@ -5105,7 +5132,7 @@ html[dir="rtl"] .ministry-instant-switch.is-on .switch-pill-thumb {
   background-color: #19120D;
 }
 
-/* Ensure primary buttons >= 48px on mobile & 3-step bar fits cleanly without clipping */
+/* Ensure primary buttons >= 48px on mobile & 390px single-line pill + unclipped stepper */
 @media (max-width: 639px) {
   .btn-molten,
   .btn-plan-save,
@@ -5117,20 +5144,34 @@ html[dir="rtl"] .ministry-instant-switch.is-on .switch-pill-thumb {
     min-height: 74px;
     padding: 14px 16px;
   }
+  .home-status-pill {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 11.5px;
+    min-height: 38px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .home-status-pill .home-pill-extra {
+    display: none;
+  }
   .guided-stepper-bar {
     padding: 10px 8px;
     gap: 4px;
-    overflow-x: hidden;
+    overflow-x: visible;
   }
   .guided-step-btn {
-    padding: 5px 6px;
+    padding: 6px 7px;
     gap: 5px;
-    font-size: 11px;
-    min-height: 36px;
+    font-size: 12px;
+    min-height: 38px;
+    flex-shrink: 0;
   }
   .guided-step-num {
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
     font-size: 11px;
   }
   .guided-step-line {

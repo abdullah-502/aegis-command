@@ -13,8 +13,8 @@ window.TACTIKOPS_WAR = (() => {
   const RING_CAPACITIES = [12, 20, 28, 36, 44];
   const TOTAL_GRID_CAPACITY = 140;
   const DEFAULT_ACTIVE_CAPACITY = 100;
-  const DEFAULT_JOINER_HEROES_AR = 'Noah / Adrian / Edith / Aoi / Na-yeon';
-  const DEFAULT_JOINER_HEROES_EN = 'Noah / Adrian / Edith / Aoi / Na-yeon';
+  const DEFAULT_JOINER_HEROES_AR = 'Noah • Adrian • Edith • Aoi • Na-yeon';
+  const DEFAULT_JOINER_HEROES_EN = 'Noah • Adrian • Edith • Aoi • Na-yeon';
   const VALID_TIERS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
   const DEFAULT_WEIGHTS = {
     power: 20,
@@ -148,7 +148,7 @@ window.TACTIKOPS_WAR = (() => {
       weights: { ...DEFAULT_WEIGHTS },
       obstacles: {},        // { "x,y": "mountain" | "banner" | "hq" } — ONLY these block seats
       purpleFlag: {         // Movable non-blocking alliance teleport/rally anchor
-        enabled: true,
+        enabled: false,
         x: 5,
         y: 3,
         trapIndex: 0,
@@ -221,8 +221,72 @@ window.TACTIKOPS_WAR = (() => {
       lastVerified,
       pinned: Boolean(clean.pinned),
       pinnedSlot,
-      ledger
+      ledger,
+      isNeutral: Boolean(clean.isNeutral),
+      hasRealMetrics: clean.hasRealMetrics === true
     };
+  }
+
+  function getNeutralSeatLabel(seatNum1Based) {
+    const isEn = getLang() === 'en';
+    const n = Math.max(1, Math.floor(Number(seatNum1Based) || 1));
+    if (n <= 8) return isEn ? `Lead ${n}` : `قائد ${n}`;
+    if (n <= 12) return isEn ? `Corner ${n - 8}` : `زاوية ${n - 8}`;
+    return isEn ? `Seat ${n}` : `مقعد ${n}`;
+  }
+
+  function getMemberDisplayName(member, fallbackNum1Based = 1) {
+    if (!member) return getNeutralSeatLabel(fallbackNum1Based);
+    if (member.isNeutral) {
+      const m = String(member.id || '').match(/^m(\d+)$/);
+      const num = m ? parseInt(m[1], 10) : fallbackNum1Based;
+      return getNeutralSeatLabel(num);
+    }
+    return String(member.name || '').split('|')[0].trim() || getNeutralSeatLabel(fallbackNum1Based);
+  }
+
+  function hasRealRosterData(stateObj) {
+    const list = stateObj && Array.isArray(stateObj.members) ? stateObj.members : [];
+    return list.some(m => m && m.hasRealMetrics === true);
+  }
+
+  function createNeutralSeat(index1Based, nowDate = new Date()) {
+    const d0 = shiftUtcDateStr(0, nowDate);
+    const n = Math.max(1, Math.floor(Number(index1Based) || 1));
+    const role = n <= 8 ? 'rally_lead' : 'joiner';
+    return sanitizeMember({
+      id: `m${String(n).padStart(3, '0')}`,
+      name: getNeutralSeatLabel(n),
+      role,
+      powerM: Math.max(10, 100 - n * 0.5),
+      marchCap: 150000,
+      troopTier: 'T9',
+      buildQuality: 70,
+      trapAttendancePct: 80,
+      duelEfficiency: 1.0,
+      shift: 1,
+      lastVerified: d0,
+      pinned: false,
+      ledger: [],
+      isNeutral: true,
+      hasRealMetrics: false
+    }, 14);
+  }
+
+  function buildNeutralAlliance(targetCount = 100, nowDate = new Date()) {
+    const total = Math.max(12, Math.min(100, Math.floor(Number(targetCount) || 100)));
+    const stateObj = createDefaultState();
+    stateObj.allianceName = '';
+    stateObj.config.trapTimeNote = '';
+    stateObj.obstacles = {};
+    stateObj.purpleFlag = { enabled: false, x: 5, y: 3, trapIndex: 0, label: '' };
+    stateObj.markers = [];
+    stateObj.previousLayout = {};
+    stateObj.members = [];
+    for (let i = 1; i <= total; i++) {
+      stateObj.members.push(createNeutralSeat(i, nowDate));
+    }
+    return stateObj;
   }
 
   function sanitizeState(raw) {
@@ -364,6 +428,7 @@ window.TACTIKOPS_WAR = (() => {
     active: false,
     step: 1,                 // 1: Schedule & Size, 2: 12-Seat Map, 3: Ready Order Card
     controlsOpen: false,
+    mobileSeatsOpen: false,
     subtab: 'map',           // 'map' | 'roster' | 'weights'
     combatMode: 'trap',      // 'trap' | 'defense' inside Advanced Leader Tools
     trapJoinerSel: ['Noah', 'Adrian', 'Edith', 'Aoi'],
@@ -1325,8 +1390,8 @@ window.TACTIKOPS_WAR = (() => {
         ? `Cadence: Every 2 calendar days • Duration: 30m${timeNote ? ` • Next: ${timeNote}` : ''}`
         : `الموعد: كل يومين تقويميين • المدة: 30 دقيقة${timeNote ? ` • القادم: ${timeNote}` : ''}`,
       isEn
-        ? `Grid: 100 Active (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40 Reserve)`
-        : `الشبكة: 100 نشط (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40 احتياط)`,
+        ? `Grid: ${layout.stats.count} Active (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40 Reserve)`
+        : `الشبكة: ${layout.stats.count} نشط (ح1: 12 | ح2: 20 | ح3: 28 | ح4: 36 | ح5: 4+40 احتياط)`,
       '----------------------------------------',
       isEn
         ? `RING 1 ORTHOGONAL 8 (Dist 1.58 — Active Rally Leads):`
@@ -1334,7 +1399,7 @@ window.TACTIKOPS_WAR = (() => {
     ];
 
     ortho8.forEach((p, idx) => {
-      lines.push(`${idx + 1}. ${p.member.name.split('|')[0].trim()} (${p.x},${p.y}) [${p.cardinal || 'O'}]`);
+      lines.push(`${idx + 1}. ${getMemberDisplayName(p.member, idx + 1)} (${p.x},${p.y})`);
     });
 
     lines.push(isEn
@@ -1342,25 +1407,22 @@ window.TACTIKOPS_WAR = (() => {
       : `الحلقة 1 الزوايا (4 مقاعد • مسافة 2.12 — أقوى المنضمين):`);
 
     corner4.forEach((p, idx) => {
-      lines.push(`${idx + 9}. ${p.member.name.split('|')[0].trim()} (${p.x},${p.y})`);
+      lines.push(`${idx + 9}. ${getMemberDisplayName(p.member, idx + 9)} (${p.x},${p.y})`);
     });
 
     lines.push('----------------------------------------');
     lines.push(isEn
-      ? `ALLOWED 1ST-SLOT JOINER HEROES ONLY: ${joinerHeroes}`
-      : `أبطال الانضمام المسموحون فقط بالخانة الأولى: ${joinerHeroes}`);
-    lines.push(isEn
-      ? `RULE: No gather/defense heroes in Slot 1 • Tight packing, zero gaps.`
-      : `تنبيه: يُمنع أبطال الجمع/الدفاع بالخانة الأولى • تلاصق تام بلا فراغات.`);
+      ? `Slot 1: Damage-boost heroes only (top 4 skill levels): ${joinerHeroes}`
+      : `الخانة 1: أبطال زيادة الضرر فقط (أعلى 4 مهارات بالمستوى): ${joinerHeroes}`);
 
     if (stateObj.purpleFlag && stateObj.purpleFlag.enabled) {
       lines.push(isEn
-        ? `PURPLE RALLY FLAG (Teleport Anchor): (${stateObj.purpleFlag.x},${stateObj.purpleFlag.y})`
-        : `العلم البنفسجي (نقطة التجمع / النقل): (${stateObj.purpleFlag.x},${stateObj.purpleFlag.y})`);
+        ? `RALLY POINT (Teleport Anchor): (${stateObj.purpleFlag.x},${stateObj.purpleFlag.y})`
+        : `نقطة التجمع (العلم البنفسجي): (${stateObj.purpleFlag.x},${stateObj.purpleFlag.y})`);
     }
     if (Array.isArray(stateObj.markers) && stateObj.markers.length > 0) {
       const mStr = stateObj.markers.slice(0, 6).map(mk => `${mk.label} (${mk.x},${mk.y})`).join(' | ');
-      lines.push(isEn ? `LEADER PINS: ${mStr}` : `دبابيس القائد: ${mStr}`);
+      lines.push(isEn ? `GUIDE PINS: ${mStr}` : `علامات الإرشاد: ${mStr}`);
     }
     lines.push('TactikOps | https://tactikops.pages.dev');
     return lines.join('\n');
@@ -1480,21 +1542,21 @@ window.TACTIKOPS_WAR = (() => {
     }
 
     const stateObj = createDefaultState();
-    stateObj.allianceName = getLang() === 'en' ? '[RIP] #41 Vanguard' : '[RIP] تحالف #41';
-    stateObj.config.trapTimeNote = getLang() === 'en' ? '19:00:00 Server (01-02 • 2d)' : '19:00:00 سيرفر (01-02 • كل يومين)';
+    stateObj.allianceName = getLang() === 'en' ? 'Example Alliance' : 'مثال التحالف';
+    stateObj.config.trapTimeNote = '';
     stateObj.obstacles = {};
     stateObj.purpleFlag = {
       enabled: true,
       x: 5,
       y: 3,
       trapIndex: 0,
-      label: getLang() === 'en' ? 'Rally Flag' : 'نقطة تجمع'
+      label: getLang() === 'en' ? 'Rally Point' : 'نقطة التجمع'
     };
     stateObj.markers = [
       { id: 'pin_1', x: 6, y: 4, label: getLang() === 'en' ? 'Lead' : 'قائد' },
       { id: 'pin_2', x: 4, y: 6, label: getLang() === 'en' ? 'TP Here' : 'نقل هنا' }
     ];
-    stateObj.members = rawMembers.map(m => sanitizeMember(m, 14));
+    stateObj.members = rawMembers.map(m => sanitizeMember({ ...m, isNeutral: false, hasRealMetrics: true }, 14));
 
     const opt = computeLayout(stateObj, nowDate);
     const prev = {};
@@ -1899,7 +1961,7 @@ window.TACTIKOPS_WAR = (() => {
       ctx.font = `800 ${Math.max(10, Math.floor(tile * 0.34))}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(gridSpec.trapCount === 2 ? `T${tr.index + 1}` : 'TRAP', mcx, mcy - tile * 0.14);
+      ctx.fillText(gridSpec.trapCount === 2 ? (getLang() === 'en' ? `T${tr.index + 1}` : `ف${tr.index + 1}`) : (getLang() === 'en' ? 'TRAP' : 'الفخ'), mcx, mcy - tile * 0.14);
       ctx.fillStyle = '#FFB067';
       ctx.font = `700 ${Math.max(8, Math.floor(tile * 0.22))}px "JetBrains Mono", monospace`;
       ctx.fillText('2×2', mcx, mcy + tile * 0.2);
@@ -1944,11 +2006,14 @@ window.TACTIKOPS_WAR = (() => {
         ctx.fill();
       }
 
-      const metricStr = viewMode === 'rally'
-        ? `${Math.round(p.member.powerM)}M`
-        : viewMode === 'attendance'
-          ? `${p.member.trapAttendancePct}%`
-          : `${p.score.mqs}`;
+      const showRealMetric = Boolean(p.member.hasRealMetrics);
+      const metricStr = !showRealMetric
+        ? `#${p.orderIndex + 1}`
+        : (viewMode === 'rally'
+            ? `${Math.round(p.member.powerM)}M`
+            : viewMode === 'attendance'
+              ? `${p.member.trapAttendancePct}%`
+              : `${p.score.mqs}`);
 
       const numSize = Math.max(8, Math.floor(tile * 0.30));
       const nameSize = Math.max(7, Math.floor(tile * 0.22));
@@ -1961,7 +2026,7 @@ window.TACTIKOPS_WAR = (() => {
       ctx.fillText(metricStr, px + cw / 2, py + ch * 0.40);
 
       if (tile >= 26) {
-        const shortName = p.member.name.split('|')[0].trim();
+        const shortName = getMemberDisplayName(p.member, p.orderIndex + 1);
         const isRtlName = hasArabicText(shortName) || (getLang() === 'ar' && !/^[A-Za-z0-9]/.test(shortName));
         ctx.direction = isRtlName ? 'rtl' : 'ltr';
         ctx.textAlign = 'center';
@@ -2137,7 +2202,7 @@ window.TACTIKOPS_WAR = (() => {
 
   function renderLiveCanvasFrame(ts) {
     const canvas = document.getElementById('war-hive-canvas');
-    if (!canvas || !ui.active || ui.subtab !== 'map') {
+    if (!canvas || !ui.active || ui.step !== 2) {
       ui.rafId = null;
       return;
     }
@@ -2178,7 +2243,7 @@ window.TACTIKOPS_WAR = (() => {
 
   function startAnimLoop() {
     stopAnimLoop();
-    if (!ui.active || ui.subtab !== 'map') return;
+    if (!ui.active || ui.step !== 2) return;
     ui.lastFrameTs = performance.now();
     ui.rafId = window.requestAnimationFrame(renderLiveCanvasFrame);
   }
@@ -2386,9 +2451,10 @@ window.TACTIKOPS_WAR = (() => {
 
     const alliance = warState.allianceName || (isAr ? 'فخ ليفياثان' : 'LEVIATHAN TRAP');
     const timeNote = String(warState.config.trapTimeNote || '').trim();
+    const realMetrics = hasRealRosterData(warState);
     const cadenceStr = isAr
-      ? `كل يومين تقويميين / 30د${timeNote ? ` • ${timeNote}` : ''} • 100 نشط (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`
-      : `Every 2d / 30m${timeNote ? ` • ${timeNote}` : ''} • 100 Active (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`;
+      ? `كل يومين تقويميين / 30د${timeNote ? ` • ${timeNote}` : ''} • ${layout.stats.count} مقعد (ح1: 12 | ح2: 20 | ح3: 28 | ح4: 36 | ح5: 4+40)`
+      : `Every 2d / 30m${timeNote ? ` • ${timeNote}` : ''} • ${layout.stats.count} Seats (R1:12 | R2:20 | R3:28 | R4:36 | R5:4+40)`;
 
     ctx.save();
     ctx.direction = isAr ? 'rtl' : 'ltr';
@@ -2432,14 +2498,11 @@ window.TACTIKOPS_WAR = (() => {
     ctx.textAlign = isAr ? 'right' : 'left';
     const lx = isAr ? sideX + sideW - 24 : sideX + 24;
     ctx.fillStyle = '#FF6B1A';
-    ctx.font = '800 13px "Cairo", "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(isAr ? 'أبطال الانضمام المسموحون (الخانة 1 فقط):' : 'ALLOWED 1ST-SLOT JOINER HEROES ONLY:', lx, ry + 8);
+    ctx.font = '800 12.5px "Cairo", "IBM Plex Sans Arabic", sans-serif';
+    ctx.fillText(isAr ? 'الخانة 1: أبطال زيادة الضرر فقط (أعلى 4 مهارات بالمستوى):' : 'Slot 1: Damage-boost heroes only (top 4 skill levels):', lx, ry + 8);
     ctx.fillStyle = '#EAECEF';
     ctx.font = '700 13px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(truncateText(ctx, getJoinerHeroesDisplay(warState), sideW - 50), lx, ry + 32);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 11px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(isAr ? 'يُمنع الجمع/الدفاع بالخانة 1 • تلاصق بلا فراغات' : 'No gather/defense in Slot 1 • Zero gaps', lx, ry + 52);
+    ctx.fillText(truncateText(ctx, getJoinerHeroesDisplay(warState), sideW - 50), lx, ry + 34);
     ctx.restore();
 
     // Ring-1 12 Seats (8 Orthogonal 1.58 + 4 Corners 2.12)
@@ -2466,7 +2529,7 @@ window.TACTIKOPS_WAR = (() => {
       ctx.lineWidth = 1;
       ctx.strokeRect(sideX + 14, ry - 12, sideW - 28, 30);
 
-      const rawName = p.member.name.split('|')[0].trim();
+      const rawName = getMemberDisplayName(p.member, idx + 1);
       const nameIsRtl = hasArabicText(rawName) || (isAr && !/^[A-Za-z0-9]/.test(rawName));
 
       ctx.save();
@@ -2483,22 +2546,24 @@ window.TACTIKOPS_WAR = (() => {
         ctx.textAlign = 'right';
         ctx.fillStyle = '#EAECEF';
         ctx.font = '700 12.5px "IBM Plex Sans Arabic", "Cairo", sans-serif';
-        ctx.fillText(truncateText(ctx, rawName, 142), sideX + sideW - 88, ry + 5);
+        ctx.fillText(truncateText(ctx, rawName, realMetrics ? 142 : 200), sideX + sideW - 88, ry + 5);
 
-        // Left: Coordinates (LTR) + Score with Arabic label "تقييم"
+        // Left: Coordinates (LTR) + Optional Real Score ONLY when leader entered real metrics
         ctx.direction = 'ltr';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#94A3B8';
         ctx.font = '700 11px "JetBrains Mono", monospace';
         ctx.fillText(`(${p.x},${p.y})`, sideX + 22, ry + 5);
 
-        drawRtlLabelValue(ctx, sideX + 152, ry + 5, 'تقييم', String(p.score.mqs), {
-          gap: 4,
-          labelFont: '700 11px "IBM Plex Sans Arabic", sans-serif',
-          valueFont: '700 11.5px "JetBrains Mono", monospace',
-          labelColor: p.isOrthogonal ? '#FFB067' : '#94A3B8',
-          valueColor: p.isOrthogonal ? '#FFB067' : '#CBD5E1'
-        });
+        if (realMetrics && p.member.hasRealMetrics) {
+          drawRtlLabelValue(ctx, sideX + 152, ry + 5, 'تقييم', String(p.score.mqs), {
+            gap: 4,
+            labelFont: '700 11px "IBM Plex Sans Arabic", sans-serif',
+            valueFont: '700 11.5px "JetBrains Mono", monospace',
+            labelColor: p.isOrthogonal ? '#FFB067' : '#94A3B8',
+            valueColor: p.isOrthogonal ? '#FFB067' : '#CBD5E1'
+          });
+        }
       } else {
         ctx.direction = 'ltr';
         ctx.textAlign = 'left';
@@ -2510,14 +2575,14 @@ window.TACTIKOPS_WAR = (() => {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#EAECEF';
         ctx.font = '700 12.5px "IBM Plex Sans Arabic", "Cairo", sans-serif';
-        const labelName = truncateText(ctx, rawName, 150);
+        const labelName = truncateText(ctx, rawName, realMetrics ? 150 : 205);
         ctx.fillText(labelName, sideX + 86, ry + 5);
 
         ctx.direction = 'ltr';
         ctx.textAlign = 'right';
         ctx.fillStyle = p.isOrthogonal ? '#FFB067' : '#94A3B8';
         ctx.font = '700 11.5px "JetBrains Mono", monospace';
-        ctx.fillText(`(${p.x},${p.y}) MQS ${p.score.mqs}`, sideX + sideW - 22, ry + 5);
+        ctx.fillText(realMetrics && p.member.hasRealMetrics ? `(${p.x},${p.y}) MQS ${p.score.mqs}` : `(${p.x},${p.y})`, sideX + sideW - 22, ry + 5);
       }
       ctx.restore();
       ry += 35;
@@ -2595,48 +2660,53 @@ window.TACTIKOPS_WAR = (() => {
 
     if (isAr) {
       let fx = W - 36;
-      const w1 = drawRtlLabelValue(ctx, fx, H - 36, 'أعضاء', `${layout.stats.count}/100`, {
+      const w1 = drawRtlLabelValue(ctx, fx, H - 36, 'المقاعد', `${layout.stats.count}/100`, {
         gap: 5,
         labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
         valueFont: '700 13px "JetBrains Mono", monospace',
         labelColor: 'rgba(255,176,103,0.88)',
         valueColor: '#FFB067'
       });
-      fx -= (w1 + 12);
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(255,176,103,0.55)';
-      ctx.font = '700 13px "JetBrains Mono", monospace';
-      ctx.fillText('•', fx, H - 36);
-      fx -= 14;
+      if (realMetrics) {
+        fx -= (w1 + 12);
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(255,176,103,0.55)';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText('•', fx, H - 36);
+        fx -= 14;
 
-      const w2 = drawRtlLabelValue(ctx, fx, H - 36, 'متوسط التقييم', `${layout.stats.avgMqs}/100`, {
-        gap: 5,
-        labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
-        valueFont: '700 13px "JetBrains Mono", monospace',
-        labelColor: 'rgba(255,176,103,0.88)',
-        valueColor: '#FFB067'
-      });
-      fx -= (w2 + 12);
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(255,176,103,0.55)';
-      ctx.font = '700 13px "JetBrains Mono", monospace';
-      ctx.fillText('•', fx, H - 36);
-      fx -= 14;
+        const w2 = drawRtlLabelValue(ctx, fx, H - 36, 'متوسط التقييم', `${layout.stats.avgMqs}/100`, {
+          gap: 5,
+          labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
+          valueFont: '700 13px "JetBrains Mono", monospace',
+          labelColor: 'rgba(255,176,103,0.88)',
+          valueColor: '#FFB067'
+        });
+        fx -= (w2 + 12);
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(255,176,103,0.55)';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText('•', fx, H - 36);
+        fx -= 14;
 
-      drawRtlLabelValue(ctx, fx, H - 36, 'حضور القادة', `${layout.stats.ring1Att}%`, {
-        gap: 5,
-        labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
-        valueFont: '700 13px "JetBrains Mono", monospace',
-        labelColor: 'rgba(255,176,103,0.88)',
-        valueColor: '#FFB067'
-      });
+        drawRtlLabelValue(ctx, fx, H - 36, 'حضور القادة', `${layout.stats.ring1Att}%`, {
+          gap: 5,
+          labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
+          valueFont: '700 13px "JetBrains Mono", monospace',
+          labelColor: 'rgba(255,176,103,0.88)',
+          valueColor: '#FFB067'
+        });
+      }
     } else {
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(255,176,103,0.78)';
       ctx.font = '600 13px "JetBrains Mono", monospace';
-      ctx.fillText(`MEMBERS ${layout.stats.count}/100  •  AVG MQS ${layout.stats.avgMqs}/100  •  R1 ATT ${layout.stats.ring1Att}%`, W - 36, H - 36);
+      const footerRight = realMetrics
+        ? `SEATS ${layout.stats.count}/100  •  AVG MQS ${layout.stats.avgMqs}/100  •  R1 ATT ${layout.stats.ring1Att}%`
+        : `SEATS ${layout.stats.count}/100`;
+      ctx.fillText(footerRight, W - 36, H - 36);
     }
     ctx.restore();
   }
@@ -2947,7 +3017,7 @@ window.TACTIKOPS_WAR = (() => {
     if (clearBtn) clearBtn.classList.toggle('hidden', !ui.searchQuery);
     if (out && ui.cachedLayout && ui.cachedDiff) {
       out.innerHTML = renderFindOutputInner(ui.cachedLayout, ui.cachedDiff);
-      if (ui.rafId === null && ui.active && ui.subtab === 'map') {
+      if (ui.rafId === null && ui.active && ui.step === 2) {
         renderLiveCanvasFrame(performance.now());
       }
       return;
@@ -3138,7 +3208,9 @@ window.TACTIKOPS_WAR = (() => {
       }
     }
 
-    // Adding new member directly
+    // Adding new member directly (explicit real leader entry)
+    draft.isNeutral = false;
+    draft.hasRealMetrics = true;
     warState.members.push(draft);
     persistState();
     ui.modal = null;
@@ -3149,6 +3221,8 @@ window.TACTIKOPS_WAR = (() => {
 
   function confirmMemberDiffSave() {
     if (!ui.editingMemberId || !ui.memberDraft) return;
+    ui.memberDraft.isNeutral = false;
+    ui.memberDraft.hasRealMetrics = true;
     warState.members = warState.members.map(m => m.id === ui.editingMemberId ? ui.memberDraft : m);
     persistState();
     ui.modal = null;
@@ -3211,7 +3285,11 @@ window.TACTIKOPS_WAR = (() => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const raw = document.getElementById('war-csv-textarea')?.value || '';
     const mode = document.getElementById('war-csv-mode')?.value === 'replace' ? 'replace' : 'merge';
-    const rows = parseCsvRows(raw, warState.config.ledgerDecayDays);
+    const rows = parseCsvRows(raw, warState.config.ledgerDecayDays).map(r => ({
+      ...r,
+      isNeutral: false,
+      hasRealMetrics: true
+    }));
     if (rows.length === 0) {
       if (typeof window.showToast === 'function') window.showToast(t('war.csvInvalidToast'), 'info');
       return;
@@ -3408,35 +3486,39 @@ window.TACTIKOPS_WAR = (() => {
 
   function renderMapSubtab(layout, diffObj) {
     const cfg = warState.config;
+    const isAr = getLang() === 'ar';
     const obsCount = Object.keys(warState.obstacles).length;
     const pinCount = (warState.markers || []).length;
     const pf = warState.purpleFlag || { enabled: false, x: 5, y: 3 };
     const diag = layout.diagnostics || { innerGapCount: 0, blockedDefaultCount: 0, reserveUsedCount: 0, leadMisplacedCount: 0 };
     const manualCount = Object.keys(warState.manualSeats || {}).length;
+    const ringSummary = isAr
+      ? `ح1:${layout.ringOccupancy[1]}/12 • ح2:${layout.ringOccupancy[2]}/20 • ح3:${layout.ringOccupancy[3]}/28 • ح4:${layout.ringOccupancy[4]}/36 • ح5:${layout.ringOccupancy[5]}/44`
+      : `R1:${layout.ringOccupancy[1]}/12 • R2:${layout.ringOccupancy[2]}/20 • R3:${layout.ringOccupancy[3]}/28 • R4:${layout.ringOccupancy[4]}/36 • R5:${layout.ringOccupancy[5]}/44`;
 
     return `
       <div class="space-y-3">
-        <!-- Ring Capacity & Gap/Displacement Live Telemetry -->
+        <!-- Ring Capacity Telemetry -->
         <div class="war-ctrl-box flex flex-wrap items-center justify-between gap-2 text-[11px] mono-num">
-          <span class="text-[#EAECEF] font-bold" dir="ltr">
-            R1:${layout.ringOccupancy[1]}/12 • R2:${layout.ringOccupancy[2]}/20 • R3:${layout.ringOccupancy[3]}/28 • R4:${layout.ringOccupancy[4]}/36 • R5:${layout.ringOccupancy[5]}/44
-          </span>
+          <span class="text-[#EAECEF] font-bold">${esc(ringSummary)}</span>
           <span class="text-accent-2 font-bold" dir="ltr">
             ${esc(t('war.distPriorityTag'))}
           </span>
         </div>
 
-        <!-- Gap & Displacement Detector Bar -->
-        <div class="war-ctrl-box flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-3 mono-num text-[11px]">
-            <span class="${diag.innerGapCount > 0 ? 'text-[#F87171] font-bold' : 'text-[#34D399]'}">${esc(t('war.diagGaps', { count: diag.innerGapCount }))}</span>
-            <span class="${diag.blockedDefaultCount > 0 ? 'text-accent-2 font-bold' : 'text-muted'}">${esc(t('war.diagObsShift', { obs: diag.blockedDefaultCount, res: diag.reserveUsedCount }))}</span>
-            ${diag.leadMisplacedCount > 0 ? `<span class="text-[#F87171] font-bold">${esc(t('war.diagLeadWarn', { count: diag.leadMisplacedCount }))}</span>` : ''}
+        <!-- Conditional Gap & Displacement Bar (Strictly Hidden When innerGapCount === 0 && blocked === 0) -->
+        ${(diag.innerGapCount > 0 || diag.blockedDefaultCount > 0 || diag.leadMisplacedCount > 0) ? `
+          <div class="war-ctrl-box flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-3 mono-num text-[11px]">
+              ${diag.innerGapCount > 0 ? `<span class="text-[#F87171] font-bold">${esc(t('war.diagGaps', { count: diag.innerGapCount }))}</span>` : ''}
+              ${diag.blockedDefaultCount > 0 ? `<span class="text-accent-2 font-bold">${esc(t('war.diagObsShift', { obs: diag.blockedDefaultCount, res: diag.reserveUsedCount }))}</span>` : ''}
+              ${diag.leadMisplacedCount > 0 ? `<span class="text-[#F87171] font-bold">${esc(t('war.diagLeadWarn', { count: diag.leadMisplacedCount }))}</span>` : ''}
+            </div>
+            ${(diag.innerGapCount > 0 || manualCount > 0) ? `
+              <button type="button" id="war-autofill-gaps-btn" onclick="window.TACTIKOPS_WAR.autoFillGaps()" class="decision-action-btn is-leader text-[11px]">${esc(t('war.autoFillGapsBtn'))}${diag.innerGapCount > 0 ? ` (${diag.innerGapCount})` : ''}</button>
+            ` : ''}
           </div>
-          ${(diag.innerGapCount > 0 || manualCount > 0) ? `
-            <button type="button" id="war-autofill-gaps-btn" onclick="window.TACTIKOPS_WAR.autoFillGaps()" class="decision-action-btn is-leader text-[11px]">${esc(t('war.autoFillGapsBtn'))}</button>
-          ` : ''}
-        </div>
+        ` : ''}
 
         <!-- Leader Tools: Drag-Swap, Purple Rally Flag (Non-Blocking), Leader Marker Pin, Permanent Obstacles -->
         <div class="war-ctrl-box space-y-2.5">
@@ -3588,18 +3670,18 @@ window.TACTIKOPS_WAR = (() => {
 
                 <div class="flex items-center gap-2 shrink-0">
                   <div class="text-end">
-                    <span class="mono-num text-lg font-extrabold ${sc.mqs >= 80 ? 'text-accent-2' : 'text-[#EAECEF]'}">${sc.mqs}</span>
-                    <span class="mono-num text-[10px] text-muted block">/100 MQS</span>
+                    <span class="mono-num text-lg font-extrabold ${sc.mqs >= 80 ? 'text-accent-2' : 'text-[#EAECEF]'}">${m.hasRealMetrics ? sc.mqs : '—'}</span>
+                    <span class="mono-num text-[10px] text-muted block">${m.hasRealMetrics ? (getLang() === 'en' ? '/100 MQS' : '/100 تقييم') : (getLang() === 'en' ? 'Seat' : 'مقعد')}</span>
                   </div>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-white/[0.06] text-[11px] mono-num">
-                <div><span class="text-muted block">${esc(t('war.wPower'))}</span><strong class="text-[#EAECEF]">${m.powerM}M</strong></div>
-                <div><span class="text-muted block">${esc(t('war.fMarchCap'))}</span><strong class="text-[#EAECEF]">${fmtNum(m.marchCap)}</strong></div>
-                <div><span class="text-muted block">${esc(t('war.fBuild'))}</span><strong class="text-[#EAECEF]">${m.buildQuality}/100</strong></div>
-                <div><span class="text-muted block">${esc(t('war.fAttendance'))}</span><strong class="${m.trapAttendancePct < 50 ? 'text-[#F87171]' : 'text-[#EAECEF]'}">${m.trapAttendancePct}%</strong></div>
-                <div><span class="text-muted block">${esc(t('war.findSeatLabel'))}</span><strong class="text-accent-2">R${p.ring} (${p.x},${p.y})</strong></div>
+                <div><span class="text-muted block">${esc(t('war.wPower'))}</span><strong class="text-[#EAECEF]">${m.hasRealMetrics ? `${m.powerM}M` : '—'}</strong></div>
+                <div><span class="text-muted block">${esc(t('war.fMarchCap'))}</span><strong class="text-[#EAECEF]">${m.hasRealMetrics ? fmtNum(m.marchCap) : '—'}</strong></div>
+                <div><span class="text-muted block">${esc(t('war.fBuild'))}</span><strong class="text-[#EAECEF]">${m.hasRealMetrics ? `${m.buildQuality}/100` : '—'}</strong></div>
+                <div><span class="text-muted block">${esc(t('war.fAttendance'))}</span><strong class="${m.hasRealMetrics && m.trapAttendancePct < 50 ? 'text-[#F87171]' : 'text-[#EAECEF]'}">${m.hasRealMetrics ? `${m.trapAttendancePct}%` : '—'}</strong></div>
+                <div><span class="text-muted block">${esc(t('war.findSeatLabel'))}</span><strong class="text-accent-2">${getLang() === 'en' ? `R${p.ring}` : `ح${p.ring}`} (${p.x},${p.y})</strong></div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
@@ -3888,6 +3970,8 @@ window.TACTIKOPS_WAR = (() => {
       : 0;
     const highCount = placements.filter(p => (p.member.trapAttendancePct || 0) >= 85).length;
 
+    if (!hasRealRosterData(warState)) return '';
+    const isAr = getLang() === 'ar';
     const cells = [];
     for (let i = 0; i < totalSquares; i++) {
       const p = placements[i];
@@ -3898,7 +3982,7 @@ window.TACTIKOPS_WAR = (() => {
       const att = p.member.trapAttendancePct || 0;
       const lvl = att >= 85 ? 'is-l4' : (att >= 70 ? 'is-l3' : (att >= 50 ? 'is-l2' : 'is-l1'));
       const sel = ui.selectedMemberId === p.memberId ? 'is-selected' : '';
-      const tip = `${p.member.name} • R${p.ring} • ${att}% • ${p.score.mqs}/100`;
+      const tip = `${getMemberDisplayName(p.member, i + 1)} • ${isAr ? `ح${p.ring}` : `R${p.ring}`} • ${att}% • ${p.score.mqs}/100`;
       cells.push(
         `<button type="button" onclick="window.TACTIKOPS_WAR.selectMemberFromSearch('${p.memberId}')" class="war-heat-cell ${lvl} ${sel}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>`
       );
@@ -3908,7 +3992,7 @@ window.TACTIKOPS_WAR = (() => {
       <div id="war-attendance-heatmap" class="war-heatmap-box space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <strong class="font-extrabold text-[#EAECEF]">${esc(t('v23.warHeatmapTitle'))}</strong>
-          <span class="mono-num text-[11px] text-accent-2 ltr-num" dir="ltr">AVG ${avgAtt}% • ≥85%: ${highCount}/${placements.length}</span>
+          <span class="mono-num text-[11px] text-accent-2">${isAr ? `المتوسط ${avgAtt}% • ≥85%: ${highCount}/${placements.length}` : `AVG ${avgAtt}% • ≥85%: ${highCount}/${placements.length}`}</span>
         </div>
         <div class="war-heatmap-grid" dir="ltr">${cells.join('')}</div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-muted">
@@ -3925,7 +4009,7 @@ window.TACTIKOPS_WAR = (() => {
   }
 
   function renderMqsRadialSpotlight(layout, diffObj) {
-    if (!layout || !layout.placements || layout.placements.length === 0) return '';
+    if (!hasRealRosterData(warState) || !layout || !layout.placements || layout.placements.length === 0) return '';
     const sel = ui.selectedMemberId ? layout.placementByMember[ui.selectedMemberId] : null;
     if (!sel) {
       return `
@@ -3947,7 +4031,7 @@ window.TACTIKOPS_WAR = (() => {
       { label: t('war.wPower'), val: sc.components.power },
       { label: t('war.fBuild').split(' ')[0], val: sc.components.build },
       { label: t('war.fAttendance').split(' ')[0], val: sc.components.attendance },
-      { label: 'VS', val: sc.components.duelEff },
+      { label: getLang() === 'en' ? 'Duel' : 'المبارزة', val: sc.components.duelEff },
       { label: t('war.freshGood'), val: sc.components.freshness }
     ];
 
@@ -4004,8 +4088,9 @@ window.TACTIKOPS_WAR = (() => {
   }
 
   function ensureAutoMembers(targetCount = 100) {
+    // Zero-Demo Default: start with strictly neutral seats (NO fake names, NO fake MQS/attendance)
     if (warState.members.length === 0) {
-      const fresh = buildDemoAlliance(new Date(), targetCount);
+      const fresh = buildNeutralAlliance(targetCount, new Date());
       if (warState.allianceName) fresh.allianceName = warState.allianceName;
       if (warState.config.trapTimeNote) fresh.config.trapTimeNote = warState.config.trapTimeNote;
       if (warState.config.allowedJoinerHeroes) fresh.config.allowedJoinerHeroes = warState.config.allowedJoinerHeroes;
@@ -4016,22 +4101,30 @@ window.TACTIKOPS_WAR = (() => {
 
   function setTargetMemberCount(rawCount) {
     const count = Math.max(12, Math.min(100, Math.floor(Number(normalizeDigits(rawCount)) || 100)));
-    const prevAlliance = warState.allianceName;
-    const prevTime = warState.config.trapTimeNote;
-    const prevHeroes = warState.config.allowedJoinerHeroes;
-    const prevNames = {};
-    warState.members.forEach(m => { prevNames[m.id] = m.name; });
-
-    const rebuilt = buildDemoAlliance(new Date(), count);
-    if (prevAlliance) rebuilt.allianceName = prevAlliance;
-    if (prevTime) rebuilt.config.trapTimeNote = prevTime;
-    if (prevHeroes) rebuilt.config.allowedJoinerHeroes = prevHeroes;
-    rebuilt.members.forEach(m => {
-      if (prevNames[m.id]) m.name = prevNames[m.id];
-    });
-    warState = rebuilt;
+    ensureAutoMembers(count);
+    const existing = Array.isArray(warState.members) ? [...warState.members] : [];
+    const nowDate = new Date();
+    if (count > existing.length) {
+      // Preserve ALL leader-entered members; append neutral seats at the tail
+      for (let i = existing.length + 1; i <= count; i++) {
+        let nextNum = i;
+        while (existing.some(m => m.id === `m${String(nextNum).padStart(3, '0')}`)) {
+          nextNum++;
+        }
+        existing.push(createNeutralSeat(nextNum, nowDate));
+      }
+      warState.members = existing;
+    } else if (count < existing.length) {
+      // Trim from tail only, keeping all leader-entered members at the front intact
+      warState.members = existing.slice(0, count);
+    }
     persistState();
     recomputeAndRender();
+  }
+
+  function toggleMobileSeatsList() {
+    ui.mobileSeatsOpen = !ui.mobileSeatsOpen;
+    render();
   }
 
   function goToStep(stepNum) {
@@ -4053,6 +4146,7 @@ window.TACTIKOPS_WAR = (() => {
     const clean = String(rawName || '').trim().slice(0, 36);
     if (!clean) return;
     m.name = clean;
+    m.isNeutral = false;
     persistState();
     recomputeAndRender();
     if (typeof window.showToast === 'function') window.showToast(t('war.memberSavedToast'), 'success');
@@ -4106,41 +4200,11 @@ window.TACTIKOPS_WAR = (() => {
   function renderWarCombatPanel() {
     const data = window.TACTIKOPS_DATA;
     if (!data) return '';
-    const isDef = ui.combatMode === 'defense';
-    let inner = '';
-    if (isDef && typeof data.compareGarrisonDefenders === 'function') {
-      const cmp = data.compareGarrisonDefenders(ui.garrisonA, ui.garrisonB);
-      inner = `
-        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-accent-2">${esc(t('v23.defHeroesLine'))}</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          ${['A', 'B'].map(side => {
-            const obj = side === 'A' ? ui.garrisonA : ui.garrisonB;
-            const tot = side === 'A' ? cmp.a.total : cmp.b.total;
-            const win = cmp.winner === side;
-            return `
-              <div class="p-2.5 rounded bg-[#080A0D] border ${win ? 'border-[#FF6B1A]' : 'border-white/[0.08]'} space-y-1.5">
-                <div class="flex items-center justify-between text-xs">
-                  <strong class="text-[#EAECEF]">${esc(side === 'A' ? t('v23.defPlayerA') : t('v23.defPlayerB'))}</strong>
-                  <span class="mono-num font-extrabold ${win ? 'text-accent-2' : 'text-muted'}" dir="ltr">${tot}</span>
-                </div>
-                <label class="block text-[11px] text-muted">${esc(t('v23.defBattleTech'))}
-                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.battleTech}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','battleTech',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
-                </label>
-                <label class="block text-[11px] text-muted">${esc(t('v23.defHero'))}
-                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.hero}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','hero',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
-                </label>
-                <label class="block text-[11px] text-muted">${esc(t('v23.defHeroGear'))}
-                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.heroGear}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','heroGear',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
-                </label>
-              </div>
-            `;
-          }).join('')}
-        </div>
-        <p class="text-xs font-extrabold text-[#34D399]">${esc(cmp.summary)}</p>
-      `;
-    } else if (typeof data.evaluateLeviathanJoiners === 'function') {
+    const isAr = getLang() === 'ar';
+
+    // 1. Leviathan Trap Joiner Hero Checker (Damage-Boost Slot 1 Only)
+    let trapCheckerHtml = '';
+    if (typeof data.evaluateLeviathanJoiners === 'function') {
       const tiers = data.HERO_COMBAT_TIERS.leviathan;
       const sel = ui.trapJoinerSel || [];
       const evalRes = data.evaluateLeviathanJoiners(sel);
@@ -4154,29 +4218,65 @@ window.TACTIKOPS_WAR = (() => {
           </div>
         </div>
       `;
-      inner = `
-        <div class="space-y-2 p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
-          ${groupHtml(t('v23.trapTierS'), tiers.S, 'S')}
-          ${groupHtml(t('v23.trapTierA'), tiers.A, 'A')}
-          ${groupHtml(t('v23.trapTierB'), tiers.B, 'B')}
-        </div>
-        <div class="p-2.5 rounded bg-[#15110E] border border-[#FF6B1A]/45 space-y-1">
-          <p class="text-xs font-extrabold text-[#EAECEF]">${esc(evalRes.status)}</p>
-          <p class="text-[11px] text-accent-2 font-semibold">${esc(evalRes.warning)}</p>
+      trapCheckerHtml = `
+        <div class="tac-section space-y-2.5">
+          <strong class="text-xs font-extrabold text-[#EAECEF] block">${esc(t('v23.combatTabTrap'))}</strong>
+          <div class="space-y-2 p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
+            ${groupHtml(t('v23.trapTierS'), tiers.S, 'S')}
+            ${groupHtml(t('v23.trapTierA'), tiers.A, 'A')}
+            ${groupHtml(t('v23.trapTierB'), tiers.B, 'B')}
+          </div>
+          <div class="p-2.5 rounded bg-[#15110E] border border-[#FF6B1A]/45 space-y-1">
+            <p class="text-xs font-extrabold text-[#EAECEF]">${esc(evalRes.status)}</p>
+            <p class="text-[11px] text-accent-2 font-semibold">${esc(evalRes.warning)}</p>
+          </div>
         </div>
       `;
     }
 
-    return `
-      <div class="tac-section space-y-2.5">
-        <strong class="text-xs font-extrabold text-[#EAECEF] block">${esc(t('v25.warAdvCombatTitle'))}</strong>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button type="button" onclick="window.TACTIKOPS_WAR.setWarCombatMode('trap')" class="mode-tab-btn text-xs py-2 ${!isDef ? 'is-active' : ''}">${esc(t('v23.combatTabTrap'))}</button>
-          <button type="button" onclick="window.TACTIKOPS_WAR.setWarCombatMode('defense')" class="mode-tab-btn text-xs py-2 ${isDef ? 'is-active' : ''}">${esc(t('v23.combatTabDefense'))}</button>
+    // 2. Strictly Separated War & Defense Garrison Defender Calculator
+    let garrisonHtml = '';
+    if (typeof data.compareGarrisonDefenders === 'function') {
+      const cmp = data.compareGarrisonDefenders(ui.garrisonA, ui.garrisonB);
+      garrisonHtml = `
+        <div class="tac-section space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="text-xs font-extrabold text-[#EAECEF]">${isAr ? 'للحرب والدفاع فقط — حاسبة مدافع الحامية' : 'War & Defense Only — Garrison Defender Calculator'}</strong>
+            <span class="verify-chip is-expected">${isAr ? 'غير مرتبط بالفخ' : 'Not for Trap'}</span>
+          </div>
+          <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
+            <span class="text-xs font-extrabold text-accent-2">${esc(t('v23.defHeroesLine'))}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${['A', 'B'].map(side => {
+              const obj = side === 'A' ? ui.garrisonA : ui.garrisonB;
+              const tot = side === 'A' ? cmp.a.total : cmp.b.total;
+              const win = cmp.winner === side;
+              return `
+                <div class="p-2.5 rounded bg-[#080A0D] border ${win ? 'border-[#FF6B1A]' : 'border-white/[0.08]'} space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-[#EAECEF]">${esc(side === 'A' ? t('v23.defPlayerA') : t('v23.defPlayerB'))}</strong>
+                    <span class="mono-num font-extrabold ${win ? 'text-accent-2' : 'text-muted'}" dir="ltr">${tot}</span>
+                  </div>
+                  <label class="block text-[11px] text-muted">${esc(t('v23.defBattleTech'))}
+                    <input type="text" dir="ltr" inputmode="decimal" value="${obj.battleTech}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','battleTech',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
+                  </label>
+                  <label class="block text-[11px] text-muted">${esc(t('v23.defHero'))}
+                    <input type="text" dir="ltr" inputmode="decimal" value="${obj.hero}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','hero',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
+                  </label>
+                  <label class="block text-[11px] text-muted">${esc(t('v23.defHeroGear'))}
+                    <input type="text" dir="ltr" inputmode="decimal" value="${obj.heroGear}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','heroGear',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
+                  </label>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <p class="text-xs font-extrabold text-[#34D399]">${esc(cmp.summary)}</p>
         </div>
-        ${inner}
-      </div>
-    `;
+      `;
+    }
+
+    return `${trapCheckerHtml}${garrisonHtml}`;
   }
 
   function render() {
@@ -4263,6 +4363,15 @@ window.TACTIKOPS_WAR = (() => {
         </div>
       `;
     } else if (step === 2) {
+      const innerGapCount = layout.diagnostics ? layout.diagnostics.innerGapCount : 0;
+      const activeToolHint = ui.obstacleBrush === 'purple_flag'
+        ? (isAr ? 'اضغط على أي مربع في الخريطة لوضع نقطة التجمع (العلم البنفسجي).' : 'Tap any tile on the map to place the Rally Point (purple flag).')
+        : (ui.obstacleBrush === 'marker_pin'
+            ? (isAr ? 'اضغط على أي مربع في الخريطة لوضع علامة إرشاد للقائد.' : 'Tap any tile on the map to place a Guide Pin.')
+            : (ui.obstacleBrush === 'mountain'
+                ? (isAr ? 'اضغط على أي مربع لإضافة أو إزالة عائق جغرافي.' : 'Tap any tile to add or remove a terrain obstacle.')
+                : ''));
+
       stepBodyHtml = `
         <div class="space-y-4">
           <div class="space-y-1.5">
@@ -4285,18 +4394,28 @@ window.TACTIKOPS_WAR = (() => {
               onclick="window.TACTIKOPS_WAR.handleCanvasClick(event)"></canvas>
           </div>
 
-          <!-- Strictly 3 Simple Leader Buttons -->
-          <div class="grid grid-cols-3 gap-2">
+          <!-- Clean Everyday Map Tool Buttons: Rally Point | Guide Pin | Obstacle (+ Conditional Fill Gaps ONLY if innerGapCount > 0) -->
+          <div class="grid ${innerGapCount > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2">
             <button type="button" id="war-btn-purple-flag" onclick="window.TACTIKOPS_WAR.toggleSimpleBrush('purple_flag')" class="war-chip war-chip-purple min-h-[48px] justify-center text-xs font-extrabold ${ui.obstacleBrush === 'purple_flag' ? 'is-active' : ''}">
-              ${esc(t('v25.warBtnPurpleFlag'))}
+              ${isAr ? 'نقطة التجمع' : 'Rally Point'}
             </button>
             <button type="button" id="war-btn-leader-pin" onclick="window.TACTIKOPS_WAR.toggleSimpleBrush('marker_pin')" class="war-chip min-h-[48px] justify-center text-xs font-extrabold ${ui.obstacleBrush === 'marker_pin' ? 'is-active' : ''}">
-              ${esc(t('v25.warBtnLeaderPin'))}
+              ${isAr ? 'علامة إرشاد' : 'Guide Pin'}
             </button>
-            <button type="button" id="war-btn-check-gaps" onclick="window.TACTIKOPS_WAR.runCheckGaps()" class="war-chip min-h-[48px] justify-center text-xs font-extrabold">
-              ${esc(t('v25.warBtnCheckGaps'))}
+            <button type="button" id="war-btn-obstacle" onclick="window.TACTIKOPS_WAR.toggleSimpleBrush('mountain')" class="war-chip min-h-[48px] justify-center text-xs font-extrabold ${ui.obstacleBrush === 'mountain' ? 'is-active' : ''}">
+              ${isAr ? 'عائق' : 'Obstacle'}
             </button>
+            ${innerGapCount > 0 ? `
+              <button type="button" id="war-btn-check-gaps" onclick="window.TACTIKOPS_WAR.runCheckGaps()" class="war-chip min-h-[48px] justify-center text-xs font-extrabold border-[#FF6B1A] text-accent-2">
+                ${isAr ? `سد الفراغات (${innerGapCount})` : `Fill Gaps (${innerGapCount})`}
+              </button>
+            ` : ''}
           </div>
+
+          <!-- Conditional Tool Usage Hint (Shown ONLY when a map tool is active) -->
+          ${activeToolHint ? `
+            <p id="war-active-tool-hint" class="text-xs font-bold text-accent-2">${esc(activeToolHint)}</p>
+          ` : ''}
 
           <!-- Quick Seat Rename Bar (When Any Seat Is Selected) -->
           ${selPlacement ? `
@@ -4305,22 +4424,29 @@ window.TACTIKOPS_WAR = (() => {
                 <span class="text-[11px] font-bold text-accent-2 block">${esc(t('v25.warRenameSeatLabel'))}</span>
                 <span class="mono-num text-[11px] text-muted ltr-num" dir="ltr">(${selPlacement.x},${selPlacement.y}) • ${selPlacement.isOrthogonal ? (isAr ? 'قائد' : 'Lead') : (isAr ? 'زاوية' : 'Corner')}</span>
               </div>
-              <input id="war-quick-rename-input" type="text" maxlength="36" value="${esc(selPlacement.member.name)}" placeholder="${esc(t('v25.warRenameSeatPh'))}" class="tactik-input flex-1 px-3 py-2 text-sm font-bold min-h-[44px]" />
+              <input id="war-quick-rename-input" type="text" maxlength="36" value="${esc(getMemberDisplayName(selPlacement.member, selPlacement.orderIndex + 1))}" placeholder="${esc(t('v25.warRenameSeatPh'))}" class="tactik-input flex-1 px-3 py-2 text-sm font-bold min-h-[44px]" />
               <button type="submit" class="btn-molten px-4 py-2 text-xs min-h-[44px]">${esc(t('v25.warSaveNameBtn'))}</button>
             </form>
-          ` : `
-            <p class="text-xs text-muted">${esc(t('v25.warTapSeatHint'))}</p>
-          `}
+          ` : ''}
 
-          <!-- Quick-Tap 12 Inner Seats Grid (8 Leads + 4 Corners) -->
-          <div class="war-12-seats-grid">
+          <!-- Mobile Toggle Button (<= 768px collapses 12-seat list; canvas tap-to-rename remains direct) -->
+          <div class="md:hidden">
+            <button type="button" id="war-mobile-seats-toggle" onclick="window.TACTIKOPS_WAR.toggleMobileSeatsList()" class="btn-ghost w-full min-h-[44px] px-4 py-2 text-xs font-bold">
+              ${ui.mobileSeatsOpen
+                ? (isAr ? 'إخفاء قائمة الـ 12 مقعداً' : 'Hide 12-seat list')
+                : (isAr ? 'عرض قائمة الـ 12 مقعداً' : 'Show 12-seat list')}
+            </button>
+          </div>
+
+          <!-- Quick-Tap 12 Inner Seats Grid (Always visible on md+, toggled on mobile <=768px) -->
+          <div class="war-12-seats-grid ${ui.mobileSeatsOpen ? '' : 'hidden md:grid'}">
             ${ring1List.map((p, idx) => `
               <button type="button" onclick="window.TACTIKOPS_WAR.selectMemberFromSearch('${p.memberId}')" class="war-seat-pill-card ${p.isOrthogonal ? 'is-ortho' : ''} ${ui.selectedMemberId === p.memberId ? 'is-selected' : ''}">
                 <span class="flex items-center justify-between gap-1 text-[10.5px]">
                   <span class="mono-num font-bold ${p.isOrthogonal ? 'text-accent-2' : 'text-muted'}" dir="ltr">#${idx + 1}</span>
                   <span class="${p.isOrthogonal ? 'text-accent-2 font-bold' : 'text-muted'}">${p.isOrthogonal ? (isAr ? 'قائد' : 'Lead') : (isAr ? 'زاوية' : 'Corner')}</span>
                 </span>
-                <strong class="text-xs font-extrabold text-[#EAECEF] truncate">${esc(p.member.name.split('|')[0].trim())}</strong>
+                <strong class="text-xs font-extrabold text-[#EAECEF] truncate">${esc(getMemberDisplayName(p.member, idx + 1))}</strong>
               </button>
             `).join('')}
           </div>
@@ -4346,18 +4472,17 @@ window.TACTIKOPS_WAR = (() => {
             </div>
             <p class="text-xs sm:text-sm font-bold text-[#C7CDD8]">${esc(warState.allianceName || (isAr ? 'التحالف' : 'Alliance'))} • ${esc(timeDisplay)}</p>
 
-            <!-- Allowed 1st-Slot Joiner Heroes Box -->
+            <!-- Strict Trap-Only Slot 1 Damage-Boost Heroes (Zero Defense Hero Mixing) -->
             <div class="p-3 rounded bg-[#14100C] border border-[#FF6B1A]/45 space-y-1">
-              <strong class="text-xs font-extrabold text-accent-2 block">${esc(t('v25.warJoinerBoxTitle'))}</strong>
+              <strong class="text-xs font-extrabold text-accent-2 block">${isAr ? 'الخانة 1: أبطال زيادة الضرر فقط (أعلى 4 مهارات بالمستوى):' : 'Slot 1: Damage-boost heroes only (top 4 skill levels):'}</strong>
               <p class="mono-num text-sm font-extrabold text-[#EAECEF] ltr-num" dir="ltr">${esc(getJoinerHeroesDisplay(warState))}</p>
-              <p class="text-[11px] text-muted">${esc(t('v25.warJoinerRuleNote'))}</p>
             </div>
 
             <!-- 12 Inner Seats Preview -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1">
               ${ring1List.map((p, idx) => `
                 <div class="px-2.5 py-1.5 rounded bg-[#080A0D] border ${p.isOrthogonal ? 'border-[#FF6B1A]/40' : 'border-white/[0.08]'} flex items-center justify-between gap-1.5 text-xs">
-                  <span class="truncate font-bold text-[#EAECEF]">${idx + 1}. ${esc(p.member.name.split('|')[0].trim())}</span>
+                  <span class="truncate font-bold text-[#EAECEF]">${idx + 1}. ${esc(getMemberDisplayName(p.member, idx + 1))}</span>
                   <span class="mono-num text-[10.5px] text-muted ltr-num shrink-0" dir="ltr">(${p.x},${p.y})</span>
                 </div>
               `).join('')}
@@ -4383,6 +4508,11 @@ window.TACTIKOPS_WAR = (() => {
       `;
     }
 
+    const hasRealMetrics = hasRealRosterData(warState);
+    const advSummaryBadge = hasRealMetrics
+      ? `${layout.stats.count}/100 • ${layout.stats.avgMqs}/100`
+      : `${layout.stats.count}/100`;
+
     root.innerHTML = `
       <div class="tool-progress-track" aria-hidden="true">
         <div class="tool-progress-fill" style="width: ${Math.round((step / 3) * 100)}%"></div>
@@ -4393,31 +4523,22 @@ window.TACTIKOPS_WAR = (() => {
       <div class="p-4 sm:p-6 space-y-5">
         ${stepBodyHtml}
 
-        <!-- Collapsed Drawer: Advanced Leader Tools (Garrison Calc, Attendance Heatmap, Member Score, Fewest Teleports, Trap vs Defense) -->
+        <!-- Collapsed Drawer: Advanced Leader Tools -->
         <details id="war-controls-drawer" class="adv-drawer controls-drawer" ${ui.controlsOpen ? 'open' : ''} ontoggle="window.TACTIKOPS_WAR.onToggleControls(this.open)">
           <summary>
             <span class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${esc(t('v25.warAdvToolsTitle'))}</span>
             <span class="flex items-center gap-2 text-xs text-muted">
-              <span class="mono-num text-[11px] text-accent-2 ltr-num" dir="ltr">${layout.stats.count}/100 • ${layout.stats.avgMqs}/100</span>
+              <span class="mono-num text-[11px] text-accent-2 ltr-num" dir="ltr">${esc(advSummaryBadge)}</span>
               <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
               </svg>
             </span>
           </summary>
           <div class="adv-drawer-body space-y-4">
-            <!-- Garrison Defender Calc + Leviathan Trap vs Defense -->
-            ${renderWarCombatPanel()}
-
-            <!-- 100-Member Attendance Heatmap -->
-            ${renderAttendanceHeatmap(layout)}
-
-            <!-- Member Score Radial Spotlight -->
-            ${renderMqsRadialSpotlight(layout, diffObj)}
-
-            <!-- Quick Roster/Backup Actions -->
+            <!-- Quick Roster/Backup Actions + Optional Try Example Button -->
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="war-drawer-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance(100)" class="decision-action-btn">
-                ${esc(t('war.loadDemoBtn'))}
+                ${isAr ? 'تجربة مثال' : 'Try Example'}
               </button>
               <button type="button" id="war-add-member-btn" onclick="window.TACTIKOPS_WAR.openMemberModal(null)" class="decision-action-btn">
                 ${esc(t('war.addMemberBtn'))}
@@ -4433,6 +4554,15 @@ window.TACTIKOPS_WAR = (() => {
               </button>
               <input id="war-json-file-input" type="file" accept="application/json,.json" onchange="window.TACTIKOPS_WAR.onJsonFileSelected(this.files && this.files[0])" class="hidden" />
             </div>
+
+            <!-- Leviathan Joiner Checker + Strictly Separated War & Defense Garrison Calculator -->
+            ${renderWarCombatPanel()}
+
+            <!-- 100-Member Attendance Heatmap (Only when real metrics exist) -->
+            ${renderAttendanceHeatmap(layout)}
+
+            <!-- Member Score Radial Spotlight (Only when real metrics exist) -->
+            ${renderMqsRadialSpotlight(layout, diffObj)}
 
             <!-- Sub-Tab Switcher: Fewest Teleports & Obstacles / Members & Score / Weights -->
             <div class="grid grid-cols-3 gap-1.5">
@@ -4532,6 +4662,7 @@ window.TACTIKOPS_WAR = (() => {
     setActive,
     goToStep,
     setTargetMemberCount,
+    toggleMobileSeatsList,
     renameSelectedMember,
     submitQuickRename,
     toggleSimpleBrush,
@@ -4616,6 +4747,8 @@ window.TACTIKOPS_WAR = (() => {
       moveMarkerPinInState,
       removeMarkerPinInState,
       buildTrapOrdersText,
+      buildNeutralAlliance,
+      hasRealRosterData,
       buildDemoAlliance,
       parseCsvRows,
       computeMemberDiff,
