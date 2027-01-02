@@ -76,8 +76,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops24" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops24" />
+  <link rel="manifest" href="manifest.json?v=tactikops25" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops25" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -99,7 +99,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops24" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops25" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -109,7 +109,7 @@
   <div id="stage-backdrop" class="stage-backdrop is-calm-dashboard" aria-hidden="true">
     <canvas id="tactikops-webgl-stage" class="stage-webgl-canvas hidden"></canvas>
     <div id="stage-css-fallback" class="stage-css-fallback">
-      <div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('assets/art/vista-command.webp?v=tactikops24')"></div>
+      <div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('assets/art/vista-command.webp?v=tactikops25')"></div>
     </div>
     <div id="hero-media-slot" class="stage-media-slot hidden"></div>
     <div class="stage-global-scrim"></div>
@@ -120,120 +120,28 @@
   <div id="toast-stack" aria-live="polite" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
 
   <!-- =====================================================================
-       DISCIPLINED TOP HEADER (Matte Solid Bar • Audio Studio • MegaMenu)
+       ULTRA-CLEAN TOP HEADER (Strictly 3 Elements: Logo | AR/EN | More)
        ===================================================================== -->
   <header class="fixed top-0 inset-x-0 z-50 h-14 tac-header">
-    <div class="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
+    <div class="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+      <!-- 1. TactikOps Logo -->
       <a href="#top" onclick="returnToCommandHub(); return false;" class="flex items-center gap-2 min-w-0 focus:outline-none">
         <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polygon points="12,2 21,6.5 21,14 12,22 3,14 3,6.5" />
           <rect x="10.5" y="10" width="3" height="3" fill="currentColor" stroke="none" />
         </svg>
         <span class="brand-tactikops font-bold text-sm sm:text-base whitespace-nowrap">TactikOps</span>
-        <span class="text-white/15 hidden md:inline">/</span>
-        <span data-i18n="header.gameBadge" class="hidden md:inline text-xs font-semibold text-muted whitespace-nowrap">منارة النجاة</span>
       </a>
 
-      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <!-- Live Server & Clock Chip (Opens Schedule / Decision Drawer) -->
-        <button type="button" id="header-server-clock-btn" onclick="openDecisionDrawerModal()" class="header-server-chip hidden md:inline-flex" data-i18n-aria="header.serverClockAria" aria-label="توقيت السيرفر الحي وإعدادات المواعيد">
-          <span class="studio-kicker-dot" aria-hidden="true"></span>
-          <span id="header-server-tag" class="mono-num text-[11px] font-bold text-accent-2 ltr-num" dir="ltr">#41</span>
-          <span class="text-white/20">•</span>
-          <span id="header-server-time" class="mono-num text-[11px] font-bold text-[#EAECEF] ltr-num" dir="ltr">--:--:--</span>
-        </button>
-
-        <!-- Toggle Showcase (?view=showcase) <-> Command Hub (/) -->
-        <button type="button" id="header-quick-mode-btn" onclick="toggleShowcaseView()" class="header-quick-btn" data-i18n-title="header.quickModeTitle" data-i18n-aria="header.quickModeTitle" title="التبديل بين اللوحة الرئيسية والعرض الكامل (Showcase)" aria-label="التبديل بين اللوحة الرئيسية والعرض الكامل (Showcase)" aria-pressed="false">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <rect x="2.5" y="3.5" width="15" height="10.5" />
-            <path d="M7 16.5H13M10 14V16.5" stroke-linecap="square" />
-          </svg>
-          <span id="header-showcase-label" data-i18n="header.showcaseBtn" class="text-[11px] font-bold hidden sm:inline">العرض الكامل</span>
-        </button>
-
-        <!-- Cross-Device Sync Shortcut (TACTIKSYNC1 — Shown sm+ in header; also in Hub Top Bar & MegaMenu) -->
-        <button type="button" id="header-sync-btn" onclick="openSmartSetup(true, 'sync')" class="header-icon-btn hidden sm:inline-flex" data-i18n-aria="header.syncBtnAria" data-i18n-title="header.syncBtnAria" aria-label="مزامنة الأجهزة (TACTIKSYNC1)" title="مزامنة الأجهزة (TACTIKSYNC1)">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M4.5 8.5A6 6 0 0 1 15 6M15.5 11.5A6 6 0 0 1 5 14" stroke-linecap="square" />
-            <path d="M13 3.5L15.5 6L12.5 7.5M7 16.5L4.5 14L7.5 12.5" stroke-linecap="square" />
-          </svg>
-        </button>
-
-        <!-- Optional Tactical Audio Studio (Muted & Off by Default • Zero Autoplay) -->
-        <div id="header-audio-wrap" class="header-audio-wrap hidden sm:block">
-          <button type="button" id="header-audio-btn" onclick="toggleAudioStudioPopover()" class="header-audio-btn" data-i18n-aria="studio.audioAria" aria-label="استوديو الصوت التكتيكي" aria-expanded="false">
-            <svg id="header-audio-icon-off" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <path d="M3 8H6.5L11 4.5V15.5L6.5 12H3V8Z" stroke-linejoin="miter" />
-              <path d="M14 7.5L18 12.5M18 7.5L14 12.5" stroke-linecap="square" />
-            </svg>
-            <svg id="header-audio-icon-on" class="w-3.5 h-3.5 shrink-0 hidden" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <path d="M3 8H6.5L11 4.5V15.5L6.5 12H3V8Z" stroke-linejoin="miter" />
-              <path d="M14 7C15.2 8.2 15.2 11.8 14 13M16.2 5C18.3 7.4 18.3 12.6 16.2 15" stroke-linecap="square" />
-            </svg>
-            <span class="audio-eq-bars hidden sm:inline-flex" aria-hidden="true">
-              <span class="audio-eq-bar" style="height:4px"></span>
-              <span class="audio-eq-bar" style="height:8px"></span>
-              <span class="audio-eq-bar" style="height:5px"></span>
-            </span>
-          </button>
-
-          <div id="audio-studio-popover" class="audio-studio-popover hidden space-y-3" role="region" data-i18n-aria="studio.audioAria" aria-label="استوديو الصوت التكتيكي">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
-              <span data-i18n="studio.audioTitle" class="text-xs font-extrabold text-[#EAECEF]">استوديو الصوت التكتيكي</span>
-              <button type="button" id="audio-mute-pill" onclick="toggleAudioMasterMute()" class="audio-state-pill cursor-pointer">مكتوم</button>
-            </div>
-
-            <div class="space-y-2">
-              <button type="button" id="audio-sfx-btn" onclick="toggleAudioSfx()" class="audio-toggle-row">
-                <span data-i18n="studio.audioSfxLabel">مؤثرات الواجهة النظيفة</span>
-                <span id="audio-sfx-state" class="audio-state-pill">مطفأ</span>
-              </button>
-
-              <button type="button" id="audio-ambient-btn" onclick="toggleAudioAmbient()" class="audio-toggle-row" disabled>
-                <span data-i18n="studio.audioAmbientLabel">الخلفية الصوتية (MP3 اختياري)</span>
-                <span id="audio-ambient-state" class="audio-state-pill">غير مرفق</span>
-              </button>
-            </div>
-
-            <div class="space-y-1.5 pt-1">
-              <div class="flex items-center justify-between text-[11px] font-bold">
-                <span data-i18n="studio.audioVolume" class="text-muted">مستوى الصوت</span>
-                <span id="audio-vol-label" class="mono-num text-accent-2 ltr-num" dir="ltr">65%</span>
-              </div>
-              <input id="audio-vol-slider" type="range" min="0" max="100" value="65" oninput="onAudioVolumeInput(this.value)" class="tac-range" />
-            </div>
-
-            <p data-i18n="studio.audioDefaultNote" class="text-[10.5px] text-muted leading-relaxed">مطفأ افتراضياً — يعمل فقط بتفعيلك الصريح.</p>
-          </div>
-        </div>
-
-        <button type="button" id="header-profile-btn" onclick="openSmartSetup(true)" class="header-icon-btn" data-i18n-aria="header.profileBtnAria" data-i18n-title="header.profileBtnTitle" aria-label="الملف التكتيكي" title="تعديل الملف التكتيكي">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
-            <rect x="5.5" y="3.8" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5" />
-            <rect x="11.5" y="8.3" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5" />
-            <rect x="7.5" y="12.8" width="3" height="3.4" fill="#0B0D10" stroke="currentColor" stroke-width="1.5" />
-          </svg>
-          <span id="header-profile-dot" class="header-icon-dot hidden" aria-hidden="true"></span>
-        </button>
-
+      <!-- 2. Language Switcher (AR / EN) + 3. Single "More" Button -->
+      <div class="flex items-center gap-2 shrink-0">
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-btn-ar" onclick="switchLanguage('ar')" class="lang-switch-btn is-active" aria-pressed="true">AR</button>
           <button type="button" id="lang-btn-en" onclick="switchLanguage('en')" class="lang-switch-btn" aria-pressed="false">EN</button>
         </div>
 
-        <button type="button" id="header-plans-btn" onclick="openPlansModal()" class="header-plans-btn hidden sm:inline-flex">
-          <svg class="w-3.5 h-3.5 text-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="square" stroke-linejoin="miter" d="M6 3h12v18l-6-4-6 4V3z" />
-          </svg>
-          <span data-i18n="header.plansBtn">خططي</span>
-          <span id="header-plans-count" class="plans-count-badge mono-num hidden">0</span>
-        </button>
-
-        <button type="button" id="header-menu-btn" onclick="toggleMegaMenu()" class="header-menu-btn" data-i18n-aria="studio.menuAria" aria-label="فتح الفهرس الكامل" aria-expanded="false">
-          <span id="header-menu-label" data-i18n="studio.menuBtn">القائمة</span>
-          <kbd class="kbd-hint" aria-hidden="true">M</kbd>
+        <button type="button" id="header-menu-btn" onclick="toggleMegaMenu()" class="header-menu-btn" data-i18n-aria="v25.moreBtnAria" aria-label="المزيد من الأدوات والإعدادات" aria-expanded="false">
+          <span id="header-menu-label" data-i18n="v25.moreBtn">المزيد</span>
           <span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
       </div>
@@ -249,43 +157,120 @@
   </nav>
 
   <!-- =====================================================================
-       FULL-SCREEN EDITORIAL MEGAMENU (#editorial-mega-menu • M / Esc)
+       CLEAN "MORE" DRAWER (#editorial-mega-menu • M / Esc)
+       Server & Timezone • Phone/PC Sync • Cinematic View • Unit Guide • Sound
        ===================================================================== -->
-  <div id="editorial-mega-menu" class="editorial-mega-menu hidden" role="dialog" aria-modal="true" aria-labelledby="mega-menu-heading">
-    <div class="mega-grid">
-      <div class="space-y-3">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
-          <span id="mega-menu-heading" data-i18n="studio.menuTitle" class="studio-kicker">
-            <span class="studio-kicker-dot" aria-hidden="true"></span>
-            <span>فهرس العمليات — TACTIKOPS</span>
-          </span>
-          <button type="button" onclick="toggleMegaMenu(false)" class="btn-ghost px-3 py-1.5 text-xs font-bold">
-            <span data-i18n="studio.menuClose">إغلاق</span>
-            <span class="mono-num text-[10px] text-muted ms-1" dir="ltr">ESC</span>
-          </button>
+  <div id="editorial-mega-menu" class="editorial-mega-menu hidden" role="dialog" aria-modal="true" aria-labelledby="mega-menu-heading" onclick="if(event.target===this) toggleMegaMenu(false)">
+    <div class="more-drawer-shell">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+        <div class="flex items-center gap-2">
+          <span class="studio-kicker-dot" aria-hidden="true"></span>
+          <h2 id="mega-menu-heading" data-i18n="v25.moreTitle" class="font-display text-base sm:text-lg font-extrabold text-[#EAECEF]">المزيد</h2>
         </div>
+        <button type="button" onclick="toggleMegaMenu(false)" class="btn-ghost px-3.5 py-2 text-xs font-bold min-h-[40px]">
+          <span data-i18n="studio.menuClose">إغلاق</span>
+        </button>
+      </div>
 
-        <div id="mega-menu-list" class="space-y-2.5"></div>
+      <!-- Simple Player-First Items -->
+      <div class="space-y-2.5">
+        <button type="button" id="more-item-server" onclick="toggleMegaMenu(false); openDecisionDrawerModal();" class="more-drawer-item">
+          <span class="more-item-icon" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3.5 2" stroke-linecap="square" />
+            </svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <strong data-i18n="v25.moreServerTitle" class="block text-sm font-extrabold text-[#EAECEF]">تغيير السيرفر وتوقيته</strong>
+            <span data-i18n="v25.moreServerSub" class="block text-xs text-muted mt-0.5">قالب السيرفر، وقت الريسيت، وموعد الفخ والتقويم</span>
+          </span>
+          <span id="more-server-chip" class="mono-num text-xs font-bold text-accent-2 ltr-num shrink-0" dir="ltr">#41</span>
+        </button>
 
-        <!-- Quick Hub, Plans, Calendar & Sync Row inside MegaMenu -->
-        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.08]">
-          <button type="button" onclick="toggleMegaMenu(false); returnToCommandHub();" class="btn-molten px-3.5 py-2 text-xs font-bold">
-            <span data-i18n="v24.megaGoHub">اللوحة الرئيسية (Command Hub)</span>
+        <button type="button" id="more-item-sync" onclick="toggleMegaMenu(false); openSmartSetup(true, 'sync');" class="more-drawer-item">
+          <span class="more-item-icon" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 10A7 7 0 0 1 18 7M19 14A7 7 0 0 1 6 17" stroke-linecap="square" />
+              <path d="M15 4.5L18.5 7L15 9M9 19.5L5.5 17L9 15" stroke-linecap="square" />
+            </svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <strong data-i18n="v25.moreSyncTitle" class="block text-sm font-extrabold text-[#EAECEF]">مزامنة الجوال والبي سي</strong>
+            <span data-i18n="v25.moreSyncSub" class="block text-xs text-muted mt-0.5">انقل إعداداتك وخططك وخريطة الفخ بدون حساب</span>
+          </span>
+        </button>
+
+        <button type="button" id="more-item-showcase" onclick="toggleMegaMenu(false); openShowcaseView(true);" class="more-drawer-item">
+          <span class="more-item-icon" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="12.5" />
+              <path d="M8 20H16M12 16.5V20" stroke-linecap="square" />
+            </svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <strong data-i18n="v25.moreShowcaseTitle" class="block text-sm font-extrabold text-[#EAECEF]">العرض السينمائي</strong>
+            <span data-i18n="v25.moreShowcaseSub" class="block text-xs text-muted mt-0.5">استعراض المنصة الكامل بالخلفيات التفاعلية</span>
+          </span>
+        </button>
+
+        <button type="button" id="more-item-plans" onclick="toggleMegaMenu(false); openPlansModal();" class="more-drawer-item">
+          <span class="more-item-icon" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="square" d="M6 3h12v18l-6-4-6 4V3z" />
+            </svg>
+          </span>
+          <span class="min-w-0 flex-1">
+            <strong data-i18n="v25.morePlansTitle" class="block text-sm font-extrabold text-[#EAECEF]">خططي المحفوظة</strong>
+            <span data-i18n="v25.morePlansSub" class="block text-xs text-muted mt-0.5">استعرض أو قارن خطط التدريب المحفوظة محلياً</span>
+          </span>
+          <span id="header-plans-count" class="plans-count-badge mono-num hidden" dir="ltr">0</span>
+        </button>
+
+        <!-- Unit Inspector Accordion inside "More" -->
+        <details id="more-units-details" class="adv-drawer controls-drawer">
+          <summary>
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <polygon points="12,2 20,6 20,14 12,22 4,14 4,6" />
+              </svg>
+              <span data-i18n="v25.moreUnitsTitle" class="text-sm font-extrabold text-[#EAECEF]">استعراض الوحدات</span>
+            </span>
+            <svg class="w-4 h-4 adv-chevron text-muted" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+            </svg>
+          </summary>
+          <div class="adv-drawer-body">
+            <div id="more-units-grid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </details>
+
+        <!-- Sound Controls (Strictly Muted by Default • Zero Autoplay) -->
+        <div class="p-3.5 rounded bg-[#0B0D10] border border-white/[0.09] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <strong data-i18n="v25.moreAudioTitle" class="text-sm font-extrabold text-[#EAECEF] block">الصوت (مكتوم افتراضياً)</strong>
+              <span data-i18n="studio.audioDefaultNote" class="text-[11px] text-muted block">مطفأ افتراضياً — يعمل فقط بتفعيلك الصريح.</span>
+            </div>
+            <button type="button" id="audio-mute-pill" onclick="toggleAudioMasterMute()" class="audio-state-pill cursor-pointer px-3 py-1.5">مكتوم</button>
+          </div>
+          <button type="button" id="audio-sfx-btn" onclick="toggleAudioSfx()" class="audio-toggle-row">
+            <span data-i18n="studio.audioSfxLabel">مؤثرات الواجهة النظيفة</span>
+            <span id="audio-sfx-state" class="audio-state-pill">مطفأ</span>
           </button>
-          <button type="button" onclick="toggleMegaMenu(false); openPlansModal();" class="btn-ghost px-3.5 py-2 text-xs font-bold">
-            <span data-i18n="header.plansBtn">خططي</span>
-          </button>
-          <button type="button" onclick="toggleMegaMenu(false); openDecisionDrawerModal();" class="btn-ghost px-3.5 py-2 text-xs font-bold">
-            <span data-i18n="studio.ch01OpenDrawer">تقويم .ics وخطة الأسبوع</span>
-          </button>
-          <button type="button" onclick="toggleMegaMenu(false); openSmartSetup(true, 'sync');" class="btn-ghost px-3.5 py-2 text-xs font-bold">
-            <span data-i18n="sync.tabSync">مزامنة الأجهزة (PC / جوال)</span>
-          </button>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span data-i18n="studio.audioVolume" class="text-muted">مستوى الصوت</span>
+              <span id="audio-vol-label" class="mono-num text-accent-2 ltr-num" dir="ltr">65%</span>
+            </div>
+            <input id="audio-vol-slider" type="range" min="0" max="100" value="65" oninput="onAudioVolumeInput(this.value)" class="tac-range" />
+          </div>
         </div>
       </div>
 
-      <!-- Live Studio Key-Art Preview Card (Updates on Hover/Selection) -->
-      <div id="mega-menu-preview" class="mega-preview-card"></div>
+      <!-- Hidden anchors kept for showcase menu compatibility -->
+      <div id="mega-menu-list" class="hidden"></div>
+      <div id="mega-menu-preview" class="hidden"></div>
     </div>
   </div>
 
@@ -660,97 +645,110 @@
     </div>
 
     <!-- ===================================================================
-         DASHBOARD-FIRST BENTO COMMAND HUB (Default on / • Matte 90/9/1)
-         Zero WebGL on / • Calm vista-command.webp • 4 Live Doors + Bottom Strip
+         v25 CALM 3-SECOND HOME SCREEN (Default on / • Matte 90/9/1)
+         Zero WebGL on / • Calm vista-command.webp • 3 Big Doors + Quiet Strip
          =================================================================== -->
-    <div id="bento-hud-view" class="max-w-7xl mx-auto px-3.5 sm:px-6 pb-8 space-y-3">
-      <!-- Top Command Bar: Server & Live Clock + Showcase + Sync + Full Calc -->
-      <div class="bento-top-bar">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
-          <span class="studio-kicker-dot" aria-hidden="true"></span>
-          <h1 data-i18n="v24.hubTitle" class="font-display text-sm sm:text-base font-extrabold text-[#EAECEF] whitespace-nowrap">لوحة القيادة الرئيسية</h1>
-          <span class="text-white/15 hidden sm:inline">|</span>
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#080A0D] border border-white/[0.10] text-xs">
-            <span id="bento-top-server-label" class="mono-num font-extrabold text-accent-2 ltr-num" dir="ltr">#41</span>
-            <span class="text-white/20">•</span>
-            <span id="bento-server-clock" class="mono-num font-bold text-[#EAECEF] ltr-num" dir="ltr">--:--:--</span>
-            <span id="bento-offset-chip" class="mono-num text-[10px] text-muted ltr-num hidden sm:inline" dir="ltr">UTC+0</span>
-          </div>
-          <span class="mono-num text-[11px] text-muted hidden lg:inline">
-            <span data-i18n="v24.localTimeLabel">جهازك</span>:
-            <strong id="bento-local-clock" class="text-[#C7CDD8] ltr-num" dir="ltr">--:--:--</strong>
-          </span>
+    <div id="bento-hud-view" class="home-stage-wrap max-w-3xl mx-auto px-4 sm:px-6 pb-10">
+      <div class="home-center-stack">
+        <!-- 1. Clear Single Question Heading -->
+        <div class="text-center space-y-3">
+          <h1 data-i18n="v25.homeHeading" class="font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold text-[#EAECEF] leading-tight">
+            وش تحتاج الحين؟
+          </h1>
+
+          <!-- 2. Single Slim Clickable Status Line (Opens Server & Time Settings) -->
+          <button type="button" id="home-status-pill" onclick="openDecisionDrawerModal()" class="home-status-pill" data-i18n-aria="v25.statusPillAria" aria-label="تغيير السيرفر وتوقيته">
+            <span id="home-status-dot" class="decision-dot is-hold shrink-0" aria-hidden="true"></span>
+            <span id="home-status-server" class="font-bold text-[#EAECEF] whitespace-nowrap">سيرفر #41</span>
+            <span class="text-white/20" aria-hidden="true">•</span>
+            <span class="text-muted whitespace-nowrap">
+              <span data-i18n="v25.resetInLabel">الريسيت بعد</span>
+              <strong id="home-reset-clock" class="mono-num text-[#EAECEF] ltr-num ms-1" dir="ltr">--:--:--</strong>
+            </span>
+            <span class="text-white/20" aria-hidden="true">•</span>
+            <span id="home-status-day" class="text-[#C7CDD8] font-semibold truncate">غير نشط الآن</span>
+            <span id="home-status-badge" class="verify-chip is-expected shrink-0">متوقَّع</span>
+          </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="bento-open-showcase-btn" onclick="openShowcaseView()" class="spatial-back-btn">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <rect x="2.5" y="3.5" width="15" height="10.5" />
-              <path d="M7 16.5H13M10 14V16.5" stroke-linecap="square" />
-            </svg>
-            <span data-i18n="v24.showcaseBtn">العرض الكامل / Showcase</span>
+        <!-- 3. Three Big, Touch-Friendly Door Cards (< 6 words each, >= 56px tall) -->
+        <div id="home-doors-grid" class="home-doors-grid">
+          <button type="button" id="home-door-troops" onclick="enterToolFromDiorama('troops')" class="home-door-card">
+            <span class="home-door-icon" aria-hidden="true">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <polygon points="12,3 20,7 20,14 12,21 4,14 4,7" />
+                <path stroke-linecap="square" d="M12 8v7M9 11.5h6" />
+              </svg>
+            </span>
+            <span class="min-w-0 flex-1 space-y-1">
+              <strong data-i18n="v25.doorTroopsTitle" class="block font-display text-base sm:text-lg font-extrabold text-[#EAECEF] leading-snug">احسب تدريب جنودك</strong>
+              <span data-i18n="v25.doorTroopsSub" class="block text-xs sm:text-sm text-muted leading-snug">كم جندي ونقطة تجيب؟</span>
+            </span>
+            <span class="home-door-arrow" aria-hidden="true">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
+              </svg>
+            </span>
           </button>
-          <button type="button" onclick="openSmartSetup(true, 'sync')" class="btn-ghost px-3 py-1.5 text-xs font-bold">
-            <span data-i18n="v24.syncBtn">مزامنة الأجهزة</span>
+
+          <button type="button" id="home-door-war" onclick="enterToolFromDiorama('war')" class="home-door-card">
+            <span class="home-door-icon" aria-hidden="true">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="9" y="9" width="6" height="6" />
+                <rect x="3" y="3" width="4" height="4" />
+                <rect x="17" y="3" width="4" height="4" />
+                <rect x="3" y="17" width="4" height="4" />
+                <rect x="17" y="17" width="4" height="4" />
+              </svg>
+            </span>
+            <span class="min-w-0 flex-1 space-y-1">
+              <strong data-i18n="v25.doorWarTitle" class="block font-display text-base sm:text-lg font-extrabold text-[#EAECEF] leading-snug">رتّب فخ ليفياثان</strong>
+              <span data-i18n="v25.doorWarSub" class="block text-xs sm:text-sm text-muted leading-snug">أماكن 100 عضو وبطاقة الأوامر</span>
+            </span>
+            <span class="home-door-arrow" aria-hidden="true">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
+              </svg>
+            </span>
           </button>
-          <button type="button" onclick="enterToolFromDiorama('troops')" class="btn-ghost px-3 py-1.5 text-xs font-bold">
-            <span data-i18n="v23.bentoFullCalc">الحاسبة الكاملة</span>
-          </button>
-          <button type="button" id="bento-open-menu-btn" onclick="toggleMegaMenu(true)" class="btn-ghost px-3 py-1.5 text-xs font-bold hidden sm:inline-flex">
-            <span data-i18n="v23.bentoOpenMenu">القائمة (M)</span>
+
+          <button type="button" id="home-door-topup" onclick="enterToolFromDiorama('topup')" class="home-door-card">
+            <span class="home-door-icon" aria-hidden="true">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="5" width="18" height="14" />
+                <path stroke-linecap="square" d="M3 10h18M7 15h4" />
+              </svg>
+            </span>
+            <span class="min-w-0 flex-1 space-y-1">
+              <strong data-i18n="v25.doorTopupTitle" class="block font-display text-base sm:text-lg font-extrabold text-[#EAECEF] leading-snug">قارن أسعار الشحن</strong>
+              <span data-i18n="v25.doorTopupSub" class="block text-xs sm:text-sm text-muted leading-snug">أوفر باقة بدون فخاخ أسعار</span>
+            </span>
+            <span class="home-door-arrow" aria-hidden="true">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
+              </svg>
+            </span>
           </button>
         </div>
+
+        <!-- 4. Very Small Quiet Bottom Strip -->
+        <div id="home-quiet-strip" class="home-quiet-strip"></div>
       </div>
-
-      <!-- Single Quick Command Bar ("T9 871", "+6h", "+1d", "+200%", Ctrl+V) -->
-      <form id="bento-cmd-form" onsubmit="submitBentoQuickCommand(event)" class="bento-cmd-bar">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div class="relative flex-1 flex items-center min-w-0">
-            <span class="mono-num text-xs font-bold text-accent-2 px-2.5 select-none shrink-0" dir="ltr">&gt;_</span>
-            <input id="bento-cmd-input" type="text" autocomplete="off" dir="auto" data-i18n-placeholder="v23.bentoCmdPlaceholder" placeholder='أمر سريع: "T9 871" أو "+6h" أو "+200%" أو لصق Ctrl+V...' class="tactik-input flex-1 min-w-0 px-3 py-2 mono-num text-xs sm:text-sm font-bold" />
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" onclick="runBentoQuickCommand('T9 871')" class="quick-chip mono-num" dir="ltr">T9 871</button>
-            <button type="button" onclick="runBentoQuickCommand('+6h')" class="quick-chip mono-num" dir="ltr">+6h</button>
-            <button type="button" onclick="runBentoQuickCommand('+1d')" class="quick-chip mono-num" dir="ltr">+1d</button>
-            <button type="button" onclick="runBentoQuickCommand('+200%')" class="quick-chip mono-num" dir="ltr">+200%</button>
-            <button type="submit" id="bento-cmd-submit" data-i18n="v23.bentoCmdRun" class="btn-molten px-4 py-2 text-xs">تنفيذ</button>
-          </div>
-        </div>
-      </form>
-
-      <!-- 4 Focused Live Bento Door Cards (Fits 1 PC Viewport • Stacks Cleanly on Mobile) -->
-      <div class="bento-hud-grid">
-        <!-- CARD 1: Speedups & Troops Tank -->
-        <section id="bento-tank-card" class="bento-card bento-span-5 space-y-3"></section>
-
-        <!-- CARD 2: Live Server Clock, Reset & Tier 3 Alliance Timers -->
-        <section id="bento-hourglass-card" class="bento-card bento-span-3 space-y-2.5"></section>
-
-        <!-- CARD 3: Interactive Mini Leviathan Trap Map (12 Inner Seats + 100 Members) -->
-        <section id="bento-map-card" class="bento-card bento-span-4 space-y-3"></section>
-
-        <!-- CARD 4: Tier 2 Server Cohort Schedule, Safety-Guarded Decision & Non-Weekly Events -->
-        <section id="bento-decision-card" class="bento-card bento-span-12 space-y-2.5"></section>
-      </div>
-
-      <!-- Compact Bottom Row: Vision Scanner Pro (SOON) + 4 Unit Inspector Shortcuts -->
-      <div id="bento-bottom-row" class="bento-bottom-row"></div>
     </div>
 
     <!-- ===================================================================
-         FOCUSED INTERNAL WORKSPACE (Full 4-Step Calc + Protected Labs)
+         FOCUSED INTERNAL WORKSPACE (Guided Steppers: Training • Trap • Top-Up)
          =================================================================== -->
-    <div id="workspace-view" class="hidden max-w-5xl mx-auto px-3.5 sm:px-6 pb-12 space-y-4">
+    <div id="workspace-view" class="hidden max-w-4xl mx-auto px-3.5 sm:px-6 pb-12 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" id="btn-back-to-table" onclick="returnToCommandHub()" class="spatial-back-btn">
+        <button type="button" id="btn-back-to-table" onclick="returnToCommandHub()" class="spatial-back-btn min-h-[44px]">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M12.5 5L7.5 10L12.5 15" stroke-linecap="square" />
           </svg>
-          <span data-i18n="v24.backToHubBtn">العودة للوحة الرئيسية</span>
+          <span data-i18n="v25.backHomeBtn">الرئيسية</span>
         </button>
 
-        <button type="button" id="workspace-radar-chip" onclick="openDecisionDrawerModal()" class="spatial-mini-clock">
+        <button type="button" id="workspace-radar-chip" onclick="openDecisionDrawerModal()" class="spatial-mini-clock min-h-[44px]">
           <span id="workspace-decision-dot" class="decision-dot is-hold" aria-hidden="true"></span>
           <span id="workspace-decision-word" class="text-xs font-extrabold text-[#EAECEF]">وفّر</span>
           <span class="text-white/20">•</span>
@@ -758,8 +756,8 @@
         </button>
       </div>
 
-      <!-- Primary Tool Switcher (With GPU Sliding Active Pill & PC Shortcut Hints) -->
-      <nav id="primary-tool-switcher" data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher has-sliding-pill">
+      <!-- Primary Tool Switcher (3 Public Tools • Pro Hidden Unless ?lab=pro) -->
+      <nav id="primary-tool-switcher" data-i18n-aria="nav.aria" aria-label="أدوات TactikOps" class="tool-switcher has-sliding-pill has-pro-tab">
         <span id="tool-tab-pill" class="tool-tab-pill" aria-hidden="true"></span>
         <button type="button" id="tool-tab-troops" onclick="switchActiveTool('troops')" class="tool-tab-btn is-active" aria-pressed="true">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -767,26 +765,8 @@
             <path stroke-linecap="square" d="M12 8v7M9 11.5h6" />
           </svg>
           <span data-i18n="nav.troopCalc" class="tool-tab-label">حاسبة التدريب</span>
-          <kbd class="kbd-hint" aria-hidden="true">1</kbd>
         </button>
-        <button type="button" id="tool-tab-topup" onclick="switchActiveTool('topup')" class="tool-tab-btn" aria-pressed="false">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" />
-            <path stroke-linecap="square" d="M3 10h18M7 15h4" />
-          </svg>
-          <span data-i18n="nav.topupCalc" class="tool-tab-label">مقارِن الشحن</span>
-          <span id="topup-tab-soon-badge" data-i18n="nav.soonBadge" class="tab-soon-badge">قريباً</span>
-          <kbd class="kbd-hint" aria-hidden="true">2</kbd>
-        </button>
-        <button type="button" id="tool-tab-pro" onclick="switchActiveTool('pro')" class="tool-tab-btn hidden" aria-pressed="false">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="square" d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
-            <path stroke-linecap="square" d="M7 12h10" />
-          </svg>
-          <span data-i18n="nav.proCalc" class="tool-tab-label">ماسح الصور — Pro</span>
-          <kbd class="kbd-hint" aria-hidden="true">3</kbd>
-        </button>
-        <button type="button" id="tool-tab-war" onclick="switchActiveTool('war')" class="tool-tab-btn hidden" aria-pressed="false">
+        <button type="button" id="tool-tab-war" onclick="switchActiveTool('war')" class="tool-tab-btn" aria-pressed="false">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="9" y="9" width="6" height="6" />
             <rect x="3" y="3" width="4" height="4" />
@@ -794,136 +774,226 @@
             <rect x="3" y="17" width="4" height="4" />
             <rect x="17" y="17" width="4" height="4" />
           </svg>
-          <span data-i18n="nav.warCalc" class="tool-tab-label">غرفة التحالف — R4/R5</span>
-          <kbd class="kbd-hint" aria-hidden="true">4</kbd>
+          <span data-i18n="nav.warCalc" class="tool-tab-label">فخ ليفياثان</span>
+        </button>
+        <button type="button" id="tool-tab-topup" onclick="switchActiveTool('topup')" class="tool-tab-btn" aria-pressed="false">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" />
+            <path stroke-linecap="square" d="M3 10h18M7 15h4" />
+          </svg>
+          <span data-i18n="nav.topupCalc" class="tool-tab-label">مقارِن الشحن</span>
+        </button>
+        <button type="button" id="tool-tab-pro" onclick="switchActiveTool('pro')" class="tool-tab-btn hidden" aria-pressed="false">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="square" d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
+            <path stroke-linecap="square" d="M7 12h10" />
+          </svg>
+          <span data-i18n="nav.proCalc" class="tool-tab-label">ماسح الصور</span>
         </button>
       </nav>
 
-      <!-- TOOL 1: TROOP CALCULATOR -->
+      <!-- TOOL 1: GUIDED 3-STEP TROOP TRAINING CALCULATOR -->
       <section id="wizard-shell" class="tac-shell">
         <div class="tool-progress-track" aria-hidden="true">
-          <div id="wizard-progress-fill" class="tool-progress-fill" style="width: 25%"></div>
+          <div id="wizard-progress-fill" class="tool-progress-fill" style="width: 33%"></div>
         </div>
-        <nav id="wizard-crumb-bar" data-i18n-aria="stepper.aria" aria-label="مسار الحسبة" class="focus-crumb-bar"></nav>
+        <nav id="wizard-crumb-bar" data-i18n-aria="stepper.aria" aria-label="خطوات الحسبة" class="guided-stepper-bar"></nav>
 
-        <div class="p-4 sm:p-6">
-          <div id="wizard-step-1" class="wizard-panel space-y-4">
-            <h2 data-i18n="step1.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">اختر هدف الحسبة</h2>
-            <div id="step1-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+        <div class="p-4 sm:p-6 space-y-5">
+          <!-- STEP 1: Choose Event + Tier (T5–T10) -->
+          <div id="wizard-step-1" class="wizard-panel space-y-5">
+            <div class="space-y-3">
+              <h2 data-i18n="v25.trStep1EventQ" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">أي فعالية تحسب لها؟</h2>
+              <div id="tr-step1-events" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <div class="tac-section space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 data-i18n="v25.trStep1TierQ" class="font-display text-base font-extrabold text-[#EAECEF]">اختر فئة الجنود</h3>
+                <span id="tr-step1-tier-pts" class="mono-num text-xs font-bold text-accent-2 ltr-num" dir="ltr">T9 • 22 pts</span>
+              </div>
+              <div id="tr-step1-tiers" class="grid grid-cols-3 sm:grid-cols-6 gap-2" dir="ltr"></div>
+            </div>
+
+            <div class="pt-1 flex justify-end">
+              <button type="button" id="tr-step1-next" onclick="goToStep(2, true)" class="btn-molten w-full sm:w-auto min-w-[180px] min-h-[48px] px-6 py-3 text-sm sm:text-base">
+                <span data-i18n="v25.nextStepBtn">التالي</span>
+              </button>
+            </div>
           </div>
 
+          <!-- STEP 2: Add Speedups (+1h/+6h/+1d/Clear) + Account Level (4 buttons, zero % typing) -->
           <div id="wizard-step-2" class="wizard-panel hidden space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 data-i18n="step2.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">التكوين والكمية</h2>
-              <span id="step2-mode-caption" class="mono-num text-xs text-muted"></span>
-            </div>
-            <div id="unit-class-grid" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
-            <div id="calc-mode-input-area" class="tac-section"></div>
-            <div id="step2-nav-bar" class="pt-1"></div>
-
-            <details id="step2-controls-drawer" class="adv-drawer controls-drawer">
-              <summary>
-                <span data-i18n="spatial.controlsLabel">ضبط وتفاصيل</span>
-                <span class="flex items-center gap-2 text-xs text-muted">
-                  <span id="step2-controls-summary" class="mono-num text-[11px] text-accent-2">T9</span>
-                  <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
-                  </svg>
-                </span>
-              </summary>
-              <div class="adv-drawer-body space-y-4">
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" id="op-btn-new" onclick="setTroopMode('new')" data-i18n="step2.opNew" class="mode-tab-btn">تدريب جديد</button>
-                  <button type="button" id="op-btn-promote" onclick="setTroopMode('promote')" class="mode-tab-btn">
-                    <span data-i18n="step2.opPromote">ترقية جنود</span>
-                    <span data-i18n="step2.opPromoteNote" class="mono-num text-[11px] text-muted ms-1">Lv.10+</span>
-                  </button>
-                </div>
-                <div id="tier-selector-container" class="tac-section space-y-2.5"></div>
-                <div class="tac-section space-y-3">
-                  <div class="flex items-center justify-between gap-2">
-                    <span data-i18n="step2.eventTitle" class="text-xs font-bold text-muted uppercase tracking-wider">الفعالية</span>
-                    <span data-i18n="step2.eventSub" class="mono-num text-xs text-muted">دقة 100%</span>
-                  </div>
-                  <div id="event-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                  <div id="event-points-panel"></div>
-                </div>
-                <div class="pt-3 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
-                  <button type="button" onclick="goToStep(1, true)" data-i18n="step2.changeGoal" class="btn-ghost py-2 px-4 text-xs font-bold">تغيير الهدف</button>
-                  <button type="button" onclick="goToStep(3, true, true)" data-i18n="step2.editBatch" class="btn-ghost py-2 px-4 text-xs font-bold">الدفعة</button>
-                </div>
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 data-i18n="v25.trStep2SpeedQ" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">كم عندك تسريعات؟</h2>
+                <span id="tr-step2-total-time" class="mono-num text-sm font-extrabold text-accent-2">1ي</span>
               </div>
-            </details>
+
+              <!-- Training Speedups -->
+              <div class="p-3.5 rounded bg-[#080A0D] border border-white/[0.08] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-i18n="v25.trainSpeedupsLabel" class="text-xs sm:text-sm font-bold text-[#EAECEF]">تسريع التدريب</span>
+                  <strong id="tr-train-speed-val" class="mono-num text-xs sm:text-sm font-extrabold text-accent-2">1ي</strong>
+                </div>
+                <div id="tr-train-speed-btns" class="grid grid-cols-4 gap-2"></div>
+              </div>
+
+              <!-- General Speedups -->
+              <div class="p-3.5 rounded bg-[#080A0D] border border-white/[0.08] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-i18n="v25.genSpeedupsLabel" class="text-xs sm:text-sm font-bold text-[#EAECEF]">التسريع العام</span>
+                  <strong id="tr-gen-speed-val" class="mono-num text-xs sm:text-sm font-extrabold text-[#EAECEF]">0س</strong>
+                </div>
+                <div id="tr-gen-speed-btns" class="grid grid-cols-4 gap-2"></div>
+              </div>
+            </div>
+
+            <!-- Account Level (4 Zero-Typing Buttons) -->
+            <div class="tac-section space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 data-i18n="v25.trStep2LevelQ" class="font-display text-base font-extrabold text-[#EAECEF]">مستوى حسابك</h3>
+                <span id="tr-step2-speed-badge" class="mono-num text-xs font-bold text-accent-2 ltr-num" dir="ltr">+120%</span>
+              </div>
+              <div id="tr-level-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+              <!-- Subtle Link to Open ONLY the 2 Barracks Time Fields -->
+              <div class="pt-1">
+                <button type="button" id="tr-barracks-toggle-btn" onclick="toggleGuidedBarracksDeduce()" class="text-xs font-bold text-accent-2 hover:text-[#EAECEF] underline underline-offset-4 cursor-pointer">
+                  <span data-i18n="v25.barracksExactLink">تبي دقة أعلى؟ أدخل وقتي الثكنة</span>
+                </button>
+              </div>
+
+              <div id="tr-barracks-deduce-box" class="hidden p-3.5 rounded bg-[#080A0D] border border-white/[0.09] space-y-3">
+                <p data-i18n="v25.barracksExactHint" class="text-xs text-muted">أدخل وقت التدريب الافتراضي والفعلي (بالثواني أو صيغة 01:30:00) لحساب سرعتك بدقة.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="tr-barracks-def" data-i18n="v25.barracksDefLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1">الوقت الافتراضي</label>
+                    <input id="tr-barracks-def" type="text" dir="ltr" inputmode="numeric" placeholder="114101" class="tactik-input w-full px-3 py-2.5 mono-num text-sm text-center min-h-[44px]" />
+                  </div>
+                  <div>
+                    <label for="tr-barracks-act" data-i18n="v25.barracksActLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1">الوقت الفعلي</label>
+                    <input id="tr-barracks-act" type="text" dir="ltr" inputmode="numeric" placeholder="37484" class="tactik-input w-full px-3 py-2.5 mono-num text-sm text-center min-h-[44px]" />
+                  </div>
+                </div>
+                <button type="button" id="tr-barracks-apply-btn" onclick="applyGuidedBarracksDeduction()" class="btn-ghost w-full min-h-[44px] py-2 text-xs font-bold">
+                  <span data-i18n="v25.barracksApplyBtn">حساب سرعتك تلقائياً</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <button type="button" id="tr-step2-back" onclick="goToStep(1, true)" class="btn-ghost min-h-[48px] px-6 py-3 text-sm font-bold">
+                <span data-i18n="v25.backStepBtn">رجوع</span>
+              </button>
+              <button type="button" id="tr-step2-next" onclick="goToStep(3, true)" class="btn-molten min-h-[48px] px-8 py-3 text-sm sm:text-base">
+                <span data-i18n="v25.showResultBtn">عرض النتيجة</span>
+              </button>
+            </div>
           </div>
 
-          <div id="wizard-step-3" class="wizard-panel hidden space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 data-i18n="step3.title" class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">سرعة الدفعة والبوفات</h2>
-              <span id="calibrated-speed-pill" class="mono-num text-xs font-bold text-accent-2">--</span>
-            </div>
+          <!-- STEP 3: Huge Result + 1 Decision Line + Instant Ministry +50% Switch + Edit/Save -->
+          <div id="wizard-step-3" class="wizard-panel hidden space-y-4">
+            <div id="calc-results-area" class="space-y-3"></div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="space-y-2">
-                <label for="inp-batchSize" data-i18n="step3.batchSizeLabel" class="text-xs font-bold text-[#B4BAC5] block">سعة الدفعة (جندي)</label>
-                <input id="inp-batchSize" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchSize', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
-                <div class="flex flex-wrap gap-1.5">
-                  <button type="button" onclick="setCampField('batchSize', 500)" class="quick-chip mono-num">500</button>
-                  <button type="button" onclick="setCampField('batchSize', 800)" class="quick-chip mono-num">800</button>
-                  <button type="button" onclick="setCampField('batchSize', 1000)" class="quick-chip mono-num">1000</button>
-                  <button type="button" onclick="setCampField('batchSize', 1500)" class="quick-chip mono-num">1500</button>
-                  <button type="button" onclick="setCampField('batchSize', 2000)" class="quick-chip mono-num">2000</button>
-                </div>
-              </div>
-
-              <div class="space-y-2">
-                <span data-i18n="step3.batchDurationLabel" class="text-xs font-bold text-[#B4BAC5] block">وقت الدفعة</span>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label for="inp-batchHours" data-i18n="step3.hours" class="text-xs text-muted block mb-1">ساعات</label>
-                    <input id="inp-batchHours" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchHours', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
-                  </div>
-                  <div>
-                    <label for="inp-batchMins" data-i18n="step3.mins" class="text-xs text-muted block mb-1">دقائق</label>
-                    <input id="inp-batchMins" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchMins', this.value)" class="tactik-input w-full px-3 py-2.5 mono-num text-lg font-bold text-center" />
-                  </div>
-                </div>
-                <p id="calibrated-batch-summary" class="text-xs text-muted mono-num">--</p>
-              </div>
-            </div>
-
-            <button type="button" id="btn-save-and-calc" onclick="completeStep3AndCalculate()" class="btn-molten w-full py-3 px-6 text-sm sm:text-base flex items-center justify-center gap-2">
-              <span data-i18n="step3.saveAndCalc">عرض النتيجة</span>
+            <!-- Instant Ministry Buff Switch (+50%) -->
+            <button type="button" id="tr-ministry-switch" onclick="toggleGuidedMinistrySwitch()" class="ministry-instant-switch" aria-pressed="false">
+              <span class="min-w-0 text-start">
+                <strong data-i18n="v25.ministrySwitchQ" class="block text-sm font-extrabold text-[#EAECEF]">عندك بوف الوزارة (+50%)؟</strong>
+                <span id="tr-ministry-switch-sub" class="block text-xs text-muted mt-0.5">يحدّث الرقم فوراً بقانون المقام التراكمي</span>
+              </span>
+              <span id="tr-ministry-switch-pill" class="switch-pill-track" aria-hidden="true">
+                <span class="switch-pill-thumb"></span>
+              </span>
             </button>
 
-            <details id="troop-advanced-drawer" class="adv-drawer controls-drawer">
-              <summary>
-                <span data-i18n="spatial.controlsLabel">ضبط وتفاصيل</span>
-                <span class="flex items-center gap-2 text-xs text-muted">
-                  <span id="adv-cal-summary-badge" class="cal-status-badge">تقديري قابل للمعايرة</span>
-                  <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
-                  </svg>
-                </span>
-              </summary>
-              <div class="adv-drawer-body space-y-5">
-                <div class="space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label for="inp-currentSpeedBuff" data-i18n="step3.currentSpeedLabel" class="text-xs font-bold text-[#B4BAC5]">سرعة التدريب الحالية (%)</label>
-                    <span id="current-speed-denom-pill" class="mono-num text-xs font-bold text-[#EAECEF]" dir="ltr">2.50x</span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <input id="inp-currentSpeedBuff" type="text" lang="en" dir="ltr" inputmode="decimal" oninput="onCurrentSpeedBuffInput(this.value)" class="tactik-input w-28 px-3 py-2 mono-num text-base font-bold text-center" />
-                    <div class="flex flex-wrap gap-1.5 flex-1">
-                      <button type="button" onclick="setCurrentSpeedBuff(50)" class="quick-chip mono-num">+50%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(120)" class="quick-chip mono-num">+120%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(200)" class="quick-chip mono-num">+200%</button>
-                      <button type="button" onclick="setCurrentSpeedBuff(280)" class="quick-chip mono-num">+280%</button>
-                    </div>
-                  </div>
-                  <p data-i18n="step3.currentSpeedHint" class="text-[11.5px] text-muted">تُطبق معادلة المقام التراكمي: الوقت الأساسي ÷ (1 + الحالية + الوزارة + المؤقت)</p>
-                </div>
+            <!-- Primary Actions: Edit / Save / Copy -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <button type="button" id="tr-result-edit-btn" onclick="goToStep(2, true)" class="btn-ghost min-h-[48px] px-4 py-3 text-sm font-bold">
+                <span data-i18n="v25.editBtn">عدّل</span>
+              </button>
+              <button type="button" id="btn-save-plan" onclick="saveCurrentPlan()" class="btn-plan-save min-h-[48px] px-4 py-3 text-sm">
+                <span data-i18n="v25.saveBtn">احفظ</span>
+              </button>
+              <button type="button" id="btn-copy-summary" onclick="copyTroopSummary()" class="btn-molten col-span-2 sm:col-span-1 min-h-[48px] px-4 py-3 text-sm">
+                <span data-i18n="step4.copySummaryBtn">نسخ للتحالف</span>
+              </button>
+            </div>
 
-                <div class="tac-section space-y-2.5">
+            <div id="results-saved-plans-strip" class="hidden tac-section"></div>
+          </div>
+
+          <!-- SINGLE COLLAPSED ADVANCED OPTIONS DRAWER AT BOTTOM OF TOOL 1 -->
+          <details id="troop-advanced-drawer" class="adv-drawer controls-drawer">
+            <summary>
+              <span data-i18n="v25.advancedOptionsTitle" class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">خيارات متقدمة</span>
+              <span class="flex items-center gap-2 text-xs text-muted">
+                <span id="adv-cal-summary-badge" class="cal-status-badge">معايرة • أوامر سريعة • الوحدات</span>
+                <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
+                </svg>
+              </span>
+            </summary>
+            <div class="adv-drawer-body space-y-5">
+              <!-- A. Quick Command Bar (Preserved from v23/v24) -->
+              <form id="bento-cmd-form" onsubmit="submitBentoQuickCommand(event)" class="p-3 rounded bg-[#080A0D] border border-white/[0.08] space-y-2">
+                <span data-i18n="v25.advQuickCmdTitle" class="text-xs font-bold text-[#B4BAC5] block">شريط الأوامر السريع (T9 871 • +6h • +200%)</span>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input id="bento-cmd-input" type="text" autocomplete="off" dir="auto" data-i18n-placeholder="v23.bentoCmdPlaceholder" placeholder='مثال: "T9 871" أو "+6h" أو "+200%"' class="tactik-input flex-1 min-w-0 px-3 py-2 mono-num text-xs font-bold min-h-[42px]" />
+                  <button type="submit" id="bento-cmd-submit" data-i18n="v23.bentoCmdRun" class="btn-molten px-4 py-2 text-xs min-h-[42px]">تنفيذ</button>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" onclick="runBentoQuickCommand('T9 871')" class="quick-chip mono-num" dir="ltr">T9 871</button>
+                  <button type="button" onclick="runBentoQuickCommand('+6h')" class="quick-chip mono-num" dir="ltr">+6h</button>
+                  <button type="button" onclick="runBentoQuickCommand('+1d')" class="quick-chip mono-num" dir="ltr">+1d</button>
+                  <button type="button" onclick="runBentoQuickCommand('+200%')" class="quick-chip mono-num" dir="ltr">+200%</button>
+                </div>
+              </form>
+
+              <!-- B. Calc Mode (By Speedups / By Count / Target Points) + Promote + Unit Class -->
+              <div class="tac-section space-y-3">
+                <div class="grid grid-cols-3 gap-1.5" id="adv-calc-mode-tabs">
+                  <button type="button" id="adv-mode-speedups" onclick="setAdvCalcMode('by_speedups')" data-i18n="v25.modeBySpeedups" class="mode-tab-btn text-xs py-2 is-active">حسب التسريعات</button>
+                  <button type="button" id="adv-mode-count" onclick="setAdvCalcMode('by_count')" data-i18n="v25.modeByCount" class="mode-tab-btn text-xs py-2">حسب العدد</button>
+                  <button type="button" id="adv-mode-points" onclick="setAdvCalcMode('by_target_points')" data-i18n="v25.modeByPoints" class="mode-tab-btn text-xs py-2">حسب هدف النقاط</button>
+                </div>
+                <div id="calc-mode-input-area"></div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="op-btn-new" onclick="setTroopMode('new')" data-i18n="step2.opNew" class="mode-tab-btn text-xs py-2">تدريب جديد</button>
+                  <button type="button" id="op-btn-promote" onclick="setTroopMode('promote')" class="mode-tab-btn text-xs py-2">
+                    <span data-i18n="step2.opPromote">ترقية جنود</span>
+                  </button>
+                </div>
+                <div id="tier-selector-container" class="space-y-2"></div>
+                <div id="unit-class-grid" class="grid grid-cols-3 gap-2"></div>
+                <div id="event-presets-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                <div id="event-points-panel"></div>
+              </div>
+
+              <!-- C. Manual Batch & Speed Buff Calibration -->
+              <div class="tac-section space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label for="inp-batchSize" data-i18n="step3.batchSizeLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1">سعة الدفعة</label>
+                    <input id="inp-batchSize" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchSize', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+                  </div>
+                  <div>
+                    <label for="inp-batchHours" data-i18n="step3.hours" class="text-xs font-bold text-[#B4BAC5] block mb-1">ساعات الدفعة</label>
+                    <input id="inp-batchHours" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchHours', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+                  </div>
+                  <div>
+                    <label for="inp-batchMins" data-i18n="step3.mins" class="text-xs font-bold text-[#B4BAC5] block mb-1">دقائق الدفعة</label>
+                    <input id="inp-batchMins" type="text" lang="en" dir="ltr" inputmode="numeric" oninput="onBatchInput('batchMins', this.value)" class="tactik-input w-full px-3 py-2 mono-num text-sm font-bold text-center" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <label for="inp-currentSpeedBuff" data-i18n="step3.currentSpeedLabel" class="font-bold text-[#B4BAC5]">سرعة التدريب (%)</label>
+                  <div class="flex items-center gap-2">
+                    <input id="inp-currentSpeedBuff" type="text" lang="en" dir="ltr" inputmode="decimal" oninput="onCurrentSpeedBuffInput(this.value)" class="tactik-input w-24 px-2 py-1.5 mono-num text-sm font-bold text-center" />
+                    <span id="current-speed-denom-pill" class="mono-num text-xs font-bold text-accent-2 ltr-num" dir="ltr">2.50x</span>
+                  </div>
+                </div>
+                <div class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
                     <span data-i18n="step3.tempBuffsLabel" class="text-xs font-bold text-[#B4BAC5]">بوفات الأوامر المؤقتة</span>
                     <span id="active-buffs-badge" class="text-xs text-muted">مطفأة</span>
@@ -931,92 +1001,28 @@
                   <div id="temp-buffs-bar" class="flex flex-wrap gap-2"></div>
                   <div id="step3-ministry-preview" class="text-xs text-muted"></div>
                 </div>
-
-                <div id="step3-calibration-box" class="tac-section space-y-3"></div>
-
-                <div class="tac-section space-y-3.5">
-                  <p data-i18n="step3.calendarNote" class="text-xs text-muted">اختر يوم مبارزة التحالف الحالي مرة واحدة للمتابعة التلقائية بـ UTC.</p>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label for="inp-stateNum" data-i18n="step3.stateLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">رقم المقاطعة (اختياري)</label>
-                      <input id="inp-stateNum" type="text" inputmode="numeric" maxlength="8" data-i18n-placeholder="step3.statePh" placeholder="31" oninput="onServerFieldInput(this.value)" class="tactik-input w-full px-3 py-2 mono-num text-center" />
-                    </div>
-                    <div>
-                      <span data-i18n="step3.genLabel" class="text-xs font-bold text-[#B4BAC5] block mb-1.5">جيل الأبطال المفتوح</span>
-                      <div id="step3-gen-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                    </div>
-                  </div>
-                  <div class="space-y-1.5">
-                    <span data-i18n="step3.duelDayLabel" class="text-xs font-bold text-[#B4BAC5] block">يوم مبارزة التحالف الحالي</span>
-                    <div id="step3-duel-day-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                  </div>
-                </div>
-
-                <div class="pt-3 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
-                  <button type="button" onclick="goToStep(2)" data-i18n="step3.backDetails" class="btn-ghost py-2 px-4 text-xs font-bold">رجوع</button>
-                  <span data-i18n="step3.trustNote" class="text-[11px] text-muted">حفظ محلي صامت (localStorage) — بلا تسجيل دخول أو بيانات حساب.</span>
-                </div>
+                <div id="step3-calibration-box" class="space-y-3"></div>
+                <input id="inp-plan-label" type="text" maxlength="44" data-i18n-placeholder="step4.planLabelPh" placeholder="اسم اختياري للخطة عند الحفظ..." class="tactik-input w-full px-3 py-2 text-sm" />
               </div>
-            </details>
-          </div>
 
-          <div id="wizard-step-4" class="wizard-panel hidden space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p id="result-context-line" class="text-xs text-muted"></p>
-              <button type="button" onclick="goToStep(2)" data-i18n="step4.editDetails" class="text-xs font-bold text-accent-2 hover:text-[#EAECEF] transition-colors">تعديل</button>
+              <!-- D. Detailed Analysis, Radar, Comparison & Unit Inspector -->
+              <div id="calc-results-secondary" class="space-y-3"></div>
+              <div id="training-radar-area" class="hidden"></div>
+              <div id="ministry-compare-card" class="hidden"></div>
+              <div id="auto-compare-card" class="hidden"></div>
+              <div id="alliance-duel-reminder-body" class="tac-section space-y-3"></div>
+
+              <!-- E. Unit Guide Shortcuts -->
+              <div class="tac-section space-y-2.5">
+                <span data-i18n="v25.moreUnitsTitle" class="text-xs font-extrabold text-[#EAECEF] block">استعراض الوحدات</span>
+                <div id="adv-units-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+              </div>
             </div>
-            <div id="calc-results-area" class="space-y-3"></div>
-            <button type="button" id="btn-copy-summary" onclick="copyTroopSummary()" class="btn-molten w-full py-3 px-5 text-sm sm:text-base flex items-center justify-center gap-2">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" />
-                <path stroke-linecap="square" d="M5 15H4V4h11v1" />
-              </svg>
-              <span data-i18n="step4.copySummaryBtn">نسخ للتحالف</span>
-            </button>
-
-            <details id="step4-controls-drawer" class="adv-drawer controls-drawer">
-              <summary>
-                <span data-i18n="spatial.controlsLabel">ضبط وتفاصيل</span>
-                <span class="flex items-center gap-2 text-xs text-muted">
-                  <span id="step4-drawer-summary" class="mono-num text-[11px] text-accent-2">--</span>
-                  <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
-                  </svg>
-                </span>
-              </summary>
-              <div class="adv-drawer-body space-y-4">
-                <div id="calc-results-secondary" class="space-y-3"></div>
-                <div id="training-radar-area" class="hidden"></div>
-                <div id="ministry-compare-card" class="hidden"></div>
-                <div id="auto-compare-card" class="hidden"></div>
-                <div id="alliance-duel-reminder-body" class="tac-section space-y-3"></div>
-                <div class="tac-section space-y-2.5">
-                  <input id="inp-plan-label" type="text" maxlength="44" data-i18n-placeholder="step4.planLabelPh" placeholder="اسم اختياري للخطة (مثلاً: يوم التدريب)..." class="tactik-input w-full px-3 py-2 text-sm" />
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button type="button" id="btn-save-plan" onclick="saveCurrentPlan()" class="btn-plan-save py-2.5 px-4 text-sm flex items-center justify-center gap-2">
-                      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="square" d="M6 3h12v18l-6-4-6 4V3z" />
-                      </svg>
-                      <span data-i18n="step4.savePlanBtn">حفظ الخطة</span>
-                    </button>
-                    <button type="button" onclick="startNewCalculation()" data-i18n="step4.newCalcBtn" class="btn-ghost py-2.5 px-4 text-sm font-bold">حسبة جديدة</button>
-                  </div>
-                </div>
-                <div id="results-saved-plans-strip" class="hidden tac-section"></div>
-                <button type="button" id="results-topup-nudge" onclick="switchActiveTool('topup')" class="topup-nudge-link hidden">
-                  <span data-i18n="step4.topupNudge">تحتاج شحناً لإغلاق الصندوق؟ قارن أرخص قناة رسمية لبلدك</span>
-                  <svg class="w-4 h-4 text-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="5" width="18" height="14" />
-                    <path stroke-linecap="square" d="M3 10h18M7 15h4" />
-                  </svg>
-                </button>
-              </div>
-            </details>
-          </div>
+          </details>
         </div>
       </section>
 
-      <!-- TOOL 2: SMART TOP-UP COMPARATOR (ISOLATED BEHIND ?lab=topup) -->
+      <!-- TOOL 2: SMART TOP-UP COMPARATOR (PUBLIC • 2 GUIDED STEPS) -->
       <section id="topup-shell" class="hidden tac-shell">
         <div id="topup-root"></div>
       </section>
@@ -1026,7 +1032,7 @@
         <div id="pro-root"></div>
       </section>
 
-      <!-- TOOL 4: ALLIANCE WAR ROOM (STRICTLY GATED BEHIND ?lab=war) -->
+      <!-- TOOL 4: ALLIANCE WAR ROOM & LEVIATHAN TRAP (PUBLIC • 3 GUIDED STEPS) -->
       <section id="war-shell" class="hidden tac-shell">
         <div id="war-root"></div>
       </section>
@@ -1036,16 +1042,16 @@
          QUIET FOOTER + PERMANENT INDEPENDENT DISCLAIMER & LEGAL LINKS
          =================================================================== -->
     <footer class="relative z-10 bg-[#050608]/95 border-t border-white/[0.08] mt-8">
-      <div class="max-w-7xl mx-auto px-4 sm:px-7 py-6 space-y-2.5 text-xs text-muted">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-2.5 text-xs text-muted">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
-            <button type="button" onclick="openModal('modal-about')" data-i18n="footer.about" class="hover:text-[#EAECEF] transition-colors font-semibold">عن المنصة (v1.0)</button>
+            <button type="button" onclick="openModal('modal-about')" data-i18n="footer.about" class="hover:text-[#EAECEF] transition-colors font-semibold">عن المنصة</button>
             <a href="terms.html" data-i18n="footer.terms" class="hover:text-[#EAECEF] transition-colors font-semibold">الشروط</a>
             <a href="privacy.html" data-i18n="footer.privacy" class="hover:text-[#EAECEF] transition-colors font-semibold">الخصوصية</a>
             <a href="refund.html" data-i18n="footer.refund" class="hover:text-[#EAECEF] transition-colors font-semibold">الاسترجاع</a>
             <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-[#EAECEF] transition-colors font-semibold">اقتراح / تواصل</button>
           </div>
-          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v24</span>
+          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v25</span>
         </div>
         <p data-i18n="footer.disclaimer" class="text-[11.5px] text-muted/85 text-center sm:text-start">
           مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. جميع الأيقونات أصلية 100%.
@@ -1068,6 +1074,8 @@
     <div class="tac-modal p-5 sm:p-6 max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-4">
       <button type="button" onclick="closeModal('modal-decision-drawer')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
       <h2 id="modal-decision-title" data-i18n="spatial.decisionModalTitle" class="font-display text-lg font-extrabold text-[#EAECEF] pl-10 rtl-pl-10">القرار والريسيت الحي</h2>
+
+      <div id="decision-server-controls" class="p-3.5 rounded bg-[#080A0D] border border-white/[0.09] space-y-3"></div>
 
       <section id="server-tactical-strip-wrap" aria-label="Live Decision Bar">
         <div id="live-decision-bar" class="decision-bar">
@@ -1371,14 +1379,14 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops24"></script>
-  <script src="js/data.js?v=tactikops24"></script>
-  <script src="js/audio.js?v=tactikops24"></script>
-  <script src="js/stage.js?v=tactikops24"></script>
-  <script src="js/motion.js?v=tactikops24"></script>
-  <script src="js/topup.js?v=tactikops24"></script>
-  <script src="js/pro.js?v=tactikops24"></script>
-  <script src="js/warroom.js?v=tactikops24"></script>
-  <script src="js/app.js?v=tactikops24"></script>
+  <script src="js/i18n.js?v=tactikops25"></script>
+  <script src="js/data.js?v=tactikops25"></script>
+  <script src="js/audio.js?v=tactikops25"></script>
+  <script src="js/stage.js?v=tactikops25"></script>
+  <script src="js/motion.js?v=tactikops25"></script>
+  <script src="js/topup.js?v=tactikops25"></script>
+  <script src="js/pro.js?v=tactikops25"></script>
+  <script src="js/warroom.js?v=tactikops25"></script>
+  <script src="js/app.js?v=tactikops25"></script>
 </body>
 </html>

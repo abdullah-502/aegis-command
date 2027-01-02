@@ -4686,3 +4686,454 @@ html[dir="rtl"] .studio-chapter-title {
   background-color: #12151A;
   flex-shrink: 0;
 }
+
+/* =====================================================================
+   v25 ADDITIONS: RADICAL PLAYER-FIRST SIMPLIFICATION & GUIDED STEPPERS
+   3-Second Calm Home Screen • Clean "More" Drawer • 1-2-3 Stepper Bar
+   All Primary Touch Targets >= 48px • Matte 90/9/1 • Zero Neon/Glass
+   ===================================================================== */
+.home-stage-wrap {
+  position: relative;
+  z-index: 12;
+  min-height: calc(100svh - 7rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 5.25rem;
+}
+
+.home-center-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.home-status-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: var(--radius-md);
+  background-color: rgba(11, 13, 16, 0.94);
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-mech), background-color 140ms var(--ease-mech);
+}
+.home-status-pill:hover,
+.home-status-pill:focus-visible {
+  border-color: var(--accent);
+  background-color: #141210;
+  outline: none;
+}
+
+.home-doors-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.home-door-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 76px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background-color: #0B0D10;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-inline-start: 3px solid rgba(255, 107, 26, 0.55);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-mech), background-color 150ms var(--ease-mech), transform 150ms var(--ease-mech);
+}
+.home-door-card:hover,
+.home-door-card:focus-visible {
+  border-color: var(--accent);
+  border-inline-start-color: var(--accent);
+  background-color: #141210;
+  outline: none;
+}
+.home-door-card:active {
+  transform: scale(0.992);
+}
+
+.home-door-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-sm);
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.home-door-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: color 140ms var(--ease-mech), transform 140ms var(--ease-mech);
+}
+html[dir="ltr"] .home-door-arrow svg {
+  transform: rotate(180deg);
+}
+.home-door-card:hover .home-door-arrow {
+  color: var(--accent-hi);
+}
+
+.home-quiet-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: rgba(8, 10, 13, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.home-pro-quiet-link {
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(138, 145, 158, 0.85);
+  cursor: pointer;
+  transition: color 140ms var(--ease-mech);
+}
+.home-pro-quiet-link:hover {
+  color: var(--text-secondary);
+}
+
+/* Clean "More" Drawer Shell */
+.more-drawer-shell {
+  max-width: 34rem;
+  margin-inline: auto;
+  background-color: #080A0D;
+  border: 1px solid var(--hairline-strong);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.more-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-mech), background-color 140ms var(--ease-mech);
+}
+.more-drawer-item:hover,
+.more-drawer-item:focus-visible {
+  border-color: var(--accent);
+  background-color: #141210;
+  outline: none;
+}
+
+.more-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Guided 1-2-3 / 1-2 Stepper Header Bar */
+.guided-stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 16px;
+  background-color: #080A0D;
+  border-bottom: 1px solid var(--hairline);
+  overflow-x: auto;
+}
+
+.guided-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 130ms var(--ease-mech), color 130ms var(--ease-mech), background-color 130ms var(--ease-mech);
+}
+.guided-step-btn:hover {
+  color: var(--text-primary);
+}
+.guided-step-btn.is-current {
+  background-color: #141210;
+  border-color: rgba(255, 107, 26, 0.55);
+  color: var(--text-primary);
+}
+.guided-step-btn.is-done {
+  color: var(--text-secondary);
+}
+
+.guided-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.guided-step-btn.is-current .guided-step-num {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #050608;
+}
+.guided-step-btn.is-done .guided-step-num {
+  background-color: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #34D399;
+}
+
+.guided-step-line {
+  flex: 1;
+  min-width: 14px;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.guided-step-line.is-done {
+  background-color: rgba(255, 107, 26, 0.55);
+}
+
+/* Large Touch Choice Buttons (>= 48px on Mobile & Desktop) */
+.guided-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: #0E1116;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 130ms var(--ease-mech), background-color 130ms var(--ease-mech);
+}
+.guided-choice-btn:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background-color: #141820;
+}
+.guided-choice-btn.is-active {
+  background-color: #1B130D;
+  border-color: var(--accent);
+  border-inline-start: 3px solid var(--accent);
+}
+
+.guided-choice-btn.is-centered {
+  align-items: center;
+  text-align: center;
+}
+
+.guided-speed-btn {
+  min-height: 48px;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  background-color: #12151A;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', 'IBM Plex Sans Arabic', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-mech), background-color 120ms var(--ease-mech), color 120ms var(--ease-mech);
+}
+.guided-speed-btn:hover {
+  border-color: var(--accent);
+  background-color: #1D120B;
+  color: var(--accent-hi);
+}
+.guided-speed-btn.is-clear {
+  color: var(--text-muted);
+  border-color: var(--hairline);
+  background-color: #0B0D10;
+}
+.guided-speed-btn.is-clear:hover {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #FCA5A5;
+  background-color: #1A1113;
+}
+
+/* Instant Ministry Toggle Switch (+50%) */
+.ministry-instant-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  background-color: #0B0D10;
+  border: 1px solid var(--hairline-strong);
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-mech), background-color 150ms var(--ease-mech);
+}
+.ministry-instant-switch:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.ministry-instant-switch.is-on {
+  background-color: #19120C;
+  border-color: var(--accent);
+}
+
+.switch-pill-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 999px;
+  background-color: #1E232D;
+  border: 1px solid var(--hairline-strong);
+  flex-shrink: 0;
+  transition: background-color 150ms var(--ease-mech), border-color 150ms var(--ease-mech);
+}
+.switch-pill-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background-color: #94A3B8;
+  transition: transform 150ms var(--ease-mech), background-color 150ms var(--ease-mech);
+}
+.ministry-instant-switch.is-on .switch-pill-track {
+  background-color: rgba(255, 107, 26, 0.28);
+  border-color: var(--accent);
+}
+.ministry-instant-switch.is-on .switch-pill-thumb {
+  background-color: var(--accent);
+  transform: translateX(20px);
+}
+html[dir="rtl"] .ministry-instant-switch.is-on .switch-pill-thumb {
+  transform: translateX(-20px);
+}
+
+/* War Room 12 Inner Seats Quick Grid */
+.war-12-seats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .war-12-seats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .war-12-seats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.war-seat-pill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background-color: #0E1116;
+  border: 1px solid var(--hairline);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-mech), background-color 120ms var(--ease-mech);
+}
+.war-seat-pill-card.is-ortho {
+  border-inline-start: 2px solid var(--accent);
+}
+.war-seat-pill-card:hover,
+.war-seat-pill-card.is-selected {
+  border-color: var(--accent);
+  background-color: #19120D;
+}
+
+/* Ensure primary buttons >= 48px on mobile & 3-step bar fits cleanly without clipping */
+@media (max-width: 639px) {
+  .btn-molten,
+  .btn-plan-save,
+  .tool-tab-btn,
+  .home-door-card {
+    min-height: 48px;
+  }
+  .home-door-card {
+    min-height: 74px;
+    padding: 14px 16px;
+  }
+  .guided-stepper-bar {
+    padding: 10px 8px;
+    gap: 4px;
+    overflow-x: hidden;
+  }
+  .guided-step-btn {
+    padding: 5px 6px;
+    gap: 5px;
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .guided-step-num {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+  .guided-step-line {
+    min-width: 6px;
+  }
+}

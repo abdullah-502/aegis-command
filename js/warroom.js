@@ -13,8 +13,8 @@ window.TACTIKOPS_WAR = (() => {
   const RING_CAPACITIES = [12, 20, 28, 36, 44];
   const TOTAL_GRID_CAPACITY = 140;
   const DEFAULT_ACTIVE_CAPACITY = 100;
-  const DEFAULT_JOINER_HEROES_AR = 'أبطال بوف الضرر/الفتك بالخانة 1 فقط (عدّل الأسماء)';
-  const DEFAULT_JOINER_HEROES_EN = 'Damage/Lethality buff heroes in Slot 1 ONLY (edit names)';
+  const DEFAULT_JOINER_HEROES_AR = 'Noah / Adrian / Edith / Aoi / Na-yeon';
+  const DEFAULT_JOINER_HEROES_EN = 'Noah / Adrian / Edith / Aoi / Na-yeon';
   const VALID_TIERS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'];
   const DEFAULT_WEIGHTS = {
     power: 20,
@@ -102,15 +102,8 @@ window.TACTIKOPS_WAR = (() => {
   }
 
   function isQaUnlocked() {
-    try {
-      if (hasQaUrlParam()) {
-        sessionStorage.setItem(QA_SESSION_KEY, '1');
-        return true;
-      }
-      return sessionStorage.getItem(QA_SESSION_KEY) === '1';
-    } catch {
-      return hasQaUrlParam();
-    }
+    // v25: Alliance War Room & Leviathan Trap is publicly open (legacy ?lab=war still works seamlessly)
+    return true;
   }
 
   function exitQaMode() {
@@ -369,8 +362,13 @@ window.TACTIKOPS_WAR = (() => {
 
   const ui = {
     active: false,
+    step: 1,                 // 1: Schedule & Size, 2: 12-Seat Map, 3: Ready Order Card
     controlsOpen: false,
     subtab: 'map',           // 'map' | 'roster' | 'weights'
+    combatMode: 'trap',      // 'trap' | 'defense' inside Advanced Leader Tools
+    trapJoinerSel: ['Noah', 'Adrian', 'Edith', 'Aoi'],
+    garrisonA: { battleTech: 45, hero: 32, heroGear: 24 },
+    garrisonB: { battleTech: 42, hero: 35, heroGear: 20 },
     obstacleBrush: 'none',   // 'none' | 'purple_flag' | 'marker_pin' | 'mountain' | 'banner' | 'hq'
     markerPreset: 'tp',      // 'tp' | 'lead' | 'alert' | 'custom'
     markerCustomLabel: '',
@@ -1336,7 +1334,7 @@ window.TACTIKOPS_WAR = (() => {
     ];
 
     ortho8.forEach((p, idx) => {
-      lines.push(`${idx + 1}. ${p.member.name.split('|')[0].trim()} (${p.x},${p.y}) [${p.cardinal || 'O'}] MQS ${p.score.mqs}`);
+      lines.push(`${idx + 1}. ${p.member.name.split('|')[0].trim()} (${p.x},${p.y}) [${p.cardinal || 'O'}]`);
     });
 
     lines.push(isEn
@@ -1344,7 +1342,7 @@ window.TACTIKOPS_WAR = (() => {
       : `الحلقة 1 الزوايا (4 مقاعد • مسافة 2.12 — أقوى المنضمين):`);
 
     corner4.forEach((p, idx) => {
-      lines.push(`${idx + 9}. ${p.member.name.split('|')[0].trim()} (${p.x},${p.y}) MQS ${p.score.mqs}`);
+      lines.push(`${idx + 9}. ${p.member.name.split('|')[0].trim()} (${p.x},${p.y})`);
     });
 
     lines.push('----------------------------------------');
@@ -3583,7 +3581,7 @@ window.TACTIKOPS_WAR = (() => {
             </div>
 
             <div class="p-3 rounded bg-[#080A0D] border border-white/[0.08] flex items-center justify-between text-xs mono-num">
-              <span class="text-muted">MQS</span>
+              <span class="text-muted">${esc(t('war.viewMqs'))}</span>
               <span class="font-bold text-[#EAECEF]" dir="ltr">${ui.memberMqsBefore} → ${ui.memberMqsAfter} (<span class="${mqsDelta >= 0 ? 'text-[#34D399]' : 'text-[#F87171]'}">${mqsDelta >= 0 ? '+' : ''}${mqsDelta}</span>)</span>
             </div>
 
@@ -3722,7 +3720,7 @@ window.TACTIKOPS_WAR = (() => {
       const att = p.member.trapAttendancePct || 0;
       const lvl = att >= 85 ? 'is-l4' : (att >= 70 ? 'is-l3' : (att >= 50 ? 'is-l2' : 'is-l1'));
       const sel = ui.selectedMemberId === p.memberId ? 'is-selected' : '';
-      const tip = `${p.member.name} • R${p.ring} • ${att}% • MQS ${p.score.mqs}`;
+      const tip = `${p.member.name} • R${p.ring} • ${att}% • ${p.score.mqs}/100`;
       cells.push(
         `<button type="button" onclick="window.TACTIKOPS_WAR.selectMemberFromSearch('${p.memberId}')" class="war-heat-cell ${lvl} ${sel}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>`
       );
@@ -3755,7 +3753,7 @@ window.TACTIKOPS_WAR = (() => {
       return `
         <div class="war-mqs-spotlight justify-between">
           <span class="text-xs text-muted">${esc(t('visual.warSpotlightHint'))}</span>
-          <span class="mono-num text-[11px] font-bold text-accent-2">MQS 0–100</span>
+          <span class="mono-num text-[11px] font-bold text-accent-2">0–100</span>
         </div>
       `;
     }
@@ -3784,7 +3782,7 @@ window.TACTIKOPS_WAR = (() => {
           </svg>
           <div class="mqs-radial-center">
             <strong class="mono-num text-lg font-extrabold text-[#EAECEF] leading-none" data-roll-key="war-sel-mqs" data-roll-val="${sc.mqs}">${sc.mqs}</strong>
-            <span class="mono-num text-[9.5px] text-muted">MQS</span>
+            <span class="mono-num text-[9.5px] text-muted">/100</span>
           </div>
         </div>
 
@@ -3827,125 +3825,422 @@ window.TACTIKOPS_WAR = (() => {
     `;
   }
 
+  function ensureAutoMembers(targetCount = 100) {
+    if (warState.members.length === 0) {
+      const fresh = buildDemoAlliance(new Date(), targetCount);
+      if (warState.allianceName) fresh.allianceName = warState.allianceName;
+      if (warState.config.trapTimeNote) fresh.config.trapTimeNote = warState.config.trapTimeNote;
+      if (warState.config.allowedJoinerHeroes) fresh.config.allowedJoinerHeroes = warState.config.allowedJoinerHeroes;
+      warState = fresh;
+      persistState();
+    }
+  }
+
+  function setTargetMemberCount(rawCount) {
+    const count = Math.max(12, Math.min(100, Math.floor(Number(normalizeDigits(rawCount)) || 100)));
+    const prevAlliance = warState.allianceName;
+    const prevTime = warState.config.trapTimeNote;
+    const prevHeroes = warState.config.allowedJoinerHeroes;
+    const prevNames = {};
+    warState.members.forEach(m => { prevNames[m.id] = m.name; });
+
+    const rebuilt = buildDemoAlliance(new Date(), count);
+    if (prevAlliance) rebuilt.allianceName = prevAlliance;
+    if (prevTime) rebuilt.config.trapTimeNote = prevTime;
+    if (prevHeroes) rebuilt.config.allowedJoinerHeroes = prevHeroes;
+    rebuilt.members.forEach(m => {
+      if (prevNames[m.id]) m.name = prevNames[m.id];
+    });
+    warState = rebuilt;
+    persistState();
+    recomputeAndRender();
+  }
+
+  function goToStep(stepNum) {
+    ensureAutoMembers(100);
+    ui.step = Math.max(1, Math.min(3, Number(stepNum) || 1));
+    if (ui.step !== 2) {
+      stopAnimLoop();
+    }
+    render();
+    if (window.TACTIKOPS_UI && typeof window.TACTIKOPS_UI.smoothScrollToShell === 'function') {
+      window.TACTIKOPS_UI.smoothScrollToShell('war-shell');
+    }
+  }
+
+  function renameSelectedMember(rawName) {
+    if (!ui.selectedMemberId) return;
+    const m = warState.members.find(x => x.id === ui.selectedMemberId);
+    if (!m) return;
+    const clean = String(rawName || '').trim().slice(0, 36);
+    if (!clean) return;
+    m.name = clean;
+    persistState();
+    recomputeAndRender();
+    if (typeof window.showToast === 'function') window.showToast(t('war.memberSavedToast'), 'success');
+  }
+
+  function submitQuickRename(e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const inp = document.getElementById('war-quick-rename-input');
+    if (inp) renameSelectedMember(inp.value);
+  }
+
+  function toggleSimpleBrush(brush) {
+    ui.obstacleBrush = ui.obstacleBrush === brush ? 'none' : brush;
+    ui.swapSourceId = null;
+    render();
+  }
+
+  function runCheckGaps() {
+    const layout = ui.cachedLayout || computeLayout(warState);
+    if (layout.diagnostics.innerGapCount > 0) {
+      warState.manualSeats = {};
+      persistState();
+      recomputeAndRender();
+      if (typeof window.showToast === 'function') window.showToast(t('v25.warGapsFound'), 'success');
+    } else {
+      if (typeof window.showToast === 'function') window.showToast(t('v25.warGapsClean'), 'success');
+    }
+  }
+
+  function setWarCombatMode(mode) {
+    ui.combatMode = mode === 'defense' ? 'defense' : 'trap';
+    render();
+  }
+
+  function toggleWarJoinerHero(heroName) {
+    const list = Array.isArray(ui.trapJoinerSel) ? [...ui.trapJoinerSel] : [];
+    const idx = list.indexOf(heroName);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(heroName);
+    ui.trapJoinerSel = list;
+    render();
+  }
+
+  function onWarGarrisonInput(side, field, rawVal) {
+    const target = side === 'B' ? ui.garrisonB : ui.garrisonA;
+    const n = parseFloat(normalizeDigits(rawVal).replace(/[^0-9.]/g, ''));
+    target[field] = Number.isFinite(n) ? Math.max(0, Math.min(99999, n)) : 0;
+    render();
+  }
+
+  function renderWarCombatPanel() {
+    const data = window.TACTIKOPS_DATA;
+    if (!data) return '';
+    const isDef = ui.combatMode === 'defense';
+    let inner = '';
+    if (isDef && typeof data.compareGarrisonDefenders === 'function') {
+      const cmp = data.compareGarrisonDefenders(ui.garrisonA, ui.garrisonB);
+      inner = `
+        <div class="p-2.5 rounded bg-[#080A0D] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-accent-2">${esc(t('v23.defHeroesLine'))}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${['A', 'B'].map(side => {
+            const obj = side === 'A' ? ui.garrisonA : ui.garrisonB;
+            const tot = side === 'A' ? cmp.a.total : cmp.b.total;
+            const win = cmp.winner === side;
+            return `
+              <div class="p-2.5 rounded bg-[#080A0D] border ${win ? 'border-[#FF6B1A]' : 'border-white/[0.08]'} space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <strong class="text-[#EAECEF]">${esc(side === 'A' ? t('v23.defPlayerA') : t('v23.defPlayerB'))}</strong>
+                  <span class="mono-num font-extrabold ${win ? 'text-accent-2' : 'text-muted'}" dir="ltr">${tot}</span>
+                </div>
+                <label class="block text-[11px] text-muted">${esc(t('v23.defBattleTech'))}
+                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.battleTech}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','battleTech',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
+                </label>
+                <label class="block text-[11px] text-muted">${esc(t('v23.defHero'))}
+                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.hero}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','hero',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
+                </label>
+                <label class="block text-[11px] text-muted">${esc(t('v23.defHeroGear'))}
+                  <input type="text" dir="ltr" inputmode="decimal" value="${obj.heroGear}" oninput="window.TACTIKOPS_WAR.onWarGarrisonInput('${side}','heroGear',this.value)" class="tactik-input w-full mt-0.5 px-2 py-1.5 mono-num text-xs text-center" />
+                </label>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <p class="text-xs font-extrabold text-[#34D399]">${esc(cmp.summary)}</p>
+      `;
+    } else if (typeof data.evaluateLeviathanJoiners === 'function') {
+      const tiers = data.HERO_COMBAT_TIERS.leviathan;
+      const sel = ui.trapJoinerSel || [];
+      const evalRes = data.evaluateLeviathanJoiners(sel);
+      const groupHtml = (label, arr, tierKey) => `
+        <div class="space-y-1">
+          <span class="text-[11px] font-bold ${tierKey === 'S' ? 'text-accent-2' : (tierKey === 'A' ? 'text-[#34D399]' : 'text-muted')}">${esc(label)}</span>
+          <div class="flex flex-wrap gap-1.5">
+            ${arr.map(name => `
+              <button type="button" onclick="window.TACTIKOPS_WAR.toggleWarJoinerHero('${name}')" class="war-chip mono-num ${sel.includes(name) ? 'is-active' : ''}" dir="ltr">${esc(name)}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      inner = `
+        <div class="space-y-2 p-2.5 rounded bg-[#080A0D] border border-white/[0.08]">
+          ${groupHtml(t('v23.trapTierS'), tiers.S, 'S')}
+          ${groupHtml(t('v23.trapTierA'), tiers.A, 'A')}
+          ${groupHtml(t('v23.trapTierB'), tiers.B, 'B')}
+        </div>
+        <div class="p-2.5 rounded bg-[#15110E] border border-[#FF6B1A]/45 space-y-1">
+          <p class="text-xs font-extrabold text-[#EAECEF]">${esc(evalRes.status)}</p>
+          <p class="text-[11px] text-accent-2 font-semibold">${esc(evalRes.warning)}</p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tac-section space-y-2.5">
+        <strong class="text-xs font-extrabold text-[#EAECEF] block">${esc(t('v25.warAdvCombatTitle'))}</strong>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="window.TACTIKOPS_WAR.setWarCombatMode('trap')" class="mode-tab-btn text-xs py-2 ${!isDef ? 'is-active' : ''}">${esc(t('v23.combatTabTrap'))}</button>
+          <button type="button" onclick="window.TACTIKOPS_WAR.setWarCombatMode('defense')" class="mode-tab-btn text-xs py-2 ${isDef ? 'is-active' : ''}">${esc(t('v23.combatTabDefense'))}</button>
+        </div>
+        ${inner}
+      </div>
+    `;
+  }
+
   function render() {
     const root = document.getElementById('war-root');
     if (!root) return;
 
-    if (!isQaUnlocked()) {
-      stopAnimLoop();
-      root.innerHTML = '';
-      return;
-    }
-
+    ensureAutoMembers(100);
     const layout = computeLayout(warState);
     const diffObj = computeMinTeleportDiff(warState, layout);
     ui.cachedLayout = layout;
     ui.cachedDiff = diffObj;
 
+    const step = Math.max(1, Math.min(3, ui.step || 1));
+    const isAr = getLang() === 'ar';
+    const ring1List = layout.placements
+      .filter(p => p.trapIndex === 0 && p.ring === 1)
+      .sort((a, b) => (a.isOrthogonal !== b.isOrthogonal ? (a.isOrthogonal ? -1 : 1) : a.orderIndex - b.orderIndex))
+      .slice(0, 12);
+
+    const selPlacement = ui.selectedMemberId ? layout.placementByMember[ui.selectedMemberId] : null;
+    const memberCount = warState.members.length || 100;
+
+    const stepperHtml = `
+      <nav class="guided-stepper-bar" aria-label="Leviathan Trap Steps">
+        <button type="button" id="war-step-btn-1" onclick="window.TACTIKOPS_WAR.goToStep(1)" class="guided-step-btn ${step === 1 ? 'is-current' : (step > 1 ? 'is-done' : '')}" ${step === 1 ? 'aria-current="step"' : ''}>
+          <span class="guided-step-num" dir="ltr">1</span>
+          <span>${esc(t('v25.warStep1Label'))}</span>
+        </button>
+        <span class="guided-step-line ${step > 1 ? 'is-done' : ''}" aria-hidden="true"></span>
+        <button type="button" id="war-step-btn-2" onclick="window.TACTIKOPS_WAR.goToStep(2)" class="guided-step-btn ${step === 2 ? 'is-current' : (step > 2 ? 'is-done' : '')}" ${step === 2 ? 'aria-current="step"' : ''}>
+          <span class="guided-step-num" dir="ltr">2</span>
+          <span>${esc(t('v25.warStep2Label'))}</span>
+        </button>
+        <span class="guided-step-line ${step > 2 ? 'is-done' : ''}" aria-hidden="true"></span>
+        <button type="button" id="war-step-btn-3" onclick="window.TACTIKOPS_WAR.goToStep(3)" class="guided-step-btn ${step === 3 ? 'is-current' : ''}" ${step === 3 ? 'aria-current="step"' : ''}>
+          <span class="guided-step-num" dir="ltr">3</span>
+          <span>${esc(t('v25.warStep3Label'))}</span>
+        </button>
+      </nav>
+    `;
+
+    let stepBodyHtml = '';
+
+    if (step === 1) {
+      stepBodyHtml = `
+        <div class="space-y-5">
+          <div class="space-y-1">
+            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('v25.warStep1Title'))}</h2>
+            <p class="text-xs font-bold text-accent-2">${esc(t('v25.warScheduleDefault'))}</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="war-step1-alliance" class="text-xs font-bold text-[#B4BAC5] block">${esc(t('war.allianceNameLabel'))}</label>
+              <input id="war-step1-alliance" type="text" maxlength="36" value="${esc(warState.allianceName)}" placeholder="${esc(t('war.allianceNamePh'))}" oninput="window.TACTIKOPS_WAR.onAllianceNameInput(this.value)" class="tactik-input w-full px-3 py-2.5 text-sm font-bold min-h-[46px]" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="war-step1-time" class="text-xs font-bold text-[#B4BAC5] block">${esc(t('v25.trapTimeEditLabel'))}</label>
+              <input id="war-step1-time" type="text" maxlength="48" value="${esc(warState.config.trapTimeNote)}" placeholder="${isAr ? '19:00 بتوقيت السيرفر (كل يومين / 30د)' : '19:00 Server Time (Every 2d / 30m)'}" oninput="window.TACTIKOPS_WAR.onTrapTimeNoteInput(this.value)" class="tactik-input w-full px-3 py-2.5 text-sm font-bold min-h-[46px]" />
+            </div>
+          </div>
+
+          <div class="tac-section space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-[#EAECEF]">${esc(t('v25.warMemberCountLabel'))}</span>
+              <span class="mono-num text-sm font-extrabold text-accent-2 ltr-num" dir="ltr">${memberCount}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[50, 75, 100].map(cnt => `
+                <button type="button" onclick="window.TACTIKOPS_WAR.setTargetMemberCount(${cnt})" class="guided-choice-btn is-centered min-h-[52px] ${memberCount === cnt ? 'is-active' : ''}">
+                  <strong class="mono-num text-base font-extrabold text-[#EAECEF] ltr-num" dir="ltr">${cnt}</strong>
+                  <span class="text-[11px] text-muted">${isAr ? 'عضو' : 'members'}</span>
+                </button>
+              `).join('')}
+            </div>
+            <p class="text-xs text-muted">${esc(t('v25.warAutoFillHint'))}</p>
+          </div>
+
+          <div class="pt-1 flex justify-end">
+            <button type="button" id="war-step1-next" onclick="window.TACTIKOPS_WAR.goToStep(2)" class="btn-molten w-full sm:w-auto min-w-[200px] min-h-[48px] px-7 py-3 text-sm sm:text-base">
+              ${esc(t('v25.warNextMapBtn'))}
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (step === 2) {
+      stepBodyHtml = `
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('v25.warStep2Title'))}</h2>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="status-chip is-qa">${esc(t('v25.warLegendLeads'))}</span>
+              <span class="status-chip">${esc(t('v25.warLegendCorners'))}</span>
+              <span class="text-muted">${esc(t('v25.warLegendAutoRings'))}</span>
+            </div>
+          </div>
+
+          <!-- Interactive 60fps Canvas Map -->
+          <div class="war-canvas-wrap">
+            <canvas id="war-hive-canvas"
+              style="touch-action: none;"
+              onpointerdown="window.TACTIKOPS_WAR.handleCanvasPointerDown(event)"
+              onpointermove="window.TACTIKOPS_WAR.handleCanvasPointerMove(event)"
+              onpointerup="window.TACTIKOPS_WAR.handleCanvasPointerUp(event)"
+              onpointercancel="window.TACTIKOPS_WAR.handleCanvasPointerUp(event)"
+              onclick="window.TACTIKOPS_WAR.handleCanvasClick(event)"></canvas>
+          </div>
+
+          <!-- Strictly 3 Simple Leader Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="war-btn-purple-flag" onclick="window.TACTIKOPS_WAR.toggleSimpleBrush('purple_flag')" class="war-chip war-chip-purple min-h-[48px] justify-center text-xs font-extrabold ${ui.obstacleBrush === 'purple_flag' ? 'is-active' : ''}">
+              ${esc(t('v25.warBtnPurpleFlag'))}
+            </button>
+            <button type="button" id="war-btn-leader-pin" onclick="window.TACTIKOPS_WAR.toggleSimpleBrush('marker_pin')" class="war-chip min-h-[48px] justify-center text-xs font-extrabold ${ui.obstacleBrush === 'marker_pin' ? 'is-active' : ''}">
+              ${esc(t('v25.warBtnLeaderPin'))}
+            </button>
+            <button type="button" id="war-btn-check-gaps" onclick="window.TACTIKOPS_WAR.runCheckGaps()" class="war-chip min-h-[48px] justify-center text-xs font-extrabold">
+              ${esc(t('v25.warBtnCheckGaps'))}
+            </button>
+          </div>
+
+          <!-- Quick Seat Rename Bar (When Any Seat Is Selected) -->
+          ${selPlacement ? `
+            <form onsubmit="window.TACTIKOPS_WAR.submitQuickRename(event)" class="p-3 rounded bg-[#080A0D] border border-[#FF6B1A]/60 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div class="min-w-0 shrink-0">
+                <span class="text-[11px] font-bold text-accent-2 block">${esc(t('v25.warRenameSeatLabel'))}</span>
+                <span class="mono-num text-[11px] text-muted ltr-num" dir="ltr">(${selPlacement.x},${selPlacement.y}) • ${selPlacement.isOrthogonal ? (isAr ? 'قائد' : 'Lead') : (isAr ? 'زاوية' : 'Corner')}</span>
+              </div>
+              <input id="war-quick-rename-input" type="text" maxlength="36" value="${esc(selPlacement.member.name)}" placeholder="${esc(t('v25.warRenameSeatPh'))}" class="tactik-input flex-1 px-3 py-2 text-sm font-bold min-h-[44px]" />
+              <button type="submit" class="btn-molten px-4 py-2 text-xs min-h-[44px]">${esc(t('v25.warSaveNameBtn'))}</button>
+            </form>
+          ` : `
+            <p class="text-xs text-muted">${esc(t('v25.warTapSeatHint'))}</p>
+          `}
+
+          <!-- Quick-Tap 12 Inner Seats Grid (8 Leads + 4 Corners) -->
+          <div class="war-12-seats-grid">
+            ${ring1List.map((p, idx) => `
+              <button type="button" onclick="window.TACTIKOPS_WAR.selectMemberFromSearch('${p.memberId}')" class="war-seat-pill-card ${p.isOrthogonal ? 'is-ortho' : ''} ${ui.selectedMemberId === p.memberId ? 'is-selected' : ''}">
+                <span class="flex items-center justify-between gap-1 text-[10.5px]">
+                  <span class="mono-num font-bold ${p.isOrthogonal ? 'text-accent-2' : 'text-muted'}" dir="ltr">#${idx + 1}</span>
+                  <span class="${p.isOrthogonal ? 'text-accent-2 font-bold' : 'text-muted'}">${p.isOrthogonal ? (isAr ? 'قائد' : 'Lead') : (isAr ? 'زاوية' : 'Corner')}</span>
+                </span>
+                <strong class="text-xs font-extrabold text-[#EAECEF] truncate">${esc(p.member.name.split('|')[0].trim())}</strong>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <button type="button" id="war-step2-back" onclick="window.TACTIKOPS_WAR.goToStep(1)" class="btn-ghost min-h-[48px] px-6 py-3 text-sm font-bold">
+              ${esc(t('v25.backStepBtn'))}
+            </button>
+            <button type="button" id="war-step2-next" onclick="window.TACTIKOPS_WAR.goToStep(3)" class="btn-molten min-h-[48px] px-7 py-3 text-sm sm:text-base">
+              ${esc(t('v25.warNextOrdersBtn'))}
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      const timeDisplay = warState.config.trapTimeNote || t('v25.warScheduleDefault');
+      stepBodyHtml = `
+        <div class="space-y-4">
+          <div class="result-hero-chamfer space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('v25.warStep3Title'))}</h2>
+              <span class="mono-num text-xs font-bold text-accent-2 ltr-num" dir="ltr">${layout.stats.count} / 100</span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-[#C7CDD8]">${esc(warState.allianceName || (isAr ? 'التحالف' : 'Alliance'))} • ${esc(timeDisplay)}</p>
+
+            <!-- Allowed 1st-Slot Joiner Heroes Box -->
+            <div class="p-3 rounded bg-[#14100C] border border-[#FF6B1A]/45 space-y-1">
+              <strong class="text-xs font-extrabold text-accent-2 block">${esc(t('v25.warJoinerBoxTitle'))}</strong>
+              <p class="mono-num text-sm font-extrabold text-[#EAECEF] ltr-num" dir="ltr">${esc(getJoinerHeroesDisplay(warState))}</p>
+              <p class="text-[11px] text-muted">${esc(t('v25.warJoinerRuleNote'))}</p>
+            </div>
+
+            <!-- 12 Inner Seats Preview -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1">
+              ${ring1List.map((p, idx) => `
+                <div class="px-2.5 py-1.5 rounded bg-[#080A0D] border ${p.isOrthogonal ? 'border-[#FF6B1A]/40' : 'border-white/[0.08]'} flex items-center justify-between gap-1.5 text-xs">
+                  <span class="truncate font-bold text-[#EAECEF]">${idx + 1}. ${esc(p.member.name.split('|')[0].trim())}</span>
+                  <span class="mono-num text-[10.5px] text-muted ltr-num shrink-0" dir="ltr">(${p.x},${p.y})</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Two Prominent Primary Buttons (>= 48px) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" id="war-export-orders-btn" onclick="window.TACTIKOPS_WAR.exportPng()" class="btn-molten min-h-[52px] px-5 py-3 text-sm sm:text-base">
+              ${esc(t('v25.warDownloadPngBtn'))}
+            </button>
+            <button type="button" id="war-copy-orders-btn" onclick="window.TACTIKOPS_WAR.copyTrapOrdersText()" class="btn-plan-save min-h-[52px] px-5 py-3 text-sm sm:text-base">
+              ${esc(t('v25.warCopyMsgBtn'))}
+            </button>
+          </div>
+
+          <div class="flex justify-start">
+            <button type="button" id="war-step3-back" onclick="window.TACTIKOPS_WAR.goToStep(2)" class="btn-ghost min-h-[48px] px-6 py-2.5 text-sm font-bold">
+              ${esc(t('v25.backStepBtn'))}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     root.innerHTML = `
       <div class="tool-progress-track" aria-hidden="true">
-        <div class="tool-progress-fill" style="width: 100%"></div>
+        <div class="tool-progress-fill" style="width: ${Math.round((step / 3) * 100)}%"></div>
       </div>
 
-      <!-- Owner QA Preview Banner (?lab=war only) -->
-      <div class="qa-preview-bar">
-        <span class="flex items-center gap-2">
-          <span class="decision-dot is-spend" aria-hidden="true"></span>
-          <strong class="text-[#EAECEF]">${esc(t('war.qaBannerLabel'))}</strong>
-        </span>
-        <button type="button" id="war-qa-exit-btn" onclick="window.TACTIKOPS_WAR.exitQaMode()" class="qa-exit-btn">
-          ${esc(t('war.qaExitBtn'))}
-        </button>
-      </div>
+      ${stepperHtml}
 
-      <div class="p-4 sm:p-6 space-y-4">
-        <!-- Minimal Header + Big MQS Number & 100/140 Grid Counter -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#EAECEF]">${esc(t('war.title'))}</h2>
-            <span class="status-chip is-qa ltr-num" dir="ltr">30m / 2d</span>
-          </div>
-          <div class="flex items-center gap-2 mono-num text-xs">
-            <span class="text-muted ltr-num" dir="ltr">${layout.stats.count}/100 (${layout.stats.totalCap})</span>
-            <span class="text-white/20">•</span>
-            <strong class="text-base font-extrabold text-accent-2">MQS <span data-roll-key="war-avg-mqs" data-roll-val="${layout.stats.avgMqs}">${layout.stats.avgMqs}</span>/100</strong>
-          </div>
-        </div>
+      <div class="p-4 sm:p-6 space-y-5">
+        ${stepBodyHtml}
 
-        <!-- Visual Centerpiece: 60fps HTML5 Trap Hive Map (Drag & Drop + Purple Flag + Pins) -->
-        <div class="war-canvas-wrap">
-          <canvas id="war-hive-canvas"
-            style="touch-action: none;"
-            onpointerdown="window.TACTIKOPS_WAR.handleCanvasPointerDown(event)"
-            onpointermove="window.TACTIKOPS_WAR.handleCanvasPointerMove(event)"
-            onpointerup="window.TACTIKOPS_WAR.handleCanvasPointerUp(event)"
-            onpointercancel="window.TACTIKOPS_WAR.handleCanvasPointerUp(event)"
-            onclick="window.TACTIKOPS_WAR.handleCanvasClick(event)"></canvas>
-        </div>
-
-        <!-- Quick Leader Bar (Always Visible, Zero Prose) -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="window.TACTIKOPS_WAR.setObstacleBrush('none')" class="war-chip ${ui.obstacleBrush === 'none' ? 'is-active' : ''}">${esc(t('war.obsNone'))}</button>
-            <button type="button" onclick="window.TACTIKOPS_WAR.setObstacleBrush('purple_flag')" class="war-chip war-chip-purple ${ui.obstacleBrush === 'purple_flag' ? 'is-active' : ''}">${esc(t('war.purpleFlagBtn'))}</button>
-            <button type="button" onclick="window.TACTIKOPS_WAR.setObstacleBrush('marker_pin')" class="war-chip ${ui.obstacleBrush === 'marker_pin' ? 'is-active' : ''}">${esc(t('war.markerPinBtn'))}</button>
-            <button type="button" onclick="window.TACTIKOPS_WAR.setObstacleBrush('mountain')" class="war-chip ${ui.obstacleBrush === 'mountain' ? 'is-active' : ''}">${esc(t('war.obsMountain'))}</button>
-          </div>
-          <span class="mono-num text-[11px] ${layout.diagnostics.innerGapCount > 0 ? 'text-[#F87171] font-bold' : 'text-[#34D399]'}" dir="ltr">
-            R1:${layout.ringOccupancy[1]}/12 • GAPS:${layout.diagnostics.innerGapCount} • OBS:${layout.diagnostics.blockedDefaultCount}
-          </span>
-        </div>
-
-        <!-- Animated Radial SVG MQS Gauge (0-100) for Selected Member -->
-        ${renderMqsRadialSpotlight(layout, diffObj)}
-
-        <!-- Compact 100-Member Attendance / Commitment Square Heatmap -->
-        ${renderAttendanceHeatmap(layout)}
-
-        <!-- Single Primary Action: 1-Click Trap Orders (PNG + Text) or Load 100-Member Demo -->
-        ${warState.members.length === 0 ? `
-          <button type="button" id="war-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance(100)" class="btn-molten w-full py-3 px-5 text-sm sm:text-base">
-            ${esc(t('war.loadDemoBtn'))}
-          </button>
-        ` : `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button type="button" id="war-export-orders-btn" onclick="window.TACTIKOPS_WAR.exportTrapOrdersBundle()" class="btn-molten sm:col-span-2 py-3 px-5 text-sm sm:text-base">
-              ${esc(t('war.exportOrdersBtn'))}
-            </button>
-            <button type="button" id="war-copy-orders-btn" onclick="window.TACTIKOPS_WAR.copyTrapOrdersText()" class="btn-plan-save py-3 px-4 text-xs sm:text-sm">
-              ${esc(t('war.copyOrdersBtn'))}
-            </button>
-          </div>
-        `}
-
-        <!-- Progressive Disclosure Drawer: Roster, Weights, Map Controls, Diff, CSV/JSON -->
+        <!-- Collapsed Drawer: Advanced Leader Tools (Garrison Calc, Attendance Heatmap, Member Score, Fewest Teleports, Trap vs Defense) -->
         <details id="war-controls-drawer" class="adv-drawer controls-drawer" ${ui.controlsOpen ? 'open' : ''} ontoggle="window.TACTIKOPS_WAR.onToggleControls(this.open)">
           <summary>
-            <span>${esc(t('spatial.controlsLabel'))}</span>
+            <span class="text-xs sm:text-sm font-extrabold text-[#EAECEF]">${esc(t('v25.warAdvToolsTitle'))}</span>
             <span class="flex items-center gap-2 text-xs text-muted">
-              <span class="mono-num text-[11px] text-accent-2">${layout.stats.count} • R1 ${layout.stats.ring1Att}%</span>
+              <span class="mono-num text-[11px] text-accent-2 ltr-num" dir="ltr">${layout.stats.count}/100 • ${layout.stats.avgMqs}/100</span>
               <svg class="w-4 h-4 adv-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="square" />
               </svg>
             </span>
           </summary>
           <div class="adv-drawer-body space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="pro-privacy-line text-xs text-[#B4BAC5] flex-1">
-                <span>${esc(t('war.privacyBadge'))}</span>
-              </div>
-              <div class="w-full sm:w-48 shrink-0">
-                <input type="text" maxlength="36" value="${esc(warState.allianceName)}" placeholder="${esc(t('war.allianceNamePh'))}" oninput="window.TACTIKOPS_WAR.onAllianceNameInput(this.value)" aria-label="${esc(t('war.allianceNameLabel'))}" class="tactik-input w-full px-3 py-1.5 text-xs font-bold" />
-              </div>
-            </div>
+            <!-- Garrison Defender Calc + Leviathan Trap vs Defense -->
+            ${renderWarCombatPanel()}
 
-            <!-- Quick Action Bar -->
+            <!-- 100-Member Attendance Heatmap -->
+            ${renderAttendanceHeatmap(layout)}
+
+            <!-- Member Score Radial Spotlight -->
+            ${renderMqsRadialSpotlight(layout, diffObj)}
+
+            <!-- Quick Roster/Backup Actions -->
             <div class="flex flex-wrap items-center gap-2">
-              ${warState.members.length > 0 ? `
-                <button type="button" id="war-drawer-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance(100)" class="decision-action-btn">
-                  ${esc(t('war.loadDemoBtn'))}
-                </button>
-              ` : ''}
+              <button type="button" id="war-drawer-load-demo-btn" onclick="window.TACTIKOPS_WAR.loadDemoAlliance(100)" class="decision-action-btn">
+                ${esc(t('war.loadDemoBtn'))}
+              </button>
               <button type="button" id="war-add-member-btn" onclick="window.TACTIKOPS_WAR.openMemberModal(null)" class="decision-action-btn">
                 ${esc(t('war.addMemberBtn'))}
               </button>
@@ -3959,37 +4254,15 @@ window.TACTIKOPS_WAR = (() => {
                 ${esc(t('war.importJsonBtn'))}
               </button>
               <input id="war-json-file-input" type="file" accept="application/json,.json" onchange="window.TACTIKOPS_WAR.onJsonFileSelected(this.files && this.files[0])" class="hidden" />
-              ${warState.members.length > 0 ? `<button type="button" onclick="window.TACTIKOPS_WAR.clearRoster()" class="plan-action-btn is-danger">${esc(t('war.resetWarBtn'))}</button>` : ''}
             </div>
 
-            <!-- KPI Strip -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div class="pro-metric-cell">
-                <span class="pro-metric-label">${esc(t('war.kpiMembers'))}</span>
-                <strong class="pro-metric-val mono-num">${layout.stats.count}</strong>
-              </div>
-              <div class="pro-metric-cell">
-                <span class="pro-metric-label">${esc(t('war.kpiAvgMqs'))}</span>
-                <strong class="pro-metric-val mono-num text-accent-2">${layout.stats.avgMqs}/100</strong>
-              </div>
-              <div class="pro-metric-cell">
-                <span class="pro-metric-label">${esc(t('war.kpiRing1Att'))}</span>
-                <strong class="pro-metric-val mono-num">${layout.stats.ring1Att}%</strong>
-              </div>
-              <div class="pro-metric-cell">
-                <span class="pro-metric-label">${esc(t('war.kpiStaleCount'))}</span>
-                <strong class="pro-metric-val mono-num ${layout.stats.staleCount > 0 ? 'text-[#F87171]' : 'text-[#34D399]'}">${layout.stats.staleCount}</strong>
-              </div>
-            </div>
-
-            <!-- Sub-Tab Switcher -->
+            <!-- Sub-Tab Switcher: Fewest Teleports & Obstacles / Members & Score / Weights -->
             <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" id="war-subtab-map" onclick="window.TACTIKOPS_WAR.setSubtab('map')" class="mode-tab-btn text-xs ${ui.subtab === 'map' ? 'is-active' : ''}">${esc(t('war.subtabMap'))}</button>
+              <button type="button" id="war-subtab-map" onclick="window.TACTIKOPS_WAR.setSubtab('map')" class="mode-tab-btn text-xs ${ui.subtab === 'map' ? 'is-active' : ''}">${esc(t('war.diffTitle'))}</button>
               <button type="button" id="war-subtab-roster" onclick="window.TACTIKOPS_WAR.setSubtab('roster')" class="mode-tab-btn text-xs ${ui.subtab === 'roster' ? 'is-active' : ''}">${esc(t('war.subtabRoster'))} (${warState.members.length})</button>
               <button type="button" id="war-subtab-weights" onclick="window.TACTIKOPS_WAR.setSubtab('weights')" class="mode-tab-btn text-xs ${ui.subtab === 'weights' ? 'is-active' : ''}">${esc(t('war.subtabWeights'))}</button>
             </div>
 
-            <!-- Active Subtab Body -->
             <div>
               ${ui.subtab === 'map'
                 ? renderMapSubtab(layout, diffObj)
@@ -4004,7 +4277,7 @@ window.TACTIKOPS_WAR = (() => {
       ${renderActiveModal()}
     `;
 
-    if (ui.active) {
+    if (ui.active && step === 2) {
       startAnimLoop();
     } else {
       stopAnimLoop();
@@ -4079,6 +4352,15 @@ window.TACTIKOPS_WAR = (() => {
     rerender,
     getMiniSummary,
     setActive,
+    goToStep,
+    setTargetMemberCount,
+    renameSelectedMember,
+    submitQuickRename,
+    toggleSimpleBrush,
+    runCheckGaps,
+    setWarCombatMode,
+    toggleWarJoinerHero,
+    onWarGarrisonInput,
     onToggleControls,
     loadDemoAlliance,
     clearRoster,

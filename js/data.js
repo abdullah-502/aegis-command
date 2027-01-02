@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops24';
+  const ASSET_VERSION = 'tactikops25';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {
@@ -160,8 +160,8 @@ window.TACTIKOPS_DATA = (() => {
     },
     defaultServerOffsetHours: 0, // UTC+0 default — explicitly labeled estimable/editable
     serverOffsetNote: {
-      ar: 'UTC+0 افتراضياً (تقديري / قابل للتعديل)',
-      en: 'UTC+0 default (estimable / editable)'
+      ar: 'توقيت السيرفر الافتراضي (قابل للتعديل)',
+      en: 'Default Server Time (editable)'
     },
     leviathanTrap: {
       durationMin: 30,
@@ -193,7 +193,7 @@ window.TACTIKOPS_DATA = (() => {
       id: 'cohort_41',
       serverNum: '41',
       allianceExample: '[RIP]',
-      name: { ar: 'قالب #41 (مسجّل)', en: 'Cohort #41 (Recorded)' },
+      name: { ar: 'قالب سيرفر #41', en: 'Server #41 Template' },
       summary: {
         ar: 'الجمعة 01/01 غير نشطة • البداية المسجّلة الإثنين 01/04 (لا تعميم أسبوعي تلقائي).',
         en: 'Fri 01/01 inactive • Recorded start Mon 01/04 (no blanket weekly Mon–Sat).'
@@ -977,6 +977,13 @@ window.TACTIKOPS_DATA = (() => {
       verified: true
     },
     {
+      id: 'both',
+      profileId: 'both',
+      title: { ar: 'الاثنين معاً (مبارزة + ملك البحار)', en: 'Both Combined (Duel + Sea King)' },
+      badge: { ar: 'نقاط مبارزة التحالف + ملك البحار', en: 'Alliance Duel + Sea King points' },
+      verified: true
+    },
+    {
       id: 'vs',
       profileId: 'alliance_duel',
       title: { ar: 'مواجهة التحالف / اللومن', en: 'Alliance Showdown / Lumen' },
@@ -1002,8 +1009,8 @@ window.TACTIKOPS_DATA = (() => {
         en: 'Leviathan Trap — 100 Seats'
       },
       subtitle: {
-        ar: 'MQS 0–100 • خريطة 100/140 • أقل نقلات.',
-        en: 'MQS 0–100 • 100/140 grid • min-teleport.'
+        ar: 'تقييم العضو • خريطة 100/140 • أقل نقلات.',
+        en: 'Member Score • 100/140 grid • fewest teleports.'
       },
       svg: TACTICAL_SVGS.alliance_war_room
     },
@@ -1247,10 +1254,12 @@ window.TACTIKOPS_DATA = (() => {
   function resolveEventPoints(params) {
     const presetId = params.troopEventPreset || 'seasonal';
     const preset = TROOP_EVENT_PRESETS.find(p => p.id === presetId) || TROOP_EVENT_PRESETS[0];
-    const profile = preset.profileId && EVENT_SCORING_PROFILES[preset.profileId]
+    const isBoth = preset.profileId === 'both';
+    const profile = !isBoth && preset.profileId && EVENT_SCORING_PROFILES[preset.profileId]
       ? EVENT_SCORING_PROFILES[preset.profileId]
       : null;
     const baseTable = (profile && profile.troopPoints) || VERIFIED_SEASONAL_POINTS;
+    const kotsTable = EVENT_SCORING_PROFILES.supreme_sea_king.troopPoints;
     const troopMode = params.troopMode === 'promote' ? 'promote' : 'new';
     const safeTier = TROOP_TIERS.includes(params.troopTier) ? params.troopTier : 'T9';
     const promo = sanitizePromotionTiers(params.promoteFromTier || 'T8', params.promoteToTier || 'T9');
@@ -1260,6 +1269,29 @@ window.TACTIKOPS_DATA = (() => {
     const ovTo = parseOptionalPositiveNumber(overrides[targetTier]);
     const ovFrom = troopMode === 'promote' ? parseOptionalPositiveNumber(overrides[promo.fromTier]) : null;
     const hasPointsOverride = ovTo !== null || ovFrom !== null;
+
+    if (isBoth && !hasPointsOverride) {
+      const duelTo = VERIFIED_SEASONAL_POINTS[targetTier] || 0;
+      const duelFrom = troopMode === 'promote' ? (VERIFIED_SEASONAL_POINTS[promo.fromTier] || 0) : 0;
+      const kotsTo = kotsTable[targetTier] || 0;
+      const kotsFrom = troopMode === 'promote' ? (kotsTable[promo.fromTier] || 0) : 0;
+      const duelPts = troopMode === 'promote' ? Math.max(0, duelTo - duelFrom) : duelTo;
+      const kotsPts = troopMode === 'promote' ? Math.max(0, kotsTo - kotsFrom) : kotsTo;
+      return {
+        preset,
+        profile: null,
+        isBoth: true,
+        duelTroopPts: duelPts,
+        kotsTroopPts: kotsPts,
+        hasTroopPts: true,
+        troopPts: duelPts + kotsPts,
+        freshTargetPts: duelTo + kotsTo,
+        fromPts: duelFrom + kotsFrom,
+        toPts: duelTo + kotsTo,
+        speedupPtsPerMin: 0,
+        isPointsCalibrated: false
+      };
+    }
 
     const defaultToPts = baseTable[targetTier] || 0;
     const defaultFromPts = troopMode === 'promote' ? (baseTable[promo.fromTier] || 0) : 0;
@@ -1725,15 +1757,18 @@ window.TACTIKOPS_DATA = (() => {
     return `${mm}/${dd}`;
   }
 
-  function formatOffsetLabel(offsetHours = 0) {
+  function formatOffsetLabel(offsetHours = 0, lang) {
+    const L = activeLang(lang);
     const off = Math.max(-12, Math.min(14, Number(offsetHours) || 0));
-    const sign = off >= 0 ? '+' : '-';
+    if (off === 0) {
+      return L === 'en' ? 'Server Time' : 'توقيت السيرفر';
+    }
+    const sign = off > 0 ? '+' : '-';
     const abs = Math.abs(off);
     const whole = Math.floor(abs);
     const mins = Math.round((abs - whole) * 60);
-    return mins > 0
-      ? `UTC${sign}${whole}:${String(mins).padStart(2, '0')}`
-      : `UTC${sign}${whole}`;
+    const suffix = mins > 0 ? `${sign}${whole}:${String(mins).padStart(2, '0')}` : `${sign}${whole}`;
+    return L === 'en' ? `Server ${suffix}` : `توقيت السيرفر ${suffix}`;
   }
 
   /**
@@ -2136,11 +2171,11 @@ window.TACTIKOPS_DATA = (() => {
 
     const verdictLine = L === 'en'
       ? (burnOnTrainingDay
-          ? `Above +${breakevenPct}%: burn on Training D4/6 (~${trainingPtsPerMin} pts/m vs ${safeSpeedupPts}/m) — verify scoring moment.`
-          : `Below +${breakevenPct}%: burn on Speedup D1/2/5/7 (${safeSpeedupPts} pts/m vs ${trainingPtsPerMin}/m) — verify scoring moment.`)
+          ? `Above +${breakevenPct}%: burn speedups on Sea King Training days (D4/D6) for highest points (~${trainingPtsPerMin} vs ${safeSpeedupPts} pts/min).`
+          : `Below +${breakevenPct}%: burn speedups on Sea King Speedup days (D1/2/5/7) for highest points (${safeSpeedupPts} vs ${trainingPtsPerMin} pts/min).`)
       : (burnOnTrainingDay
-          ? `فوق +${breakevenPct}%: احرق بيوم 4/6 (${trainingPtsPerMin} ن/د مقابل ${safeSpeedupPts}/د) — تحقّق من لحظة احتساب النقاط.`
-          : `تحت +${breakevenPct}%: احرق بأيام التسريع 1/2/5/7 (${safeSpeedupPts} ن/د مقابل ${trainingPtsPerMin}/د) — تحقّق من لحظة احتساب النقاط.`);
+          ? `سرعتك فوق +${breakevenPct}%: احرق التسريعات في يوم تدريب ملك البحار (4 أو 6) لأعلى نقاط (${trainingPtsPerMin} مقابل ${safeSpeedupPts} نقطة/دقيقة).`
+          : `سرعتك تحت +${breakevenPct}%: احرق التسريعات في أيام التسريع (1 أو 2 أو 5 أو 7) لأعلى نقاط (${safeSpeedupPts} مقابل ${trainingPtsPerMin} نقطة/دقيقة).`);
 
     const exampleLine = L === 'en'
       ? `Ref: 131/60 - 1 = +${breakevenPct}% • Ex: +${exampleSpeedPct}% ≈ ${examplePtsPerMin} pts/min`
@@ -2326,8 +2361,8 @@ window.TACTIKOPS_DATA = (() => {
         tone: 'confirm',
         blockedAssertiveSpend: true,
         needsConfirmation: true,
-        word: L === 'en' ? 'VERIFY' : 'تحقّق',
-        short: L === 'en' ? 'Confirm event first' : 'أكّد الفعالية أولاً',
+        word: L === 'en' ? 'Check calendar' : 'تحقّق من التقويم',
+        short: L === 'en' ? 'Check calendar first' : 'تحقّق من التقويم أولاً',
         detail: L === 'en'
           ? 'Needs confirmation — verify in-game before spending speedups.'
           : 'يحتاج تأكيداً — تحقّق داخل اللعبة قبل صرف التسريعات.'
