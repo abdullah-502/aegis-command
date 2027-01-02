@@ -665,6 +665,7 @@ function rerenderAllDynamicViews() {
   if (runtime.currentStep === 1) renderStep1Cards();
   if (runtime.currentStep === 2) renderStep2All();
   if (runtime.currentStep >= 3) renderResultsScreen();
+  renderStep3All();
   renderAdvancedUnitsGrid();
   renderDecisionServerControls();
 
@@ -1817,7 +1818,7 @@ function renderOpsChapter() {
     const topupQa = Boolean(window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.isQaUnlocked === 'function' && window.TACTIKOPS_TOPUP.isQaUnlocked());
     const warQa = Boolean(window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.isQaUnlocked === 'function' && window.TACTIKOPS_WAR.isQaUnlocked());
     const proQa = Boolean(window.TACTIKOPS_PRO && typeof window.TACTIKOPS_PRO.isQaUnlocked === 'function' && window.TACTIKOPS_PRO.isQaUnlocked());
-    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops25';
+    const ver = window.TACTIKOPS_DATA.ASSET_VERSION || 'tactikops26';
 
     const cards = [
       {
@@ -3717,7 +3718,7 @@ function copyTroopSummary() {
 }
 
 function copyTextSafe(text, msg) {
-  if (navigator.clipboard && window.isSecureContext) {
+  if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
     navigator.clipboard.writeText(text)
       .then(() => showToast(msg, 'success'))
       .catch(() => fallbackCopy(text, msg));
@@ -3727,15 +3728,227 @@ function copyTextSafe(text, msg) {
 }
 
 function fallbackCopy(text, msg) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); } catch {}
-  document.body.removeChild(ta);
-  showToast(msg, 'success');
+  let ok = false;
+  let ta = null;
+  try {
+    ta = document.createElement('textarea');
+    ta.value = String(text ?? '');
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    ta.style.fontSize = '16px';
+    document.body.appendChild(ta);
+    ta.focus({ preventScroll: true });
+    ta.select();
+    ta.setSelectionRange(0, 99999);
+    ok = Boolean(document.execCommand('copy'));
+  } catch {
+    ok = false;
+  } finally {
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+  }
+  if (ok) {
+    showToast(msg, 'success');
+  } else {
+    showToast(
+      getLang() === 'en'
+        ? 'Copy blocked by browser — select and copy manually.'
+        : 'تعذّر النسخ التلقائي — حدّد النص وانسخه يدوياً.',
+      'info'
+    );
+  }
+  return ok;
+}
+
+// ---------------------------------------------------------------------
+// 9B. SHARED iOS-SAFARI-HARDENED PNG EXPORT & FALLBACK PREVIEW MODAL
+// ---------------------------------------------------------------------
+let _canvasFontsReady = false;
+let _pngPreviewState = { objectUrl: '', blob: null, filename: 'tactikops-export.png' };
+
+function preloadCanvasFontsEarly() {
+  if (_canvasFontsReady) return;
+  try {
+    if (document.fonts && document.fonts.status === 'loaded') {
+      _canvasFontsReady = true;
+      return;
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { _canvasFontsReady = true; }).catch(() => {});
+    }
+  } catch {}
+}
+
+function ensureCanvasFontsQuick(callback) {
+  if (_canvasFontsReady || !document.fonts || document.fonts.status === 'loaded' || !document.fonts.ready) {
+    _canvasFontsReady = true;
+    callback();
+    return;
+  }
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    callback();
+  };
+  const timer = setTimeout(finish, 120);
+  document.fonts.ready.then(() => {
+    _canvasFontsReady = true;
+    clearTimeout(timer);
+    finish();
+  }).catch(() => {
+    clearTimeout(timer);
+    finish();
+  });
+}
+
+function isIosOrInAppExportEnv() {
+  const ua = String(navigator.userAgent || '');
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+  const isInApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|Twitter|TikTok|WhatsApp|Telegram/i.test(ua);
+  const isTouch = isIos || isInApp || Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  return { isIos, isInApp, isTouch };
+}
+
+function closePngPreviewModal() {
+  closeModal('modal-png-preview');
+  const img = document.getElementById('png-preview-img');
+  if (img) img.removeAttribute('src');
+  if (_pngPreviewState.objectUrl) {
+    const oldUrl = _pngPreviewState.objectUrl;
+    _pngPreviewState.objectUrl = '';
+    setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch {} }, 1500);
+  }
+  _pngPreviewState.blob = null;
+}
+
+function openPngPreviewModal(blob, filename) {
+  if (_pngPreviewState.objectUrl) {
+    try { URL.revokeObjectURL(_pngPreviewState.objectUrl); } catch {}
+  }
+  const objectUrl = URL.createObjectURL(blob);
+  _pngPreviewState = { objectUrl, blob, filename: filename || 'tactikops-export.png' };
+
+  const isAr = getLang() === 'ar';
+  const titleEl = document.getElementById('png-preview-title');
+  const hintEl = document.getElementById('png-preview-hint');
+  const imgEl = document.getElementById('png-preview-img');
+  const dlEl = document.getElementById('png-preview-download-link');
+  const shareBtn = document.getElementById('png-preview-share-btn');
+
+  if (titleEl) titleEl.textContent = isAr ? 'حفظ الصورة' : 'Save Image';
+  if (hintEl) hintEl.textContent = isAr ? 'اضغط مطوّلاً على الصورة لحفظها في جهازك' : 'Long-press the image to save it to your device';
+  if (imgEl) {
+    imgEl.src = objectUrl;
+    imgEl.alt = filename || 'TactikOps Export';
+  }
+  if (dlEl) {
+    dlEl.href = objectUrl;
+    dlEl.download = _pngPreviewState.filename;
+    dlEl.textContent = isAr ? 'تنزيل مباشر' : 'Direct Download';
+  }
+  if (shareBtn) {
+    let canShareFile = false;
+    try {
+      if (typeof File === 'function' && navigator.share && navigator.canShare) {
+        const f = new File([blob], _pngPreviewState.filename, { type: 'image/png' });
+        canShareFile = Boolean(navigator.canShare({ files: [f] }));
+      }
+    } catch {}
+    shareBtn.classList.toggle('hidden', !canShareFile);
+    shareBtn.textContent = isAr ? 'مشاركة / حفظ' : 'Share / Save';
+  }
+  openModal('modal-png-preview');
+}
+
+function sharePreviewPng() {
+  if (!_pngPreviewState.blob || typeof File !== 'function' || !navigator.share || !navigator.canShare) return;
+  try {
+    const file = new File([_pngPreviewState.blob], _pngPreviewState.filename, { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: _pngPreviewState.filename }).catch(() => {});
+    }
+  } catch {}
+}
+
+function exportCanvasPngSafe(canvas, filename, successToastMsg) {
+  if (!canvas) return;
+  const safeName = String(filename || 'tactikops-export.png');
+  const env = isIosOrInAppExportEnv();
+
+  const handleBlob = blob => {
+    if (!blob) {
+      showToast(getLang() === 'en' ? 'Could not generate PNG image.' : 'تعذّر إنشاء صورة PNG.', 'info');
+      return;
+    }
+
+    // Touch / iOS / In-App: prefer native Web Share Sheet when supported
+    if (env.isTouch && typeof File === 'function' && navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], safeName, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: safeName })
+            .then(() => {
+              if (successToastMsg) showToast(successToastMsg, 'success');
+            })
+            .catch(err => {
+              if (err && err.name === 'AbortError') return;
+              openPngPreviewModal(blob, safeName);
+            });
+          return;
+        }
+      } catch {
+        // Fall through to preview modal / objectURL download
+      }
+    }
+
+    // iOS Safari or In-App WebView without share sheet: guaranteed long-press preview modal
+    if (env.isIos || env.isInApp) {
+      openPngPreviewModal(blob, safeName);
+      return;
+    }
+
+    // Standard Desktop / Android Chrome: ObjectURL download with delayed revoke + preview fallback on error
+    try {
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = safeName;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch {} }, 60000);
+      if (successToastMsg) showToast(successToastMsg, 'success');
+    } catch {
+      openPngPreviewModal(blob, safeName);
+    }
+  };
+
+  if (typeof canvas.toBlob === 'function') {
+    canvas.toBlob(blob => {
+      if (blob) {
+        handleBlob(blob);
+        return;
+      }
+      // Rare fallback if toBlob yields null
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        fetch(dataUrl).then(r => r.blob()).then(handleBlob).catch(() => handleBlob(null));
+      } catch {
+        handleBlob(null);
+      }
+    }, 'image/png');
+  } else {
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      fetch(dataUrl).then(r => r.blob()).then(handleBlob).catch(() => handleBlob(null));
+    } catch {
+      handleBlob(null);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -4124,8 +4337,9 @@ function saveServerOnboarding() {
   closeModal('modal-onboarding');
   renderServerTacticalStrip();
   renderAllianceDuelReminder();
-  if (runtime.currentStep === 3) renderStep3All();
-  if (runtime.currentStep === 4) renderResultsScreen();
+  renderStep3All();
+  if (runtime.currentStep === 3) renderResultsScreen();
+  renderBentoHud();
   showToast(t('toasts.serverSaved'), 'success');
 }
 
@@ -5388,8 +5602,9 @@ function finishSmartSetup() {
   closeModal('modal-smart-setup');
   renderServerTacticalStrip();
   renderAllianceDuelReminder();
-  if (runtime.currentStep === 3) renderStep3All();
-  if (runtime.currentStep === 4) renderResultsScreen();
+  renderStep3All();
+  if (runtime.currentStep === 3) renderResultsScreen();
+  renderBentoHud();
   if (window.TACTIKOPS_TOPUP && typeof window.TACTIKOPS_TOPUP.rerender === 'function') {
     window.TACTIKOPS_TOPUP.rerender();
   }
@@ -5928,36 +6143,27 @@ function renderWeeklyPlanCanvas() {
 
   // Small Subtle Site Signature (MASTER_PLAN Branded Export Watermark)
   ctx.save();
-  ctx.direction = 'ltr';
-  ctx.textAlign = 'left';
+  ctx.direction = isAr ? 'rtl' : 'ltr';
+  ctx.textAlign = isAr ? 'right' : 'left';
   ctx.fillStyle = '#8A919E';
-  ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText('TACTIKOPS  •  tactikops.pages.dev', 60, H - 52);
+  ctx.font = '700 17px "IBM Plex Sans Arabic", "JetBrains Mono", sans-serif';
+  ctx.fillText(isAr ? 'خطة الأسبوع للتحالف • توقيت UTC' : 'ALLIANCE WEEKLY PLAN • UTC', isAr ? W - 60 : 60, H - 52);
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(255,176,103,0.75)';
-  ctx.font = '600 16px "JetBrains Mono", monospace';
-  ctx.fillText('ZERO-GUESS UTC • ANTI-SLOP HUD', W - 60, H - 52);
+  ctx.direction = 'ltr';
+  ctx.textAlign = isAr ? 'left' : 'right';
+  ctx.fillStyle = 'rgba(255,176,103,0.85)';
+  ctx.font = '700 17px "JetBrains Mono", monospace';
+  ctx.fillText('TACTIKOPS • tactikops.pages.dev', isAr ? 60 : W - 60, H - 52);
   ctx.restore();
 }
 
-async function downloadWeeklyPlanPng() {
-  try {
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
-  } catch {}
-  renderWeeklyPlanCanvas();
-  const canvas = document.getElementById('weekly-plan-canvas');
-  if (!canvas) return;
-  const dataUrl = canvas.toDataURL('image/png');
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = 'tactikops-alliance-weekly-plan.png';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  showToast(t('weeklyPlan.pngDownloadedToast'), 'success');
+function downloadWeeklyPlanPng() {
+  ensureCanvasFontsQuick(() => {
+    renderWeeklyPlanCanvas();
+    const canvas = document.getElementById('weekly-plan-canvas');
+    if (!canvas) return;
+    exportCanvasPngSafe(canvas, 'tactikops-alliance-weekly-plan.png', t('weeklyPlan.pngDownloadedToast'));
+  });
 }
 
 function buildWeeklyPlanBroadcastText() {
@@ -5999,7 +6205,8 @@ function hasOpenAppModal() {
   const ids = [
     'modal-onboarding', 'modal-smart-setup', 'modal-decision-drawer',
     'modal-war-lock', 'modal-unit-inspector', 'modal-plans', 'modal-about',
-    'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan'
+    'modal-privacy', 'modal-contact', 'modal-ics-export', 'modal-alliance-plan',
+    'modal-png-preview'
   ];
   return ids.some(id => {
     const el = document.getElementById(id);
@@ -6021,6 +6228,8 @@ window.addEventListener('keydown', e => {
     if (ob && !ob.classList.contains('hidden')) skipServerOnboarding();
     const ss = document.getElementById('modal-smart-setup');
     if (ss && !ss.classList.contains('hidden')) skipSmartSetup();
+    const pngPrev = document.getElementById('modal-png-preview');
+    if (pngPrev && !pngPrev.classList.contains('hidden')) closePngPreviewModal();
     if (window.TACTIKOPS_WAR && typeof window.TACTIKOPS_WAR.closeWarModal === 'function') {
       window.TACTIKOPS_WAR.closeWarModal();
     }
@@ -6378,13 +6587,21 @@ window.setSeaKingDay = setSeaKingDay;
 window.setCombatCheckerMode = setCombatCheckerMode;
 window.toggleTrapJoinerHero = toggleTrapJoinerHero;
 window.onGarrisonInput = onGarrisonInput;
+window.copyTextSafe = copyTextSafe;
+window.exportCanvasPngSafe = exportCanvasPngSafe;
+window.ensureCanvasFontsQuick = ensureCanvasFontsQuick;
+window.closePngPreviewModal = closePngPreviewModal;
+window.sharePreviewPng = sharePreviewPng;
 
-// PC Clipboard Paste (Ctrl+V): Text commands in Bento Quick-HUD + Image paste in Pro Vision Scanner
+// PC Clipboard Paste (Ctrl+V): Text commands in Bento Quick-HUD & Training Workspace + Image paste in Pro Vision Scanner
 window.addEventListener('paste', e => {
-  if (runtime.viewMode === 'bento' && !hasOpenAppModal()) {
-    const tag = String(document.activeElement?.tagName || '').toUpperCase();
-    const isCmdInput = document.activeElement && document.activeElement.id === 'bento-cmd-input';
-    if (isCmdInput || (tag !== 'INPUT' && tag !== 'TEXTAREA')) {
+  const isTrainingWorkspace = runtime.viewMode === 'workspace' && !document.getElementById('wizard-shell')?.classList.contains('hidden');
+  if ((runtime.viewMode === 'bento' || isTrainingWorkspace) && !hasOpenAppModal()) {
+    const activeEl = document.activeElement;
+    const tag = String(activeEl?.tagName || '').toUpperCase();
+    const isCmdInput = Boolean(activeEl && activeEl.id === 'bento-cmd-input');
+    const isEditable = Boolean(activeEl && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl.isContentEditable));
+    if (isCmdInput || !isEditable) {
       const txt = e.clipboardData ? String(e.clipboardData.getData('text/plain') || '').trim() : '';
       if (txt && parseQuickCommand(txt).ok) {
         e.preventDefault();
@@ -6402,6 +6619,7 @@ window.addEventListener('paste', e => {
 // 13. INITIALIZATION (Dashboard-First / + Optional /?view=showcase + Isolated Labs)
 // ---------------------------------------------------------------------
 window.addEventListener('DOMContentLoaded', () => {
+  preloadCanvasFontsEarly();
   if (window.TACTIKOPS_MOTION && typeof window.TACTIKOPS_MOTION.init === 'function') {
     window.TACTIKOPS_MOTION.init();
   }

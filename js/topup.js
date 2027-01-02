@@ -680,7 +680,7 @@ window.TACTIKOPS_TOPUP = (() => {
     const alerts = [];
 
     // 0. Saudi Arabia $19.99 Pack Pricing Gap (89.99 SAR vs 2x $9.99 = 79.98 SAR, ~10 SAR cheaper)
-    if (country.code === 'SA' && st.packPreset === '19.99' && device.id !== 'pc') {
+    if (country.code === 'SA' && String(st.packPreset) === '19.99' && device.id !== 'pc' && st.storePriceOverrideLocal === null) {
       const twoNinePacks = roundDec((country.storeTiers['9.99'] || 39.99) * 2, 2);
       const activeSingle = roundDec(context.storeGrossLocal || country.storeTiers['19.99'] || 89.99, 2);
       const diffSar = roundDec(activeSingle - twoNinePacks, 2);
@@ -715,7 +715,7 @@ window.TACTIKOPS_TOPUP = (() => {
       alerts.push({
         id: 'profile_high_spend',
         severity: 'strategy',
-        title: t('topup.radarHighSpendTitle'),
+        title: t('topup.radarHighSpendTitle', { cap: capDisplay }),
         body: t('topup.radarHighSpendBody', { cap: capDisplay })
       });
     }
@@ -788,11 +788,12 @@ window.TACTIKOPS_TOPUP = (() => {
 
     // 3. MCC Verification for Gamer Card on App Store / Google Play
     if (st.cardPreset === 'gamer' && (device.id === 'ios' || device.id === 'android')) {
+      const mccPct = Number(cardCbPct.toFixed(1));
       alerts.push({
         id: 'mcc_check',
         severity: 'info',
-        title: t('topup.radarMccTitle'),
-        body: t('topup.radarMccBody', { pct: Number(cardCbPct.toFixed(1)) })
+        title: t('topup.radarMccTitle', { pct: mccPct }),
+        body: t('topup.radarMccBody', { pct: mccPct })
       });
     }
 
@@ -824,11 +825,12 @@ window.TACTIKOPS_TOPUP = (() => {
 
     // 5. Official Web Top-Up Center Event Points Reminder
     if (webBonusPct > 0) {
+      const webPct = Number(webBonusPct.toFixed(1));
       alerts.push({
         id: 'web_event_note',
         severity: 'info',
-        title: t('topup.radarWebTitle'),
-        body: t('topup.radarWebBody', { pct: Number(webBonusPct.toFixed(1)) })
+        title: t('topup.radarWebTitle', { pct: webPct }),
+        body: t('topup.radarWebBody', { pct: webPct })
       });
     }
 
@@ -1575,10 +1577,13 @@ window.TACTIKOPS_TOPUP = (() => {
     } else {
       const gemsLabel = PACK_GEMS_MAP[st.packPreset] || (useLocal ? fmtLocal(storeGrossLocal, country) : fmtUsd(packUsd));
       const isSa = country.code === 'SA';
+      const isPack19 = String(st.packPreset) === '19.99';
+      const isNonWebChannel = device.id !== 'pc';
+      const hasManualOverride = st.storePriceOverrideLocal !== null;
       const singleTrap = isSa ? (country.storeTiers['19.99'] || 89.99) : roundDec(19.99 * fx, country.decimals);
       const doubleTrap = isSa ? roundDec((country.storeTiers['9.99'] || 39.99) * 2, 2) : roundDec(9.99 * 2 * fx, country.decimals);
       const diffTrap = roundDec(Math.max(0, singleTrap - doubleTrap), country.decimals);
-      const showTrapBox = isSa && diffTrap >= 0.5;
+      const showTrapBox = isSa && isPack19 && isNonWebChannel && !hasManualOverride && diffTrap >= 0.5;
 
       const bestNetRoll = useLocal ? best.netCostLocal : (best.netCostLocal / Math.max(0.0001, fx));
       const bestSaveRoll = useLocal ? best.savingsPerTx : (best.savingsPerTx / Math.max(0.0001, fx));
@@ -2134,7 +2139,12 @@ window.TACTIKOPS_TOPUP = (() => {
     const text = buildCopyText();
     const toastMsg = t('topup.copiedToast');
 
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    if (typeof window.copyTextSafe === 'function') {
+      window.copyTextSafe(text, toastMsg);
+      return;
+    }
+
+    if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(text)
         .then(() => { if (typeof window.showToast === 'function') window.showToast(toastMsg, 'success'); })
         .catch(() => fallbackCopy(text, toastMsg));
@@ -2144,18 +2154,40 @@ window.TACTIKOPS_TOPUP = (() => {
   }
 
   function fallbackCopy(text, toastMsg) {
+    let ok = false;
+    let ta = null;
     try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
+      ta = document.createElement('textarea');
+      ta.value = String(text ?? '');
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
       ta.style.opacity = '0';
+      ta.style.fontSize = '16px';
       document.body.appendChild(ta);
+      ta.focus({ preventScroll: true });
       ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      if (typeof window.showToast === 'function') window.showToast(toastMsg, 'success');
-    } catch {}
+      ta.setSelectionRange(0, 99999);
+      ok = Boolean(document.execCommand('copy'));
+    } catch {
+      ok = false;
+    } finally {
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    }
+    if (typeof window.showToast === 'function') {
+      if (ok) {
+        window.showToast(toastMsg, 'success');
+      } else {
+        window.showToast(
+          getLang() === 'en'
+            ? 'Copy blocked by browser — select and copy manually.'
+            : 'تعذّر النسخ التلقائي — حدّد النص وانسخه يدوياً.',
+          'info'
+        );
+      }
+    }
+    return ok;
   }
 
   function getState() {

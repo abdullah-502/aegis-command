@@ -7,7 +7,7 @@
 
 window.TACTIKOPS_DATA = (() => {
   const PRIVATE_VOTE_ENDPOINT = 'https://formsubmit.co/ajax/e5f40a45bad681d74c96ba66cb636d57';
-  const ASSET_VERSION = 'tactikops25';
+  const ASSET_VERSION = 'tactikops26';
 
   // Future-ready Hero Media Slot — swap `type` to 'video' or 'glb' without touching UI code
   const HERO_MEDIA_CONFIG = {

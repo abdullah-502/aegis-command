@@ -1609,14 +1609,47 @@ window.TACTIKOPS_WAR = (() => {
   // -------------------------------------------------------------------
   // 8. CANVAS RENDERER (60FPS MATTE 90/9/1 + EXPORT PNG + 7S LOOP VIDEO)
   // -------------------------------------------------------------------
+  const ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+
+  function hasArabicText(str) {
+    return ARABIC_CHAR_RE.test(String(str || ''));
+  }
+
   function truncateText(ctx, str, maxW) {
-    const s = String(str || '');
-    if (ctx.measureText(s).width <= maxW) return s;
+    const s = String(str || '').trim();
+    if (!s || ctx.measureText(s).width <= maxW) return s;
+    const ell = '…';
     let out = s;
-    while (out.length > 2 && ctx.measureText(`${out}.`).width > maxW) {
-      out = out.slice(0, -1);
+    while (out.length > 1 && ctx.measureText(`${out}${ell}`).width > maxW) {
+      out = out.slice(0, -1).replace(/[\s\u064B-\u065F\u0670]+$/u, '');
     }
-    return `${out}.`;
+    return out ? `${out}${ell}` : ell;
+  }
+
+  function drawRtlLabelValue(ctx, rightX, y, label, value, opts = {}) {
+    const gap = opts.gap ?? 4;
+    const labelFont = opts.labelFont || '700 11.5px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+    const valueFont = opts.valueFont || '700 11.5px "JetBrains Mono", monospace';
+    const labelColor = opts.labelColor || '#94A3B8';
+    const valueColor = opts.valueColor || '#EAECEF';
+
+    ctx.save();
+    ctx.textBaseline = opts.baseline || 'alphabetic';
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.font = labelFont;
+    ctx.fillStyle = labelColor;
+    ctx.fillText(label, rightX, y);
+    const lw = ctx.measureText(label).width;
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'right';
+    ctx.font = valueFont;
+    ctx.fillStyle = valueColor;
+    ctx.fillText(value, rightX - lw - gap, y);
+    const vw = ctx.measureText(value).width;
+    ctx.restore();
+    return lw + gap + vw;
   }
 
   function getCityPalette(placement, viewMode, isSelected, swapInfo) {
@@ -1925,13 +1958,16 @@ window.TACTIKOPS_WAR = (() => {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = pal.badge;
       ctx.font = `700 ${numSize}px "JetBrains Mono", monospace`;
-      ctx.fillText(metricStr, px + cw / 2, py + ch * 0.38);
+      ctx.fillText(metricStr, px + cw / 2, py + ch * 0.40);
 
       if (tile >= 26) {
+        const shortName = p.member.name.split('|')[0].trim();
+        const isRtlName = hasArabicText(shortName) || (getLang() === 'ar' && !/^[A-Za-z0-9]/.test(shortName));
+        ctx.direction = isRtlName ? 'rtl' : 'ltr';
+        ctx.textAlign = 'center';
         ctx.fillStyle = pal.text;
         ctx.font = `600 ${nameSize}px "IBM Plex Sans Arabic", "Cairo", sans-serif`;
-        const shortName = p.member.name.split('|')[0].trim();
-        ctx.fillText(truncateText(ctx, shortName, cw - 4), px + cw / 2, py + ch * 0.72);
+        ctx.fillText(truncateText(ctx, shortName, cw - 4), px + cw / 2, py + ch * 0.74);
       }
 
       if (isSel) {
@@ -1960,57 +1996,63 @@ window.TACTIKOPS_WAR = (() => {
       ctx.restore();
     }
 
-    // Leader Tool 1: Purple Alliance Rally / Teleport Flag (Movable, Non-Blocking Overlay)
+    // Leader Tool 1: Purple Alliance Rally / Teleport Flag (Corner Icon + Bottom-Seam Tag, Zero Score Overlap)
     const pf = warState.purpleFlag;
     if (pf && pf.enabled) {
       const pfx = ox + ((drag && drag.kind === 'purple_flag' && drag.moved) ? drag.curGx : pf.x) * tile;
       const pfy = oy + ((drag && drag.kind === 'purple_flag' && drag.moved) ? drag.curGy : pf.y) * tile;
       const cx = pfx + tile * 0.5;
-      const cy = pfy + tile * 0.5;
       ctx.save();
-      // Matte Purple Beacon Ring (zero glow)
+      // Matte Purple Beacon Frame (zero glow)
       ctx.strokeStyle = '#A855F7';
       ctx.lineWidth = 2;
-      ctx.strokeRect(pfx + 2, pfy + 2, tile - 4, tile - 4);
-      // Flag Pole & Pennant
-      const poleX = pfx + tile * 0.24;
-      const topY = pfy + tile * 0.14;
-      const botY = pfy + tile * 0.86;
+      ctx.strokeRect(pfx + 1.5, pfy + 1.5, tile - 3, tile - 3);
+      // Compact Corner Flag Glyph (strictly top-left so center score stays unobstructed)
+      const poleX = pfx + 4.5;
+      const topY = pfy + 3.5;
+      const flagH = Math.max(7, Math.min(10, tile * 0.24));
+      const flagW = Math.max(5.5, Math.min(8, tile * 0.19));
       ctx.strokeStyle = '#F3E8FF';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(poleX, topY);
-      ctx.lineTo(poleX, botY);
+      ctx.lineTo(poleX, topY + flagH);
       ctx.stroke();
       ctx.fillStyle = '#9333EA';
       ctx.beginPath();
       ctx.moveTo(poleX, topY);
-      ctx.lineTo(pfx + tile * 0.82, pfy + tile * 0.32);
-      ctx.lineTo(poleX, pfy + tile * 0.52);
+      ctx.lineTo(poleX + flagW, topY + flagH * 0.28);
+      ctx.lineTo(poleX, topY + flagH * 0.56);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#E9D5FF';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 0.8;
       ctx.stroke();
-      // Compact badge tag
+      // Compact badge tag tucked cleanly on bottom seam (clear of score numbers)
       if (tile >= 24) {
         const tag = pf.label || (getLang() === 'en' ? 'TP' : 'تجمع');
-        ctx.font = `700 ${Math.max(8, Math.floor(tile * 0.22))}px "IBM Plex Sans Arabic", sans-serif`;
-        const tw = Math.min(tile * 1.8, ctx.measureText(tag).width + 8);
+        const tagFont = Math.max(7, Math.min(9.5, Math.floor(tile * 0.19)));
+        ctx.font = `700 ${tagFont}px "IBM Plex Sans Arabic", "Cairo", sans-serif`;
+        const lbl = truncateText(ctx, tag, Math.max(36, tile * 1.45));
+        const tw = Math.min(tile * 1.55, ctx.measureText(lbl).width + 8);
+        const bh = 11;
+        const bx = Math.max(ox + 2, Math.min(ox + mapW - tw - 2, cx - tw / 2));
+        const by = Math.min(oy + mapH - bh - 1, pfy + tile - 5);
         ctx.fillStyle = '#4C1D95';
-        ctx.fillRect(cx - tw / 2, pfy - 14, tw, 13);
+        ctx.fillRect(bx, by, tw, bh);
         ctx.strokeStyle = '#A855F7';
         ctx.lineWidth = 1;
-        ctx.strokeRect(cx - tw / 2, pfy - 14, tw, 13);
+        ctx.strokeRect(bx, by, tw, bh);
+        ctx.direction = hasArabicText(lbl) ? 'rtl' : 'ltr';
         ctx.fillStyle = '#F3E8FF';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(truncateText(ctx, tag, tw - 4), cx, pfy - 7.5);
+        ctx.fillText(lbl, bx + tw / 2, by + bh / 2 + 0.5);
       }
       ctx.restore();
     }
 
-    // Leader Tool 2: Draggable Leader Marker Pins (Non-Blocking Overlays with Short Labels)
+    // Leader Tool 2: Draggable Leader Marker Pins (Top-Seam Pill + Corner Tick, Zero Score Overlap)
     if (Array.isArray(warState.markers) && warState.markers.length > 0) {
       warState.markers.forEach(mk => {
         const mx = ((drag && drag.kind === 'marker' && drag.id === mk.id && drag.moved) ? drag.curGx : mk.x);
@@ -2018,35 +2060,35 @@ window.TACTIKOPS_WAR = (() => {
         const px = ox + mx * tile;
         const py = oy + my * tile;
         ctx.save();
-        // Sharp Amber/Steel Pin Head at top-left corner of cell
-        const pinX = px + tile * 0.5;
-        const pinY = py + tile * 0.22;
-        ctx.fillStyle = '#0B0D10';
-        ctx.strokeStyle = '#FFB067';
-        ctx.lineWidth = 1.6;
+        // Compact Amber Corner Marker at top-right rim (keeps centered score clear)
+        const cornerX = px + tile - 5;
+        const cornerY = py + 3;
+        ctx.fillStyle = '#FFB067';
         ctx.beginPath();
-        ctx.moveTo(pinX, pinY + 7);
-        ctx.lineTo(pinX - 5, pinY - 2);
-        ctx.lineTo(pinX + 5, pinY - 2);
+        ctx.moveTo(cornerX, cornerY + 5);
+        ctx.lineTo(cornerX - 3.5, cornerY);
+        ctx.lineTo(cornerX + 3.5, cornerY);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        // Short Label Pill
-        ctx.font = `700 ${Math.max(8, Math.floor(tile * 0.22))}px "IBM Plex Sans Arabic", sans-serif`;
-        const lbl = truncateText(ctx, mk.label, Math.max(46, tile * 1.6));
+        // Short Label Pill tucked on top seam (inter-row clearance band)
+        const pinFont = Math.max(7, Math.min(9.5, Math.floor(tile * 0.19)));
+        ctx.font = `700 ${pinFont}px "IBM Plex Sans Arabic", "Cairo", sans-serif`;
+        const lbl = truncateText(ctx, mk.label, Math.max(40, tile * 1.45));
         const tw = ctx.measureText(lbl).width + 8;
-        const bx = Math.max(ox + 2, Math.min(ox + mapW - tw - 2, pinX - tw / 2));
-        const by = Math.max(oy + 2, py - 12);
+        const bh = 11;
+        const bx = Math.max(ox + 2, Math.min(ox + mapW - tw - 2, px + tile * 0.5 - tw / 2));
+        const by = Math.max(oy + 1, py - 5);
         ctx.fillStyle = '#18130D';
-        ctx.fillRect(bx, by, tw, 13);
+        ctx.fillRect(bx, by, tw, bh);
         ctx.strokeStyle = '#FF6B1A';
         ctx.lineWidth = 1;
-        ctx.strokeRect(bx, by, tw, 13);
+        ctx.strokeRect(bx, by, tw, bh);
+        ctx.direction = hasArabicText(lbl) ? 'rtl' : 'ltr';
         ctx.fillStyle = '#FFB067';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(lbl, bx + tw / 2, by + 6.5);
+        ctx.fillText(lbl, bx + tw / 2, by + bh / 2 + 0.5);
         ctx.restore();
       });
     }
@@ -2424,22 +2466,59 @@ window.TACTIKOPS_WAR = (() => {
       ctx.lineWidth = 1;
       ctx.strokeRect(sideX + 14, ry - 12, sideW - 28, 30);
 
+      const rawName = p.member.name.split('|')[0].trim();
+      const nameIsRtl = hasArabicText(rawName) || (isAr && !/^[A-Za-z0-9]/.test(rawName));
+
       ctx.save();
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = p.isOrthogonal ? '#FF6B1A' : '#94A3B8';
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText(`${String(idx + 1).padStart(2, '0')} ${p.isOrthogonal ? '1.58' : '2.12'}`, sideX + 22, ry + 5);
+      if (isAr) {
+        // Right: Rank + Distance (LTR numeric)
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = p.isOrthogonal ? '#FF6B1A' : '#94A3B8';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`${String(idx + 1).padStart(2, '0')} ${p.isOrthogonal ? '1.58' : '2.12'}`, sideX + sideW - 22, ry + 5);
 
-      ctx.fillStyle = '#EAECEF';
-      ctx.font = '700 12.5px "IBM Plex Sans Arabic", sans-serif';
-      const labelName = truncateText(ctx, p.member.name.split('|')[0].trim(), 155);
-      ctx.fillText(labelName, sideX + 86, ry + 5);
+        // Middle: Member Name (natural RTL for Arabic, LTR for Latin)
+        ctx.direction = nameIsRtl ? 'rtl' : 'ltr';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#EAECEF';
+        ctx.font = '700 12.5px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+        ctx.fillText(truncateText(ctx, rawName, 142), sideX + sideW - 88, ry + 5);
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = p.isOrthogonal ? '#FFB067' : '#94A3B8';
-      ctx.font = '700 11.5px "JetBrains Mono", monospace';
-      ctx.fillText(`(${p.x},${p.y}) MQS ${p.score.mqs}`, sideX + sideW - 22, ry + 5);
+        // Left: Coordinates (LTR) + Score with Arabic label "تقييم"
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`(${p.x},${p.y})`, sideX + 22, ry + 5);
+
+        drawRtlLabelValue(ctx, sideX + 152, ry + 5, 'تقييم', String(p.score.mqs), {
+          gap: 4,
+          labelFont: '700 11px "IBM Plex Sans Arabic", sans-serif',
+          valueFont: '700 11.5px "JetBrains Mono", monospace',
+          labelColor: p.isOrthogonal ? '#FFB067' : '#94A3B8',
+          valueColor: p.isOrthogonal ? '#FFB067' : '#CBD5E1'
+        });
+      } else {
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = p.isOrthogonal ? '#FF6B1A' : '#94A3B8';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`${String(idx + 1).padStart(2, '0')} ${p.isOrthogonal ? '1.58' : '2.12'}`, sideX + 22, ry + 5);
+
+        ctx.direction = nameIsRtl ? 'rtl' : 'ltr';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#EAECEF';
+        ctx.font = '700 12.5px "IBM Plex Sans Arabic", "Cairo", sans-serif';
+        const labelName = truncateText(ctx, rawName, 150);
+        ctx.fillText(labelName, sideX + 86, ry + 5);
+
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = p.isOrthogonal ? '#FFB067' : '#94A3B8';
+        ctx.font = '700 11.5px "JetBrains Mono", monospace';
+        ctx.fillText(`(${p.x},${p.y}) MQS ${p.score.mqs}`, sideX + sideW - 22, ry + 5);
+      }
       ctx.restore();
       ry += 35;
     });
@@ -2447,20 +2526,63 @@ window.TACTIKOPS_WAR = (() => {
     // Purple Flag & Ring Legend at bottom of side panel
     const legY = sideY + mapAreaH - 36;
     ctx.save();
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#A855F7';
-    ctx.fillRect(sideX + 14, legY, 10, 10);
-    ctx.fillStyle = '#E9D5FF';
-    ctx.font = '700 11.5px "JetBrains Mono", monospace';
-    const pfTxt = warState.purpleFlag && warState.purpleFlag.enabled
-      ? `FLAG (${warState.purpleFlag.x},${warState.purpleFlag.y})`
-      : 'FLAG OFF';
-    ctx.fillText(pfTxt, sideX + 30, legY + 9);
+    if (isAr) {
+      ctx.fillStyle = '#A855F7';
+      ctx.fillRect(sideX + sideW - 24, legY, 10, 10);
+      if (warState.purpleFlag && warState.purpleFlag.enabled) {
+        drawRtlLabelValue(ctx, sideX + sideW - 30, legY + 9, 'علم', `(${warState.purpleFlag.x},${warState.purpleFlag.y})`, {
+          gap: 4,
+          labelFont: '700 11.5px "IBM Plex Sans Arabic", sans-serif',
+          valueFont: '700 11.5px "JetBrains Mono", monospace',
+          labelColor: '#E9D5FF',
+          valueColor: '#E9D5FF'
+        });
+      } else {
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#E9D5FF';
+        ctx.font = '700 11.5px "IBM Plex Sans Arabic", sans-serif';
+        ctx.fillText('علم: مطفأ', sideX + sideW - 30, legY + 9);
+      }
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#94A3B8';
-    ctx.fillText(`GAPS ${layout.diagnostics.innerGapCount} • OBS ${layout.diagnostics.blockedDefaultCount}`, sideX + sideW - 14, legY + 9);
+      let curX = sideX + 196;
+      const wGaps = drawRtlLabelValue(ctx, curX, legY + 9, 'فجوات', String(layout.diagnostics.innerGapCount), {
+        gap: 4,
+        labelFont: '700 11.5px "IBM Plex Sans Arabic", sans-serif',
+        valueFont: '700 11.5px "JetBrains Mono", monospace',
+        labelColor: '#94A3B8',
+        valueColor: '#CBD5E1'
+      });
+      curX -= (wGaps + 10);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 11.5px "JetBrains Mono", monospace';
+      ctx.fillText('•', curX, legY + 9);
+      curX -= 12;
+      drawRtlLabelValue(ctx, curX, legY + 9, 'عوائق', String(layout.diagnostics.blockedDefaultCount), {
+        gap: 4,
+        labelFont: '700 11.5px "IBM Plex Sans Arabic", sans-serif',
+        valueFont: '700 11.5px "JetBrains Mono", monospace',
+        labelColor: '#94A3B8',
+        valueColor: '#CBD5E1'
+      });
+    } else {
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#A855F7';
+      ctx.fillRect(sideX + 14, legY, 10, 10);
+      ctx.fillStyle = '#E9D5FF';
+      ctx.font = '700 11.5px "JetBrains Mono", monospace';
+      const pfTxt = warState.purpleFlag && warState.purpleFlag.enabled
+        ? `FLAG (${warState.purpleFlag.x},${warState.purpleFlag.y})`
+        : 'FLAG OFF';
+      ctx.fillText(pfTxt, sideX + 30, legY + 9);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(`GAPS ${layout.diagnostics.innerGapCount} • OBS ${layout.diagnostics.blockedDefaultCount}`, sideX + sideW - 14, legY + 9);
+    }
     ctx.restore();
 
     // Subtle Footer Signature Watermark
@@ -2471,34 +2593,90 @@ window.TACTIKOPS_WAR = (() => {
     ctx.font = '700 15px "JetBrains Mono", monospace';
     ctx.fillText('TACTIKOPS  •  tactikops.pages.dev', 36, H - 36);
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(255,176,103,0.78)';
-    ctx.font = '600 13px "JetBrains Mono", monospace';
-    ctx.fillText(`MEMBERS ${layout.stats.count}/100  •  AVG MQS ${layout.stats.avgMqs}/100  •  R1 ATT ${layout.stats.ring1Att}%`, W - 36, H - 36);
+    if (isAr) {
+      let fx = W - 36;
+      const w1 = drawRtlLabelValue(ctx, fx, H - 36, 'أعضاء', `${layout.stats.count}/100`, {
+        gap: 5,
+        labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
+        valueFont: '700 13px "JetBrains Mono", monospace',
+        labelColor: 'rgba(255,176,103,0.88)',
+        valueColor: '#FFB067'
+      });
+      fx -= (w1 + 12);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255,176,103,0.55)';
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.fillText('•', fx, H - 36);
+      fx -= 14;
+
+      const w2 = drawRtlLabelValue(ctx, fx, H - 36, 'متوسط التقييم', `${layout.stats.avgMqs}/100`, {
+        gap: 5,
+        labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
+        valueFont: '700 13px "JetBrains Mono", monospace',
+        labelColor: 'rgba(255,176,103,0.88)',
+        valueColor: '#FFB067'
+      });
+      fx -= (w2 + 12);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255,176,103,0.55)';
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.fillText('•', fx, H - 36);
+      fx -= 14;
+
+      drawRtlLabelValue(ctx, fx, H - 36, 'حضور القادة', `${layout.stats.ring1Att}%`, {
+        gap: 5,
+        labelFont: '700 13px "IBM Plex Sans Arabic", sans-serif',
+        valueFont: '700 13px "JetBrains Mono", monospace',
+        labelColor: 'rgba(255,176,103,0.88)',
+        valueColor: '#FFB067'
+      });
+    } else {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255,176,103,0.78)';
+      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.fillText(`MEMBERS ${layout.stats.count}/100  •  AVG MQS ${layout.stats.avgMqs}/100  •  R1 ATT ${layout.stats.ring1Att}%`, W - 36, H - 36);
+    }
     ctx.restore();
   }
 
-  async function exportPng() {
-    try {
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    } catch {}
-    const layout = ui.cachedLayout || computeLayout(warState);
-    const diffObj = ui.cachedDiff || computeMinTeleportDiff(warState, layout);
-    const expCanvas = document.createElement('canvas');
-    expCanvas.width = 1520;
-    expCanvas.height = 980;
-    const ctx = expCanvas.getContext('2d');
-    if (!ctx) return;
+  function exportPng() {
+    const drawAndExport = () => {
+      const layout = ui.cachedLayout || computeLayout(warState);
+      const diffObj = ui.cachedDiff || computeMinTeleportDiff(warState, layout);
+      const expCanvas = document.createElement('canvas');
+      expCanvas.width = 1520;
+      expCanvas.height = 980;
+      const ctx = expCanvas.getContext('2d');
+      if (!ctx) return;
 
-    renderExportFrame(ctx, expCanvas.width, expCanvas.height, layout, diffObj, ui.animPhase);
-    const url = expCanvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'tactikops-leviathan-trap-orders.png';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    if (typeof window.showToast === 'function') window.showToast(t('war.pngDownloaded'), 'success');
+      renderExportFrame(ctx, expCanvas.width, expCanvas.height, layout, diffObj, ui.animPhase);
+      if (typeof window.exportCanvasPngSafe === 'function') {
+        window.exportCanvasPngSafe(expCanvas, 'tactikops-leviathan-trap-orders.png', t('war.pngDownloaded'));
+        return;
+      }
+      if (typeof expCanvas.toBlob === 'function') {
+        expCanvas.toBlob(blob => {
+          if (!blob) return;
+          const objectUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = objectUrl;
+          a.download = 'tactikops-leviathan-trap-orders.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch {} }, 60000);
+          if (typeof window.showToast === 'function') window.showToast(t('war.pngDownloaded'), 'success');
+        }, 'image/png');
+      }
+    };
+
+    if (typeof window.ensureCanvasFontsQuick === 'function') {
+      window.ensureCanvasFontsQuick(drawAndExport);
+    } else {
+      drawAndExport();
+    }
   }
 
   function copyTrapOrdersText() {

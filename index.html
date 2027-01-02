@@ -76,8 +76,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=tactikops25" />
-  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops25" />
+  <link rel="manifest" href="manifest.json?v=tactikops26" />
+  <link rel="preload" as="image" type="image/webp" href="assets/art/vista-command.webp?v=tactikops26" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -99,7 +99,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="css/style.css?v=tactikops25" />
+  <link rel="stylesheet" href="css/style.css?v=tactikops26" />
 </head>
 <body class="antialiased selection:bg-orange-500/30 selection:text-white">
 
@@ -109,7 +109,7 @@
   <div id="stage-backdrop" class="stage-backdrop is-calm-dashboard" aria-hidden="true">
     <canvas id="tactikops-webgl-stage" class="stage-webgl-canvas hidden"></canvas>
     <div id="stage-css-fallback" class="stage-css-fallback">
-      <div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('assets/art/vista-command.webp?v=tactikops25')"></div>
+      <div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('assets/art/vista-command.webp?v=tactikops26')"></div>
     </div>
     <div id="hero-media-slot" class="stage-media-slot hidden"></div>
     <div class="stage-global-scrim"></div>
@@ -1051,10 +1051,10 @@
             <a href="refund.html" data-i18n="footer.refund" class="hover:text-[#EAECEF] transition-colors font-semibold">الاسترجاع</a>
             <button type="button" onclick="openModal('modal-contact')" data-i18n="footer.contact" class="hover:text-[#EAECEF] transition-colors font-semibold">اقتراح / تواصل</button>
           </div>
-          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v25</span>
+          <span class="mono-num text-muted ltr-num" dir="ltr">TactikOps • v26</span>
         </div>
         <p data-i18n="footer.disclaimer" class="text-[11.5px] text-muted/85 text-center sm:text-start">
-          مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. جميع الأيقونات أصلية 100%.
+          مشروع مجتمعي مستقل — غير تابع لمطوري اللعبة. رسوم استوديو أصلية.
         </p>
       </div>
     </footer>
@@ -1190,7 +1190,7 @@
       <button type="button" onclick="closeModal('modal-about')" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
       <div class="flex items-center gap-2 pl-10 rtl-pl-10">
         <h2 id="modal-about-title" data-i18n="modals.aboutTitle" class="font-display text-lg font-extrabold text-[#EAECEF]">TactikOps — سجل الإصدار</h2>
-        <span data-i18n="modals.aboutLogTitle" class="mono-num text-xs font-bold text-accent-2">v1.0</span>
+        <span data-i18n="modals.aboutLogTitle" class="mono-num text-xs font-bold text-accent-2">v26</span>
       </div>
       <p data-i18n-html="modals.aboutDesc" class="text-sm text-[#B4BAC5] leading-relaxed"></p>
       <div class="pt-3 border-t border-white/[0.07]">
@@ -1288,7 +1288,7 @@
         <div class="flex items-start justify-between gap-2 pl-10 rtl-pl-10">
           <div class="space-y-0.5">
             <h2 id="modal-smart-setup-title" data-i18n="setup.title" class="font-display text-lg font-extrabold text-[#EAECEF]">تهيئة ذكية (3 نقرات)</h2>
-            <p data-i18n="setup.privacyNote" class="text-[11.5px] text-muted">تُحفظ محلياً في جهازك فقط (localStorage) — ولا تُشارك أبداً.</p>
+            <p data-i18n="setup.privacyNote" class="text-[11.5px] text-muted">تُحفظ محلياً في ذاكرة المتصفح على جهازك فقط — ولا تُشارك أبداً.</p>
           </div>
           <span id="smart-setup-step-counter" class="focus-step-index ltr-num pt-1" dir="ltr"><strong>01</strong> / 03</span>
         </div>
@@ -1379,14 +1379,33 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=tactikops25"></script>
-  <script src="js/data.js?v=tactikops25"></script>
-  <script src="js/audio.js?v=tactikops25"></script>
-  <script src="js/stage.js?v=tactikops25"></script>
-  <script src="js/motion.js?v=tactikops25"></script>
-  <script src="js/topup.js?v=tactikops25"></script>
-  <script src="js/pro.js?v=tactikops25"></script>
-  <script src="js/warroom.js?v=tactikops25"></script>
-  <script src="js/app.js?v=tactikops25"></script>
+  <!-- MODAL 9: iOS SAFARI / IN-APP PNG FALLBACK PREVIEW -->
+  <div id="modal-png-preview" role="dialog" aria-modal="true" aria-labelledby="png-preview-title" class="fixed inset-0 z-[108] hidden items-center justify-center tac-modal-backdrop p-4" onclick="if(event.target===this) closePngPreviewModal()">
+    <div class="tac-modal p-5 sm:p-6 max-w-2xl w-full max-h-[92vh] overflow-y-auto relative space-y-3.5">
+      <button type="button" onclick="closePngPreviewModal()" data-i18n-aria="modals.closeAria" aria-label="إغلاق" class="modal-close-btn">✕</button>
+      <div class="space-y-0.5 pl-10 rtl-pl-10">
+        <h2 id="png-preview-title" class="font-display text-lg font-extrabold text-[#EAECEF]">حفظ الصورة</h2>
+        <p id="png-preview-hint" class="text-xs font-bold text-accent-2">اضغط مطوّلاً على الصورة لحفظها في جهازك</p>
+      </div>
+      <div class="p-2 rounded bg-[#080A0D] border border-white/[0.09] flex items-center justify-center">
+        <img id="png-preview-img" alt="TactikOps Export" class="max-h-[68vh] w-auto max-w-full block" style="-webkit-touch-callout:default;" />
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button type="button" id="png-preview-share-btn" onclick="sharePreviewPng()" class="hidden btn-molten py-2 px-4 text-xs">مشاركة / حفظ</button>
+        <a id="png-preview-download-link" href="#" download="tactikops-export.png" class="btn-plan-save py-2 px-4 text-xs inline-flex items-center justify-center">تنزيل مباشر</a>
+        <button type="button" onclick="closePngPreviewModal()" data-i18n="modals.obCloseNoEdit" class="btn-ghost py-2 px-4 text-xs font-bold">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js?v=tactikops26"></script>
+  <script src="js/data.js?v=tactikops26"></script>
+  <script src="js/audio.js?v=tactikops26"></script>
+  <script src="js/stage.js?v=tactikops26"></script>
+  <script src="js/motion.js?v=tactikops26"></script>
+  <script src="js/topup.js?v=tactikops26"></script>
+  <script src="js/pro.js?v=tactikops26"></script>
+  <script src="js/warroom.js?v=tactikops26"></script>
+  <script src="js/app.js?v=tactikops26"></script>
 </body>
 </html>

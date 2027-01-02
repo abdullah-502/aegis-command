@@ -562,7 +562,7 @@ window.TACTIKOPS_STAGE = (() => {
 
   function buildCalmDashboardBackdrop(container, primaryUrl) {
     if (!container) return;
-    const safeUrl = String(primaryUrl || 'assets/art/vista-command.webp?v=tactikops25');
+    const safeUrl = String(primaryUrl || 'assets/art/vista-command.webp?v=tactikops26');
     container.innerHTML = `<div class="stage-css-layer is-visible is-calm-dashboard" data-vista-idx="0" style="background-image:url('${safeUrl}')"></div>`;
     state.cssLayers = Array.from(container.querySelectorAll('.stage-css-layer'));
   }
@@ -571,7 +571,7 @@ window.TACTIKOPS_STAGE = (() => {
     const wantWebGL = Boolean(options && options.enableWebGL);
     const data = window.TACTIKOPS_DATA || {};
     const cfg = data.HERO_MEDIA_CONFIG || {};
-    const ver = data.ASSET_VERSION || 'tactikops25';
+    const ver = data.ASSET_VERSION || 'tactikops26';
     const vistas = Array.isArray(cfg.vistas) && cfg.vistas.length >= 4
       ? cfg.vistas
       : [
@@ -652,7 +652,7 @@ window.TACTIKOPS_STAGE = (() => {
     state.webglActive = false;
     state.mode = 'calm';
     const data = window.TACTIKOPS_DATA || {};
-    const ver = data.ASSET_VERSION || 'tactikops25';
+    const ver = data.ASSET_VERSION || 'tactikops26';
     const primaryUrl = (state.vistas && state.vistas[0]) || `assets/art/vista-command.webp?v=${ver}`;
     const backdrop = document.getElementById('stage-backdrop');
     const canvas = document.getElementById('tactikops-webgl-stage');

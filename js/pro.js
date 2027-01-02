@@ -84,6 +84,10 @@ window.TACTIKOPS_PRO = (() => {
     return '';
   }
 
+  function isSandboxMode() {
+    return isQaUnlocked() && !resolveApiBase();
+  }
+
   function exitQaMode() {
     try {
       sessionStorage.removeItem(QA_SESSION_KEY);
@@ -301,6 +305,7 @@ window.TACTIKOPS_PRO = (() => {
   }
 
   function loadSandboxTestImage() {
+    if (!isSandboxMode()) return;
     clearTransientImages();
     mem.errorMsg = '';
     if (mem.scanType === 'battle_report') {
@@ -344,6 +349,7 @@ window.TACTIKOPS_PRO = (() => {
   // 4. ACTIVATION (Gift Pass / Pro Key — Worker API or Sandbox Simulator)
   // -------------------------------------------------------------------
   function fillDemoGiftCode() {
+    if (!isSandboxMode()) return;
     const suffix = String(2025 + mem.demoCounter).slice(-4);
     mem.demoCounter += 1;
     const code = `TACTIK-QA14-${suffix}`;
@@ -417,7 +423,11 @@ window.TACTIKOPS_PRO = (() => {
           window.showToast(t('pro.activatedToast'), 'success');
         }
       } else {
-        // Local Sandbox QA Simulation (strictly mirrors Worker single-use Gift Pass Lock)
+        // Local Sandbox QA Simulation (strictly gated inside ?lab=pro SANDBOX only)
+        if (!isSandboxMode()) {
+          mem.errorMsg = t('pro.errNetwork');
+          return;
+        }
         if (isGift && session.redeemedSandboxCodes.includes(code)) {
           mem.errorMsg = t('pro.errGiftUsed');
           return;
@@ -751,7 +761,12 @@ window.TACTIKOPS_PRO = (() => {
     const text = lines.join('\n');
     const toastMsg = t('pro.reportCopiedToast');
 
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    if (typeof window.copyTextSafe === 'function') {
+      window.copyTextSafe(text, toastMsg);
+      return;
+    }
+
+    if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(text)
         .then(() => { if (typeof window.showToast === 'function') window.showToast(toastMsg, 'success'); })
         .catch(() => fallbackCopy(text, toastMsg));
@@ -761,18 +776,40 @@ window.TACTIKOPS_PRO = (() => {
   }
 
   function fallbackCopy(text, toastMsg) {
+    let ok = false;
+    let ta = null;
     try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
+      ta = document.createElement('textarea');
+      ta.value = String(text ?? '');
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
       ta.style.opacity = '0';
+      ta.style.fontSize = '16px';
       document.body.appendChild(ta);
+      ta.focus({ preventScroll: true });
       ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      if (typeof window.showToast === 'function') window.showToast(toastMsg, 'success');
-    } catch {}
+      ta.setSelectionRange(0, 99999);
+      ok = Boolean(document.execCommand('copy'));
+    } catch {
+      ok = false;
+    } finally {
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    }
+    if (typeof window.showToast === 'function') {
+      if (ok) {
+        window.showToast(toastMsg, 'success');
+      } else {
+        window.showToast(
+          getLang() === 'en'
+            ? 'Copy blocked by browser — select and copy manually.'
+            : 'تعذّر النسخ التلقائي — حدّد النص وانسخه يدوياً.',
+          'info'
+        );
+      }
+    }
+    return ok;
   }
 
   // -------------------------------------------------------------------
@@ -976,6 +1013,7 @@ window.TACTIKOPS_PRO = (() => {
     const remaining = Math.max(0, session.limit - session.used);
     const pctLeft = Math.max(0, Math.min(100, Math.round((remaining / Math.max(1, session.limit)) * 100)));
     const apiBase = resolveApiBase();
+    const sandboxActive = isSandboxMode();
     const planLabel = !session.activated
       ? t('pro.statusLocked')
       : (session.plan === 'gift_pass' ? t('pro.statusGiftActive') : t('pro.statusProActive'));
@@ -1173,7 +1211,7 @@ window.TACTIKOPS_PRO = (() => {
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="pro-code-input" class="text-xs font-bold text-[#B4BAC5]">${esc(t('pro.activateLabel'))}</label>
                 <div class="flex items-center gap-2">
-                  ${!apiBase ? `
+                  ${sandboxActive ? `
                     <button type="button" id="btn-pro-fill-demo" onclick="window.TACTIKOPS_PRO.fillDemoGiftCode()" class="quick-chip mono-num">
                       ${esc(t('pro.fillDemoBtn'))}
                     </button>
@@ -1208,9 +1246,11 @@ window.TACTIKOPS_PRO = (() => {
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btn-pro-sample-img" onclick="window.TACTIKOPS_PRO.loadSandboxTestImage()" class="quick-chip">
-                  ${esc(t('pro.loadSampleBtn'))}
-                </button>
+                ${sandboxActive ? `
+                  <button type="button" id="btn-pro-sample-img" onclick="window.TACTIKOPS_PRO.loadSandboxTestImage()" class="quick-chip">
+                    ${esc(t('pro.loadSampleBtn'))}
+                  </button>
+                ` : ''}
                 ${mem.files.length > 0 ? `
                   <button type="button" onclick="window.TACTIKOPS_PRO.clearImage()" class="quick-chip quick-chip-clear">
                     ${esc(t('pro.clearFileBtn'))}
